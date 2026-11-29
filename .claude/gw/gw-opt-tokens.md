@@ -10,6 +10,10 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- Para `gw-update`, el clon del flujo ya queda en `/home/user/zeldris/galivelop-workflow` tras `add_repo` (público, solo
+  lectura): se comprueba con `git -C <ruta> rev-parse HEAD` y no se vuelve a llamar a `add_repo` (su resultado arrastró
+  37k). Las marcas y versiones de los archivos copiados se leen con un solo `grep -rn 'galivelop-workflow v' <rutas>`,
+  no con un `head -1` por archivo ni releyendo `gw.json`, `handoff.md` y `AGENTS.md` (unos 50k arrastrados).
 
 ## Costes conocidos
 

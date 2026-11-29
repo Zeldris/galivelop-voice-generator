@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.0 -->
+<!-- galivelop-workflow v0.10.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `ccr-2447cc83-5kxr8j` (asignada por la sesión; desde `main` tras el PR #12 y la vendorización de `grun`) |
-| **Fase / tarea** | **R3 (adoptar `grun`), lado gvoice hecho** (pasos 1, 2 y 3; detalle en «Hecho»). Falta lo que no es de este lado: revisión de bloque y entorno antes de `main` |
+| **Rama** | `claude/gw-0.10.0` (desde `origin/main`, solo la actualización del flujo 0.9.0 → 0.10.0; el trabajo 0.4.x sigue en `claude/0.4.0`) |
+| **Fase / tarea** | Actualización del flujo a v0.10.0 (`gw-update`): `apply.py --update` hecho, `AGENTS.md`, `CLAUDE.md` y `REVIEW.md` fusionados a mano (2 reglas nuevas), check verde. Falta: las tres fases antes de `main` y el PR |
 | **Último punto estable** | R3 paso 3 (commits `feat(R3)` del perfil y `refactor(R3)` del trabajador): suite completa en verde (773 tests, 1 omitido), tests nuevos rojos sin el arreglo |
-| **Siguiente paso** | Persona confirmó ir a `main` por PR (2026-11-27). Fase 3: `reviewed.sh`, subida, CI en verde y descripción del PR con la skill `pr`. Barrido P3/P4 apuntado en `pending.md`. F2.6 sigue esperando a la Deck |
+| **Siguiente paso** | Fase 1 (revisión del diff, que deja fuera lo copiado del flujo), fase 2 (`gw-opt-tokens` y `retro`, a presentar a la persona), fase 3 (`reviewed.sh`, push y PR con la skill `pr`). Después, fusionar `main` en `claude/0.4.0` (conflictos con R3/`grun` en `queue.py`, `worker.py`, `orders.py`, `engine_qwentts.py`: tarea aparte) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 773 tests y `ci-local.py --validate`) |
 
 ## Para la próxima publicación

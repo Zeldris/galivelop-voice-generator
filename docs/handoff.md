@@ -11,7 +11,7 @@
 | **Rama** | `claude/gw-0.10.0` (desde `origin/main`, solo la actualización del flujo 0.9.0 → 0.10.0; el trabajo 0.4.x sigue en `claude/0.4.0`) |
 | **Fase / tarea** | Actualización del flujo a v0.10.0 (`gw-update`): `apply.py --update` hecho, `AGENTS.md`, `CLAUDE.md` y `REVIEW.md` fusionados a mano (2 reglas nuevas), check verde. Falta: las tres fases antes de `main` y el PR |
 | **Último punto estable** | R3 paso 3 (commits `feat(R3)` del perfil y `refactor(R3)` del trabajador): suite completa en verde (773 tests, 1 omitido), tests nuevos rojos sin el arreglo |
-| **Siguiente paso** | Fases 1 y 2 hechas (revisión sin hallazgos; `gw-opt-tokens` y retro `docs/records/retro-2026-11-29-gw-update-0-10-0.md` escrita con `**Estado:** pendiente`). Falta la decisión de la persona sobre P2-P5; luego fase 3 (`reviewed.sh`, push, PR con la skill `pr`). Después, fusionar `main` en `claude/0.4.0` (conflictos con R3/`grun`: tarea aparte) |
+| **Siguiente paso** | Retro decidida (P1-P5). Fase 3 hecha: `reviewed.sh`, push y PR a `main` con la skill `pr`; fusionar con el CI en verde y la confirmación de la persona. Después, fusionar `main` en `claude/0.4.0` (conflictos con R3/`grun`, apuntado en `pending.md`) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 773 tests y `ci-local.py --validate`) |
 
 ## Para la próxima publicación

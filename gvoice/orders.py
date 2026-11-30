@@ -33,16 +33,20 @@ Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_
 `is_stale`, `stale_lines`, `get`, `list_orders`."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
 import io
 import os
 import random
+import tempfile
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import checks, fsutil, listening, paths, projects, sampling, schema, sheet
+from grun import fsutil
+
+from . import checks, listening, paths, projects, sampling, schema, sheet
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -254,6 +258,25 @@ def _sample_checks(data: bytes, text: str, project: str) -> dict:
         return {"error": "take.analysis_failed"}
 
 
+def _write_bytes(path, data: bytes) -> None:
+    """Write bytes via temp file + `os.replace` (the file is whole or absent). Here and not in `grun.fsutil`, which is
+    vendored as it is (R3)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        fsutil.honour_umask(fd)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
 def _add_sample_take(project: str, key: str, record: dict, sample: dict, text: str, now: str) -> None:
     """Append the take of a sample to `record` (under the order lock) and write its audio, unless a take with the same
     sha256 is there already. The audio goes first: a crash leaves a file no take refers to, never the reverse."""
@@ -265,7 +288,7 @@ def _add_sample_take(project: str, key: str, record: dict, sample: dict, text: s
             "note": "", "createdAt": now, "source": "sample", "locale": record["locale"], "audioMs": sample["audioMs"],
             "prints": {}, "sha256": sample["sha256"],
             "checks": _sample_checks(sample["data"], text, project)}
-    fsutil.write_bytes(paths.inside(_order_dir(project, key), take["audio"]), sample["data"])
+    _write_bytes(paths.inside(_order_dir(project, key), take["audio"]), sample["data"])
     record["attempts"].append(take)
 
 

@@ -161,7 +161,7 @@ class TakeSamplingTests(WorkerBase):
             for entry in data["entries"]:
                 entry.pop("sampling")
 
-        queue._txn(drop)
+        queue._queue()._txn(drop)
         self.run_worker()
         self.assertEqual(self.attempt("narrator", 1)["sampling"], CATALOG)
 
@@ -173,7 +173,7 @@ class TakeSamplingTests(WorkerBase):
             for entry in data["entries"]:
                 entry["sampling"] = {"topK": 5}
 
-        queue._txn(partial)
+        queue._queue()._txn(partial)
         self.run_worker()
         self.assertEqual(self.attempt("narrator", 1)["sampling"], dict(CATALOG, topK=5))
 

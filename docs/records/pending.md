@@ -77,3 +77,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella.
   - `gvoice/worker.py:169` `_wait_for_memory` (desde `replay.py:54`) espera con el candado de máquina y `should_cancel=lambda: False`: solo Ctrl-C la corta.
 - Barrido de leves (retro R3, P3 y P4, aprobados): una tarea que cierre los 3 leves de la revisión de bloque de R3 (`worker.py`: carga del perfil antes del candado y alias `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS`; `queue.py`: validar `KINDS`) y retire de esta lista las entradas obsoletas de bloques ya fusionados. Para la siguiente versión; id al abrirla.
+- Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
+  - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
+  - `gvoice/replay.py:268` + `worker.py:109`: `clean_workdirs` puede borrar la carpeta `.replay-*` de un `take replay` que tomó el candado justo después de `busy()`; el replay falla con `worker.unexpected`. Arreglo: `machine_lock.hold` sin espera mientras borra, o ignorar carpetas más nuevas que el arranque.
+  - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
+  - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.

@@ -394,6 +394,14 @@ class ServiceTests(QueueBase):
         self.assertEqual([e["seed"] for e in entries], [1234, 1235])
         self.assertIn("warnings", record)
 
+    def test_sample_voice_ignores_count(self):
+        from tests.test_orders import make_wav
+        order = {"type": "voice", "key": "ana", "locale": "es-ES", "sample": {
+            "audio": make_wav(self.tmp / "a.wav"), "text": "Hola.", "source": "own", "license": "CC0-1.0"}}
+        for count in (0, 51):
+            record, entries = queue.submit_order(self.p, order, count)
+            self.assertEqual((entries, len(record["attempts"])), ([], 1))
+
     def test_invalid_count_leaves_the_stored_order_unchanged(self):
         orders.submit(self.p, self.voice())
         before = orders.get(self.p, "narrator")
@@ -584,7 +592,9 @@ class ApiShapeTests(QueueBase):
         self.assertEqual(len(expected), 18)
         for name, want in expected.items():
             got = views[name]
-            self.assertEqual({k: v for k, v in got.items() if k not in NEW_FIELDS}, want, name)
+            # ``sampling`` (0.4.1) came after the fixture: a take carries the effective one it was queued with
+            self.assertEqual("sampling" in got, not name.startswith("prints-"), name)
+            self.assertEqual({k: v for k, v in got.items() if k not in NEW_FIELDS + ("sampling",)}, want, name)
 
     def test_the_fields_grun_adds_are_the_documented_ones(self):
         with mock.patch("grun.queue._now", return_value=self.NOW):

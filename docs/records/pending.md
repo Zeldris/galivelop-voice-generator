@@ -4,6 +4,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.
+- **Pedido del Portal del 2026-11-24** ([`pedido-portal-2026-11-24.md`](pedido-portal-2026-11-24.md)): regrabar 7 trozos con `lectora-es` en la Deck (motor real) y, al entregar, decir cuáles están aprobados para pasarlos a MP3.
 - Hallazgos leves de la revisión de bloque de la lectora es (F2-F3, locale y efectos), sin arreglar en este PR (no vuelven a revisarse en él):
   - `gvoice/effects.py` `apply` no comprueba que `dst` y `src` sean el mismo archivo (`samefile`) y ffmpeg corre con `-y`: lo sobrescribiría mientras lo lee.
   - `gvoice/effects.py` `apply` no pasa `-f wav` y escribe directo en `dst`: debería escribir a un temporal y `os.replace`.
@@ -11,7 +13,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `gvoice/effects.py:76-85` `load_chain` no sanea el nombre del preset, y un preset tapa a un archivo local del mismo nombre.
   - `gvoice/effects.py` comprueba `_SUPPORTED` dos veces (`_step` y `apply`).
   - `gvoice/queue.py:239` usa un criterio truthy para `locale` y `orders.py` usa `is not None`: unificarlos.
-  - `gvoice/effects.py` `_n`: el `or "0"` es código muerto.
   - `tests/test_install.py:235` se salta en Flatpak en vez de hacer configurable la ruta de `/.flatpak-info`.
   - `tests/test_peaks.py`: el umbral de 1,0 s de `is_fast` es frágil (falla en la Deck).
   - `tests/test_examples.py` no tiene un ejemplo roto de locale (p. ej. `es-MX`).
@@ -26,7 +27,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Hallazgo leve de la revisión de bloque F5.2, sin arreglar en este PR: los tests del JS pasaron de `test_ui.py` (estáticos) a `test_ui_js.py`, que se salta entero sin `node` ≥ 18; en la Deck (Flatpak) el check local no los corre: comprobar si hay `node` allí o dejar los estáticos como respaldo.
 - **F5, decisiones y recursos para la persona** (`docs/plan.md` § «F5 en detalle»): confirmar los pasos [P] y el orden F3 → F4+F5; encargar en GVIG el logo (símbolo + lockup) y decidir quién dibuja los iconos de interfaz.
 - `gvoice ui --host ::1` (IPv6) sin probar: el contenedor de la nube no tiene IPv6 y `test_ipv6_loopback_is_served` se salta; lo comprueba la persona en la Deck o su equipo.
-- Hallazgos leves de la revisión de bloque F5.1, sin arreglar en este PR: el simulador devuelve `blob` para el audio, pero `api.js` `request` solo devuelve `json` y `<audio src>` iría al servidor real (resolver en F5.4); `describeError` nunca llega a `ui.error.code`; carrera en `i18n.load` con cambios rápidos de idioma; `api.bad_host` no hace caso de `?lang=`; `cli.py` importa `server` en cada orden; `server.main` repite el argparse de `gvoice ui`; `api.js` tiene `withHeaders` y `put` muertos; `api_contract.match` parte los patrones y `i18n.available()` hace glob en cada petición.
+- Hallazgos leves de la revisión de bloque F5.1, sin arreglar en este PR: carrera en `i18n.load` con cambios rápidos de idioma; `api.bad_host` no hace caso de `?lang=`; `cli.py` importa `server` en cada orden; `server.main` repite el argparse de `gvoice ui`; `api_contract.match` parte los patrones y `i18n.available()` hace glob en cada petición.
 - Hallazgos leves de la revisión de bloque F2.4-F2.5, sin arreglar en este PR: `bench._wait_for_memory` duplica `worker._wait_for_memory`; `instalar.sh --dry-run` dice «modelos: verificados»; `gvoice bench --steps design --models …` ignora `--models` sin avisar y la comprobación de lista vacía de `cli.py` ~297 es enrevesada.
 - Hallazgos leves de la revisión de bloque F2.1-F2.3, sin arreglar en este PR (no vuelven a revisarse en él):
   - stdout del motor descartado (`stdout=DEVNULL`): mejor al mismo archivo que stderr.
@@ -66,9 +67,18 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `loading()` vive en `gvoice/ui/js/components/shortcuts.js` y `projects-view.js`/`project-view.js` lo importan solo por eso: su sitio es `dom.js`.
   - Dos líneas en blanco seguidas tras los imports en `project-view.js` y `projects-view.js`.
 - Flujo (upstream, 2026-11-18): la fusión de settings.json de apply.py v0.8.0 añade PreToolUse ^(Read|Bash)$ → whole-read.py sin quitar el Read antiguo, y el gancho corre dos veces en cada Read; aquí se quitó a mano. Llevarlo a Galivelop-workflow.
+- Leves de la revisión de bloque f17fbf9-0.4.1 (2026-11-26), sin arreglar: `cli.py` ~140 expande `~` en `sample.audio` solo si el pedido viene de archivo (por stdin no); `effects.py` ~189 un fallo de `os.replace` sale como `effects.failed` («ffmpeg ha fallado») aunque ffmpeg terminó bien (código propio `effects.write_failed`); `order-model.js` `isAbsolutePath` acepta `C:\…` y el servidor es Linux, y el comentario de `buildOrder` no lista `absolute`; `voice.schema.json` ~95 no prohíbe `sampling` en la rama de muestra ni obliga a campos pese a decir «todos los campos rellenos».
 - Leves de la revisión de bloque de R3 (2026-11-27), sin arreglar:
   - Un `kind` desconocido en la cola ya no es `queue.corrupt` sino `KeyError`/`worker.unexpected`, y `test_corrupt_queue` (`tests/test_queue.py`) se debilitó: validar `KINDS` al cargar o restaurar el test.
   - `gvoice/worker.py` (136-142 y 152-162): `load_profile` y el pedido se cargan antes de esperar el candado de máquina y pueden quedar obsoletos; recargar dentro del candado o ajustar el docstring.
   - `GVOICE_MEMINFO` y `GVOICE_PROC_STATUS` pasaron a `GRUN_MEMINFO` y `GRUN_PROC_STATUS` sin alias: poner alias o una nota en el plan.
+- Leves de la revisión de la fusión de `main` en 0.4.0 (2026-11-30), sin arreglar:
+  - `gvoice/worker.py:245`: si `checks.for_take` lanza `OSError`, la toma queda con `checks={"error":…}` y sin `sha256`; `replay` lo recalcula del disco.
+  - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella.
+  - `gvoice/worker.py:169` `_wait_for_memory` (desde `replay.py:54`) espera con el candado de máquina y `should_cancel=lambda: False`: solo Ctrl-C la corta.
 - Barrido de leves (retro R3, P3 y P4, aprobados): una tarea que cierre los 3 leves de la revisión de bloque de R3 (`worker.py`: carga del perfil antes del candado y alias `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS`; `queue.py`: validar `KINDS`) y retire de esta lista las entradas obsoletas de bloques ya fusionados. Para la siguiente versión; id al abrirla.
-- Fusionar `origin/main` en `claude/0.4.0` (retro gw-update 0.10.0, P2): `merge-main.py` da conflicto con R3/`grun` en `gvoice/queue.py`, `gvoice/worker.py`, `gvoice/orders.py`, `gvoice/engine_qwentts.py`, `tests/test_projects.py`, `tests/test_worker.py` y en la bitácora y este archivo. Tarea aparte, con la persona delante: adaptar 0.4.x a `grun.queue` y `grun.worker`. La actualización del flujo a v0.10.0 ya va por `claude/gw-0.10.0` desde `main`; al fusionar `main` en 0.4.0 entra con ella.
+- Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
+  - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
+  - `gvoice/replay.py:268` + `worker.py:109`: `clean_workdirs` puede borrar la carpeta `.replay-*` de un `take replay` que tomó el candado justo después de `busy()`; el replay falla con `worker.unexpected`. Arreglo: `machine_lock.hold` sin espera mientras borra, o ignorar carpetas más nuevas que el arranque.
+  - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
+  - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.

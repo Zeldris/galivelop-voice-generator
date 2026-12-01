@@ -12,6 +12,7 @@ const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
 const PROJECT = 'example-world';
 const PRINT_MODELS = ['0.6b-base', '1.7b-base'];
 const TAKE_MS = 6000;
+const LOCALES = ['es-ES', 'es-419', 'en-US', 'en-GB'];
 
 const projects = {
   [PROJECT]: {
@@ -77,13 +78,25 @@ const take = (id, seed, text, extra = {}) => ({
   device: 'Vulkan0', engineVersion: '0.1.0', engineCommit: '5916bf7', model: '1.7b-voicedesign', durationMs: 5200 + id * 300, audioMs: 2600 + id * 450, loadMs: 900, ...extra,
 });
 const printed = (models) => Object.fromEntries(models.map((m) => [m, { madeAt: ago(3000), device: 'Vulkan0', durationMs: 1800 }]));
+/* La ficha de escucha (0.4.3): los criterios por defecto de gvoice/listening.py (id, eliminatorio); el texto sale de
+   `listening.criterion.<id>`. Una toma guarda `listening: {marks: {id: 'yes'|'no'}, note, at}`; el detalle de un pedido
+   da en cada toma `listening` (una fila por criterio) y `listeningSummary`, como lo hará el servidor (docs/api.md). */
+export const CRITERIA = [['theta', true], ['accent', true], ['clean', true], ['tone', false], ['stable', false]]
+  .map(([id, eliminatory]) => ({ id, eliminatory }));
+/* Las pruebas sin oído (0.4.2) de una toma: `checks` con las métricas de gvoice/checks.py y `warnings` [{code, params}]. */
+const checksOf = (extra = {}) => ({ audioMs: 4300, chars: 46, msPerChar: 93.5, peakDbfs: -3.2, rmsDbfs: -21.4, clippedRatio: 0,
+  leadingSilenceMs: 120, longestInnerSilenceMs: 240, trailingSilenceMs: 180, warnings: [], ...extra });
 const orders = {
   [PROJECT]: [
     { key: 'narrator', type: 'voice', seed: 1234, testText: 'The law of the obelisks admits no exceptions.', designSheet: NARRATOR_SHEET,
       attempts: [
-        take(1, 1234, 'The law of the obelisks admits no exceptions.', { state: 'discarded', note: 'demasiado agudo', instruction: instructionOf(NARRATOR_SHEET), prints: {} }),
-        take(2, 1235, 'The law of the obelisks admits no exceptions.', { state: 'candidate', note: 'la mejor', instruction: instructionOf(NARRATOR_SHEET), prints: printed(PRINT_MODELS) }),
-        take(3, 1236, 'The law of the obelisks admits no exceptions.', { instruction: instructionOf(NARRATOR_SHEET), prints: {} }),
+        take(1, 1234, 'The law of the obelisks admits no exceptions.', { state: 'discarded', note: 'demasiado agudo', instruction: instructionOf(NARRATOR_SHEET), prints: {},
+          checks: checksOf({ msPerChar: 41.2, warnings: [{ code: 'take.too_fast', params: { value: 41.2, limit: 50 } }, { code: 'take.clipping', params: { value: 1.4, limit: 0.5 } }], clippedRatio: 0.014 }) }),
+        take(2, 1235, 'The law of the obelisks admits no exceptions.', { state: 'candidate', note: 'la mejor', instruction: instructionOf(NARRATOR_SHEET), prints: printed(PRINT_MODELS), checks: checksOf(),
+          listening: { marks: { theta: 'yes', accent: 'yes', clean: 'yes', tone: 'no' }, note: 'tono algo seco', at: ago(1300) } }),
+        take(3, 1236, 'The law of the obelisks admits no exceptions.', { instruction: instructionOf(NARRATOR_SHEET), prints: {},
+          checks: checksOf({ longestInnerSilenceMs: 1900, warnings: [{ code: 'take.long_silence', params: { value: 1900, limit: 1500 } }] }),
+          listening: { marks: { accent: 'no' }, note: '', at: ago(1250) } }),
       ],
       chosen: 2, chosenHistory: [null], createdAt: ago(9000), updatedAt: ago(1200) },
     { key: 'orc', type: 'voice', seed: null, testText: 'Blood for the war chief.', designSheet: ORC_SHEET,
@@ -147,6 +160,28 @@ function view(p, order) {
   if (order.type === 'line') copy.stale = isStale(p, order); else copy.staleLines = staleLines(p, order.key);
   return copy;
 }
+/* Como `listening.view` y `listening.summary` (gvoice/listening.py): una fila por criterio y el resumen (null sin nada). */
+const marksOf = (a) => (a.listening && a.listening.marks) || {};
+const listeningRows = async (lang, a) => Promise.all(CRITERIA.map(async (c) => ({ id: c.id, label: await text(lang, 'listening.criterion.' + c.id), eliminatory: c.eliminatory, mark: marksOf(a)[c.id] || null })));
+function listeningSummary(a) {
+  const card = a.listening;
+  if (!card || !(Object.keys(card.marks || {}).length || card.note)) return null;
+  const marks = marksOf(a);
+  return { yes: CRITERIA.filter((c) => marks[c.id] === 'yes').length, no: CRITERIA.filter((c) => marks[c.id] === 'no').length, total: CRITERIA.length,
+    noIds: CRITERIA.filter((c) => marks[c.id] === 'no').map((c) => c.id) };
+}
+/** La toma como la da el detalle de un pedido: la guardada, con `listening` (filas), `listeningNote` y `listeningSummary`. */
+async function takeView(lang, a) {
+  const { listening, ...rest } = JSON.parse(JSON.stringify(a));
+  return { ...rest, listening: await listeningRows(lang, a), listeningNote: (listening && listening.note) || '', listeningSummary: listeningSummary(a) };
+}
+async function detail(lang, p, order) {
+  const copy = view(p, order);
+  copy.attempts = await Promise.all(order.attempts.map((a) => takeView(lang, a)));
+  return copy;
+}
+/** Los avisos de elegir (`listening.warnings`): un «no» en un criterio eliminatorio. Nunca impide elegir. */
+const eliminatoryFailed = (a) => CRITERIA.filter((c) => c.eliminatory && marksOf(a)[c.id] === 'no').map((c) => c.id);
 
 /* ---- audio: un WAV de 16 bits a 24 kHz con un tono por toma; los picos salen de las mismas muestras ---- */
 const RATE = 24000;
@@ -155,7 +190,7 @@ function samplesOf(p, key, a) {
   const id = `${p}/${key}/${a.id}`;
   if (!samplesCache.has(id)) {
     const n = Math.round(RATE * (a.audioMs || 2000) / 1000);
-    const hz = 110 + (a.seed % 7) * 18 + (key.startsWith('orc') ? -40 : 0);
+    const hz = 110 + ((a.seed || 0) % 7) * 18 + (key.startsWith('orc') ? -40 : 0);
     const out = new Int16Array(n);
     for (let i = 0; i < n; i++) {
       const t = i / RATE;
@@ -198,7 +233,9 @@ async function loadLocale(lang) {
 const fill = (s, params) => s.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
 async function text(lang, key, params = {}) { const d = await loadLocale(lang); return fill(d[key] || key, params); }
 async function fail(lang, status, code, params = {}) {
-  return { status, json: { error: { code, params, message: await text(lang, 'error.' + code, params) } } };
+  const shown = code === 'order.origin_changed'   // was/new son códigos de origen: se muestran en el idioma
+    ? { ...params, was: await text(lang, 'order.origin.' + params.was), new: await text(lang, 'order.origin.' + params.new) } : params;
+  return { status, json: { error: { code, params, message: await text(lang, 'error.' + code, shown) } } };
 }
 const ok = (json, status = 200) => ({ status, json });
 const warnView = async (lang, list) => Promise.all(list.map(async (w) => ({ ...w, message: await text(lang, 'warning.' + w.code, w.params) })));
@@ -247,9 +284,26 @@ route('POST', '/api/projects/{p}/orders', async (c) => {
     if (!voice || voice.type !== 'voice') return fail(c.lang, 404, 'order.voice_unknown', { project: p, voice: spec.voice });
     if (voice.chosen === null) return fail(c.lang, 409, 'order.voice_not_fixed', { voice: spec.voice });
   }
+  const sample = spec.type === 'voice' && spec.sample;
+  if (sample) {   // como orders.submit: locale obligatoria, sin ficha ni semilla ni frase de prueba
+    if (spec.designSheet || spec.testText !== undefined || spec.seed !== undefined || spec.sampling !== undefined || !LOCALES.includes(spec.locale)) return fail(c.lang, 400, 'api.bad_param', { name: 'order' });
+    for (const f of ['audio', 'text', 'source', 'license']) if (typeof sample[f] !== 'string' || !sample[f].trim()) return fail(c.lang, 400, 'api.bad_param', { name: 'order' });
+    if (record && !record.sample) return fail(c.lang, 409, 'order.origin_changed', { order: spec.key, was: 'sheet', new: 'sample' });
+    // el audio del simulador es siempre el mismo: como orders.submit, otra transcripción o variante exige otro audio
+    if (record && record.attempts.some((a) => a.source === 'sample' && (a.text !== sample.text.trim() || a.locale !== spec.locale))) return fail(c.lang, 409, 'order.sample_changed', { order: spec.key });
+  } else if (record && record.sample) return fail(c.lang, 409, 'order.origin_changed', { order: spec.key, was: 'sample', new: 'sheet' });
   if (!record) {
     record = { key: spec.key, type: spec.type, attempts: [], chosen: null, chosenHistory: [], createdAt: now() };
     orders[p].push(record);
+  }
+  if (sample) {   // la muestra entra como toma 1 (source sample: sin semilla ni instrucción) con un audio del simulador
+    record.locale = spec.locale; record.seed = null; record.updatedAt = now();
+    record.sample = { source: sample.source.trim(), license: sample.license.trim(), text: sample.text.trim(), sha256: 'mock'.padEnd(64, '0') };
+    if (!record.attempts.some((a) => a.source === 'sample')) {
+      record.attempts.push(take(Math.max(0, ...record.attempts.map((a) => a.id)) + 1, null, record.sample.text,
+        { source: 'sample', locale: spec.locale, sha256: record.sample.sha256, prints: {}, audioMs: 4800, durationMs: undefined, model: undefined, device: undefined }));
+    }
+    return ok({ order: { ...view(p, record), warnings: [] }, entries: [], warnings: [] });
   }
   Object.assign(record, spec.type === 'voice' ? { testText: spec.testText, designSheet: spec.designSheet } : { voice: spec.voice, text: spec.text }, { seed: spec.seed ?? null, updatedAt: now() });
   const entries = [];
@@ -257,14 +311,14 @@ route('POST', '/api/projects/{p}/orders', async (c) => {
   const warnings = record.type === 'voice' ? await warnView(c.lang, warningsOf(record.designSheet)) : [];
   return ok({ order: { ...view(p, record), warnings }, entries: entries.map((e) => ({ ...e })), warnings });
 });
-route('GET', '/api/projects/{p}/orders/{key}', (c) => {
+route('GET', '/api/projects/{p}/orders/{key}', async (c) => {
   const o = lookup(c);
-  return o.error || ok(view(c.params.p, o));
+  return o.error || ok(await detail(c.lang, c.params.p, o));
 });
 route('GET', '/api/projects/{p}/orders/{key}/sheet', async (c) => {
   const o = lookup(c);
   if (o.error) return o.error;
-  if (o.type !== 'voice') return fail(c.lang, 409, 'order.wrong_type', { order: o.key, expected: 'voice' });
+  if (o.type !== 'voice' || o.sample) return fail(c.lang, 409, 'order.wrong_type', { order: o.key, expected: 'voice' });
   return ok({ instruction: instructionOf(o.designSheet), warnings: await warnView(c.lang, warningsOf(o.designSheet)) });
 });
 route('POST', '/api/sheet/check', async (c) => {
@@ -298,6 +352,7 @@ route('POST', '/api/projects/{p}/orders/{key}/attempts', (c) => {
   if (o.error) return o.error;
   const count = (c.body && c.body.count) ?? 1;
   if (!Number.isInteger(count) || count < 1 || count > 50) return fail(c.lang, 400, 'api.bad_param', { name: 'count' });
+  if (o.sample) return fail(c.lang, 409, 'order.sample_no_takes', { order: o.key });
   const seed = c.body && Number.isInteger(c.body.seed) ? c.body.seed : null;
   return ok(Array.from({ length: count }, (_, i) => ({ ...enqueueTake(c.params.p, o, seed === null ? null : seed + i) })));
 });
@@ -313,6 +368,28 @@ route('POST', '/api/projects/{p}/orders/{key}/attempts/{id}/note', (c) => {
   if (r.error) return r.error;
   r.take.note = String((c.body && c.body.text) || '');
   return ok({ ...r.take });
+});
+/* como `orders.rate`: `marks` {criterio: 'yes'|'no'|null} (null borra la marca), `note` ausente no la toca y "" la borra */
+route('POST', '/api/projects/{p}/orders/{key}/attempts/{id}/rate', async (c) => {
+  const r = lookupTake(c);
+  if (r.error) return r.error;
+  const body = c.body || {};
+  const marks = body.marks === undefined ? {} : body.marks;
+  if (!marks || typeof marks !== 'object' || Array.isArray(marks)) return fail(c.lang, 400, 'api.bad_param', { name: 'marks' });
+  if (body.note !== undefined && typeof body.note !== 'string') return fail(c.lang, 400, 'order.note_invalid');
+  const known = CRITERIA.map((x) => x.id);
+  const card = r.take.listening || {};
+  const old = card.marks || {};
+  for (const [id, mark] of Object.entries(marks)) {
+    if (mark !== null && mark !== 'yes' && mark !== 'no') return fail(c.lang, 400, 'api.bad_param', { name: 'marks' });
+    // un id sin criterio solo se puede borrar si la toma tiene marca suya
+    if (!known.includes(id) && !(mark === null && id in old)) return fail(c.lang, 400, 'listening.criterion_unknown', { criterion: id, known: known.join(', ') });
+  }
+  const next = { ...old };
+  for (const [id, mark] of Object.entries(marks)) { if (mark === null) delete next[id]; else next[id] = mark; }
+  const noteText = body.note === undefined ? card.note || '' : body.note;
+  if (Object.keys(next).length || noteText) r.take.listening = { marks: next, note: noteText, at: now() }; else delete r.take.listening;
+  return ok(await takeView(c.lang, r.take));
 });
 route('GET', '/api/projects/{p}/orders/{key}/attempts/{id}/audio', (c) => {
   const r = lookupTake(c);
@@ -338,7 +415,10 @@ route('POST', '/api/projects/{p}/orders/{key}/choose', async (c) => {
   if (!('audioMs' in a)) return fail(c.lang, 409, 'order.choose_no_audio', { attempt: id });
   const old = o.chosen;
   if (old !== id) { o.chosenHistory.push(old); o.chosen = id; }
-  return ok({ old, new: id, entries: printsJob(c.params.p, o, id) });
+  const failed = eliminatoryFailed(a);   // como orders.choose: `warnings` solo si hay un «no» eliminatorio; elige igual
+  const res = { old, new: id, entries: printsJob(c.params.p, o, id) };
+  if (failed.length) res.warnings = await warnView(c.lang, [{ code: 'listening.eliminatory_failed', params: { ids: failed.join(', ') } }]);
+  return ok(res);
 });
 route('POST', '/api/projects/{p}/orders/{key}/undo', async (c) => {
   const o = lookup(c);

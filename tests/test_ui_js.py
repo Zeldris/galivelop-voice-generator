@@ -213,12 +213,14 @@ out({
   line: orderSummary({ key: 'narrator/a', type: 'line', voice: 'narrator', text: 'Hi', attempts: [{ id: 1 }], chosen: 1 }),
   count: orderSummary({ key: 'x', type: 'voice', attemptCount: 4 }),
   none: orderSummary({ key: 'y', type: 'line', voice: 'v' }),
+  sample: orderSummary({ key: 'ana', type: 'voice', sample: { text: 'Hola, soy Ana.', source: 'own', license: 'CC0-1.0', sha256: 'x' }, attempts: [{ id: 1 }], chosen: null }),
 });
 """)
-        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "takes": 2, "chosen": False, "chosenId": None})
-        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "takes": 1, "chosen": True, "chosenId": 1})
+        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "takes": 2, "chosen": False, "chosenId": None, "sample": False})
+        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "takes": 1, "chosen": True, "chosenId": 1, "sample": False})
         self.assertEqual((got["count"]["takes"], got["count"]["chosen"]), (4, False))
         self.assertEqual((got["none"]["takes"], got["none"]["text"]), (0, ""))
+        self.assertEqual((got["sample"]["sample"], got["sample"]["text"]), (True, "Hola, soy Ana."))  # the transcript stands for the test text
 
     def build(self, fields):
         """Run the real buildOrder on ``fields`` (a dict of form values) and return {body, errors}."""
@@ -251,6 +253,50 @@ out({
         self.assertEqual(got["errors"], [])
         self.assertEqual(got["body"], {"order": {"type": "line", "key": "narrator/intro-01", "voice": "narrator", "text": "Long ago.", "seed": 7}, "count": 2})
         self.assert_valid_order(got["body"])
+
+    SAMPLE = {"type": "voice", "origin": "sample", "key": "ana", "locale": "es-ES", "sampleAudio": " /home/deck/ana.wav ",
+              "sampleText": " Hola, soy Ana. ", "sampleSource": "own recording", "sampleLicense": "CC0-1.0",
+              # the sheet, test text, seed and takes of the other mode are ignored in sample mode
+              "testText": "ignored", "seed": "5", "count": "9", "sheet": {"age": "adult"}, "extra": "bad line"}
+
+    def test_build_sample_voice_order_meets_the_schema(self):
+        got = self.build(self.SAMPLE)
+        self.assertEqual(got["errors"], [])
+        self.assertEqual(got["body"], {"order": {"type": "voice", "key": "ana", "locale": "es-ES", "sample": {
+            "audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}, "count": 1})
+        self.assert_valid_order(got["body"])
+        self.assertEqual(self.build({**self.SAMPLE, "locale": "en-GB"})["body"]["order"]["locale"], "en-GB")
+
+    def test_build_sample_voice_rejects_missing_locale_and_fields_with_their_reason(self):
+        got = self.build({**self.SAMPLE, "locale": " "})
+        self.assertIsNone(got["body"])
+        self.assertEqual([(e["field"], e["code"]) for e in got["errors"]], [("locale", "required")])
+        bad = self.build({**self.SAMPLE, "locale": "fr-FR"})
+        self.assertEqual([(e["field"], e["code"]) for e in bad["errors"]], [("locale", "locale")])
+        empty = self.build({**self.SAMPLE, "key": "", "sampleAudio": "", "sampleText": " ", "sampleSource": "", "sampleLicense": ""})
+        self.assertEqual([(e["field"], e["code"]) for e in empty["errors"]],
+                         [("key", "required"), ("sampleAudio", "required"), ("sampleText", "required"),
+                          ("sampleSource", "required"), ("sampleLicense", "required")])
+        long = self.build({**self.SAMPLE, "sampleText": "x" * 4001, "sampleSource": "x" * 501, "sampleLicense": "x" * 201})
+        self.assertEqual([(e["field"], e["code"], e["params"]["max"]) for e in long["errors"]],
+                         [("sampleText", "too_long", 4000), ("sampleSource", "too_long", 500), ("sampleLicense", "too_long", 200)])
+        # the schema is the judge: what the model rejects, the schema rejects too
+        order = self.build(self.SAMPLE)["body"]["order"]
+        for broken in ({k: v for k, v in order.items() if k != "locale"}, {**order, "seed": 3}, {**order, "testText": "x"},
+                       {**order, "designSheet": {}}):
+            self.assertNotEqual(schema.validate(broken, schema.load_schema("order")), [], broken)
+
+    def test_build_sample_voice_requires_an_absolute_audio_path(self):
+        for audio in ("ana.wav", "./ana.wav", "~/ana.wav"):
+            got = self.build({**self.SAMPLE, "sampleAudio": audio})
+            self.assertIsNone(got["body"], audio)
+            self.assertEqual([(e["field"], e["code"]) for e in got["errors"]], [("sampleAudio", "absolute")], audio)
+        for audio in ("/home/deck/ana.wav", "C:\\\\voces\\\\ana.wav"):
+            self.assertEqual(self.build({**self.SAMPLE, "sampleAudio": audio})["errors"], [], audio)
+
+    def test_build_sample_voice_rejects_an_existing_key(self):
+        got = self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps(self.SAMPLE)}, new Set(['ana'])));")
+        self.assertEqual([(e["field"], e["code"]) for e in got["errors"]], [("key", "key_exists")])
 
     def test_build_rejects_missing_required_fields_with_their_reason(self):
         voice = self.build({"type": "voice", "key": " ", "testText": "", "count": "1"})
@@ -394,6 +440,249 @@ out({ voice, line, orphan, unchosen: list.json.map((o) => o.key) });
         self.assertEqual((got["orphan"]["status"], got["orphan"]["code"]), (409, "order.voice_not_fixed"))
         self.assertEqual(got["unchosen"], ["narrator/outro", "orc", "wizard"])
 
+    SAMPLE_ORDER = {"key": "ana", "type": "voice", "locale": "es-ES",
+                    "sample": {"audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}
+
+    def test_api_mock_sample_voice_makes_the_sample_take_and_no_design_takes(self):
+        got = self.run_js(self.mock_script("""
+const order = %s;
+const { readFileSync } = await import('node:fs');
+globalThis.fetch = async () => ({ json: async () => JSON.parse(readFileSync(new URL(UI + '/../locales/es.json').pathname, 'utf8')) });
+const url = '/api/projects/example-world/orders';
+const first = await call('POST', url, { order, count: 1 });
+const again = await call('POST', url, { order, count: 1 });
+const view = (await call('GET', url + '/ana')).json;
+const peaks = await call('GET', url + '/ana/attempts/1/peaks?n=16');
+const strip = (r) => ({ status: r.status, code: r.code });
+out({
+  first: { status: first.status, entries: first.json.entries, takes: first.json.order.attempts.length }, again: again.json.order.attempts.length,
+  take: view.attempts[0], sample: view.sample, locale: view.locale, seed: view.seed, hasSheet: 'designSheet' in view, hasText: 'testText' in view,
+  more: strip(await call('POST', url + '/ana/attempts', { count: 1 })),
+  noLocale: strip(await call('POST', url, { order: { ...order, key: 'bob', locale: undefined }, count: 1 })),
+  withSheet: strip(await call('POST', url, { order: { ...order, key: 'bob', designSheet: {} }, count: 1 })),
+  withSampling: strip(await call('POST', url, { order: { ...order, key: 'bob', sampling: { topK: 5 } }, count: 1 })),
+  newText: strip(await call('POST', url, { order: { ...order, sample: { ...order.sample, text: 'Otro.' } }, count: 1 })),
+  newLocale: strip(await call('POST', url, { order: { ...order, locale: 'en-US' }, count: 1 })),
+  toSheet: strip(await call('POST', url, { order: { key: 'ana', type: 'voice', testText: 'x', designSheet: {} }, count: 1 })),
+  toSheetMsg: (await call('POST', url + '?lang=es', { order: { key: 'ana', type: 'voice', testText: 'x', designSheet: {} }, count: 1 })).json.error.message,
+  toSheetParams: (await call('POST', url, { order: { key: 'ana', type: 'voice', testText: 'x', designSheet: {} }, count: 1 })).json.error.params,
+  peaks: peaks.status,
+});
+""" % json.dumps(self.SAMPLE_ORDER)))
+        self.assertEqual((got["first"]["status"], got["first"]["entries"], got["first"]["takes"]), (200, [], 1))
+        self.assertEqual(got["again"], 1)  # the same sample does not add a second take
+        take = got["take"]
+        self.assertEqual((take["source"], take["seed"], take["id"]), ("sample", None, 1))
+        self.assertNotIn("instruction", take)
+        self.assertEqual(got["sample"]["source"], "own recording")
+        self.assertEqual((got["locale"], got["seed"], got["hasSheet"], got["hasText"]), ("es-ES", None, False, False))
+        self.assertEqual(got["more"], {"status": 409, "code": "order.sample_no_takes"})
+        self.assertEqual(got["noLocale"], {"status": 400, "code": "api.bad_param"})
+        self.assertEqual(got["withSheet"], {"status": 400, "code": "api.bad_param"})
+        self.assertEqual(got["withSampling"], {"status": 400, "code": "api.bad_param"})
+        self.assertEqual(got["newText"], {"status": 409, "code": "order.sample_changed"})
+        self.assertEqual(got["newLocale"], {"status": 409, "code": "order.sample_changed"})
+        self.assertEqual(got["toSheet"], {"status": 409, "code": "order.origin_changed"})
+        self.assertEqual(got["toSheetMsg"], "el pedido «ana» sale de una muestra de audio y no puede pasar a una ficha de diseño")
+        self.assertEqual(got["toSheetParams"], {"order": "ana", "was": "sample", "new": "sheet"})
+        self.assertEqual(got["peaks"], 200)  # a seedless take still has audio
+
+    def test_take_model_marks_the_sample_take_and_a_sample_order_makes_no_more_takes(self):
+        got = self.run_js("""
+const m = await mod('js/take-model.js');
+out({ take: [m.isSampleTake({ source: 'sample' }), m.isSampleTake({ id: 1 }), m.isSampleTake(null)],
+  reason: [m.noMoreTakesReason({ type: 'voice', sample: { text: 'x' } }), m.noMoreTakesReason({ type: 'voice', designSheet: {} }),
+           m.noMoreTakesReason({ type: 'line' }), m.noMoreTakesReason(null)] });
+""")
+        self.assertEqual(got["take"], [True, False, False])
+        self.assertEqual(got["reason"], ["sample", None, None, None])
+
+    def test_order_view_sample_voice_marks_the_take_and_offers_no_more_takes(self):
+        got = self.run_js(self.ORDER_ENV + """
+await mock.transport('POST', '/api/projects/example-world/orders', { order: %s, count: 1 });
+const view = await mount('ana');
+const card = cardOf(view, 1).textContent;
+const more = btn(view.node, 'Pedir más tomas');
+const head = view.node.children[0].textContent;
+const meta = cardOf(view, 1).find((e) => e.className.includes('take-meta')).map((e) => e.textContent).join(' ');
+const r = { ids: cards(view).map((c) => c.dataset.take), card, meta, head, moreDisabled: more.disabled,
+  reason: view.node.find((e) => e.className.includes('hint') && e.textContent.includes('sale de una muestra')).map((e) => e.hidden),
+  note: view.node.find((e) => e.className.includes('notice-warn')).map((e) => [e.hidden, e.textContent]),
+  sentTakes: 0, whole: view.node.textContent };
+press('g');   // el atajo «otra toma» tampoco la pide
+await sleep(50);
+r.sentTakes = seen.filter((s) => s[1].includes('/attempts') && s[0] === 'POST').length;
+view.cleanup();
+out(r);
+""" % json.dumps(self.SAMPLE_ORDER))
+        self.assertEqual(got["ids"], ["1"])
+        self.assertIn("Muestra", got["card"])
+        self.assertIn("origen: own recording", got["card"])
+        self.assertIn("licencia: CC0-1.0", got["card"])
+        self.assertIn("origen: own recording", got["meta"])
+        self.assertNotIn("semilla", got["meta"])   # the criteria of the listening sheet name the seed
+        for word in ("null", "undefined"):
+            self.assertNotIn(word, got["card"])
+        self.assertIn("Hola, soy Ana.", got["head"])
+        self.assertIn("es-ES", got["head"])
+        self.assertNotIn("Texto de prueba", got["head"])
+        self.assertTrue(got["moreDisabled"])
+        self.assertEqual(got["reason"], [False])  # the reason is visible
+        self.assertEqual(got["sentTakes"], 0)
+        self.assertNotIn("null", got["whole"])
+
+    def test_order_view_design_take_still_shows_its_seed_and_can_ask_for_more(self):
+        got = self.run_js(self.ORDER_ENV + """
+const view = await mount('narrator');
+out({ card: cardOf(view, 2).textContent, more: btn(view.node, 'Pedir más tomas').disabled, sample: cardOf(view, 2).textContent.includes('Muestra') });
+view.cleanup();
+""")
+        self.assertIn("semilla 1235", got["card"])
+        self.assertFalse(got["more"] or got["sample"])
+
+    def test_new_order_sample_mode_hides_the_design_fields_and_sends_a_sample_order(self):
+        got = self.run_js(self.LOAD_LOCALE + self.FAKE_DOM + """
+const { openNewOrder } = await mod('js/components/new-order.js');
+await i18n.load('es');
+const sent = [];
+api.project = async () => ({ config: { voices: {} } });
+api.orders = async () => [];
+api.checkSheet = async () => ({ instruction: '', warnings: [] });
+api.newOrder = async (p, order, count) => { sent.push({ p, order, count }); return { entries: [] }; };
+const doc = globalThis.document;
+doc.body.append(Object.assign(doc.createElement('div'), { attrs: { id: 'toasts' } }));
+const dlg = await openNewOrder('p', {});
+const field = (id) => dlg.find((e) => e.attrs.id === id)[0];
+const hidden = () => ({ design: field('no-design').hidden, sample: field('no-sample').hidden, common: field('no-common').hidden });
+const r = { initial: hidden(), locale: field('no-locale').value, origins: field('no-origin').find((e) => e.tag === 'option').map((o) => o.textContent) };
+field('no-origin').value = 'sample'; field('no-origin').dispatchEvent('change');
+r.sample = hidden();
+const form = dlg.find((e) => e.tag === 'form')[0];
+field('no-key').type('ana');
+form.dispatchEvent('submit'); await flushAll();
+r.emptyError = doc.getElementById('toasts').textContent; r.sentEmpty = sent.length;
+field('no-sample-audio').type('/home/deck/ana.wav'); field('no-sample-text').type('Hola, soy Ana.');
+field('no-sample-source').type('own recording'); field('no-sample-license').type('CC0-1.0');
+field('no-locale').value = 'es-419';
+form.dispatchEvent('submit'); await flushAll();
+r.sent = sent;
+field('no-origin').value = 'sheet'; field('no-origin').dispatchEvent('change');
+r.back = hidden();
+dlg.close();
+out(r);
+process.exit(0);
+""")
+        self.assertEqual(got["initial"], {"design": False, "sample": True, "common": False})
+        self.assertEqual(got["origins"], ["Ficha de diseño", "Muestra"])
+        self.assertEqual(got["locale"], "es-ES")  # the default variant
+        self.assertEqual(got["sample"], {"design": True, "sample": False, "common": True})
+        self.assertEqual(got["sentEmpty"], 0)
+        self.assertIn("Ruta del WAV", got["emptyError"])
+        self.assertIn("Transcripción", got["emptyError"])
+        self.assertEqual(got["sent"], [{"p": "p", "count": 1, "order": {"type": "voice", "key": "ana", "locale": "es-419", "sample": {
+            "audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}}])
+        self.assertEqual(got["back"], {"design": False, "sample": True, "common": False})
+
+    SAMPLING = {"temperature": "0,7", "topK": " 40 ", "topP": "0.95", "repetitionPenalty": "1.1", "greedy": "false",
+                "sub": {"temperature": "0.5", "topK": "", "topP": "1"}}
+
+    def test_build_sends_the_filled_sampling_fields_and_meets_the_schema(self):
+        full = {"type": "line", "voice": "narrator", "lineId": "intro-01", "text": "Hola.", "sampling": self.SAMPLING}
+        got = self.build(full)
+        self.assertEqual(got["errors"], [])
+        self.assertEqual(got["body"]["order"]["sampling"], {
+            "temperature": 0.7, "topK": 40, "topP": 0.95, "repetitionPenalty": 1.1, "greedy": False,
+            "subTalker": {"temperature": 0.5, "topP": 1}})  # comma decimal read; the empty sub-field is not sent
+        self.assert_valid_order(got["body"])
+        voice = self.build({**self.VOICE, "sampling": {"greedy": "true", "sub": {}}})
+        self.assertEqual(voice["body"]["order"]["sampling"], {"greedy": True})
+        self.assert_valid_order(voice["body"])
+
+    def test_build_without_sampling_values_sends_no_sampling_and_a_sample_never_does(self):
+        empty = {"temperature": "", "topK": "  ", "topP": "", "repetitionPenalty": "", "greedy": "", "sub": {"temperature": "", "topK": "", "topP": ""}}
+        for f in (self.VOICE, {**self.VOICE, "sampling": empty}, {**self.VOICE, "sampling": {}}):
+            self.assertNotIn("sampling", self.build(f)["body"]["order"])
+        sample = self.build({**self.SAMPLE, "sampling": self.SAMPLING})  # filled, but a sample is not synthesized
+        self.assertEqual(sample["errors"], [])
+        self.assertNotIn("sampling", sample["body"]["order"])
+        self.assert_valid_order(sample["body"])
+
+    def test_build_rejects_bad_sampling_with_its_reason_and_the_schema_ranges(self):
+        line = {"type": "line", "voice": "narrator", "lineId": "intro-01", "text": "Hola."}
+        errors = lambda sampling: self.build({**line, "sampling": sampling})["errors"]  # noqa: E731
+        self.assertEqual(errors({"temperature": "0"}), [{"field": "sampling.temperature", "code": "range", "params": {"min": 0, "max": 2, "exclusive": True}}])
+        self.assertEqual(errors({"temperature": "2,1"})[0]["code"], "range")
+        self.assertEqual(errors({"temperature": "2"}), [])
+        self.assertEqual(errors({"topK": "0"})[0]["params"], {"min": 1, "max": 1000, "exclusive": False})
+        self.assertEqual(errors({"topK": "1001"})[0]["code"], "range")
+        self.assertEqual(errors({"topK": "1.5"}), [{"field": "sampling.topK", "code": "integer"}])
+        self.assertEqual(errors({"topP": "1.01"})[0]["field"], "sampling.topP")
+        self.assertEqual(errors({"topP": "0"})[0]["code"], "range")
+        self.assertEqual(errors({"repetitionPenalty": "0.99"})[0]["params"], {"min": 1, "max": 2, "exclusive": False})
+        self.assertEqual(errors({"repetitionPenalty": "1"}), [])
+        self.assertEqual(errors({"temperature": "abc"}), [{"field": "sampling.temperature", "code": "number"}])
+        self.assertEqual(errors({"sub": {"topK": "x1"}}), [{"field": "sampling.subTalker.topK", "code": "number"}])
+        self.assertEqual(errors({"sub": {"topP": "2"}})[0]["field"], "sampling.subTalker.topP")
+        self.assertIsNone(self.build({**line, "sampling": {"topK": "0"}})["body"])  # an error: nothing is sent
+
+    def test_sampling_ranges_match_the_schema(self):
+        got = self.run_js("const m = await mod('js/order-model.js'); out({ r: m.SAMPLING_RANGES, f: m.SAMPLING_FIELDS, s: m.SUB_TALKER_FIELDS });")
+        props = schema.load_schema("common")["$defs"]["sampling"]["properties"]
+        self.assertEqual(got["f"], [k for k in props if k not in ("greedy", "subTalker")])
+        self.assertEqual(got["s"], list(props["subTalker"]["properties"]))
+        for name, rng in got["r"].items():
+            for where in (props, props["subTalker"]["properties"]):
+                if name not in where:
+                    continue
+                spec = where[name]
+                self.assertEqual(rng["max"], spec["maximum"], name)
+                self.assertEqual(rng["min"], spec.get("exclusiveMinimum", spec.get("minimum")), name)
+                self.assertEqual(bool(rng.get("exclusive")), "exclusiveMinimum" in spec, name)
+                self.assertEqual(bool(rng.get("integer")), spec["type"] == "integer", name)
+
+    def test_new_order_sampling_fields_are_sent_only_when_filled_and_shown_for_voice_and_line_not_sample(self):
+        got = self.run_js(self.LOAD_LOCALE + self.FAKE_DOM + """
+const { openNewOrder } = await mod('js/components/new-order.js');
+await i18n.load('es');
+const sent = [];
+api.project = async () => ({ config: { voices: { narrator: {} } } });
+api.orders = async () => [{ key: 'narrator', type: 'voice', chosen: 1 }];
+api.checkSheet = async () => ({ instruction: '', warnings: [] });
+api.newOrder = async (p, order, count) => { sent.push({ order, count }); return { entries: [] }; };
+const doc = globalThis.document;
+doc.body.append(Object.assign(doc.createElement('div'), { attrs: { id: 'toasts' } }));
+const dlg = await openNewOrder('p', {});
+const field = (id) => dlg.find((e) => e.attrs.id === id)[0];
+const form = dlg.find((e) => e.tag === 'form')[0];
+const box = field('no-sampling');
+const change = (id, v) => { field(id).value = v; field(id).dispatchEvent('change'); };
+const r = { voice: box.hidden, ids: ['temperature', 'topK', 'topP', 'repetitionPenalty', 'sub-temperature', 'sub-topK', 'sub-topP', 'greedy'].map((n) => !!field('no-sampling-' + n)) };
+change('no-origin', 'sample'); r.sample = box.hidden;
+change('no-origin', 'sheet'); r.backToSheet = box.hidden;
+change('no-type', 'line'); r.line = box.hidden;
+field('no-lineid').type('intro-01'); field('no-text').type('Hola.');
+form.dispatchEvent('submit'); await flushAll();
+r.noSampling = sent.map((s) => 'sampling' in s.order);
+field('no-sampling-temperature').type('0,7'); field('no-sampling-sub-topK').type('30'); change('no-sampling-greedy', 'true');
+form.dispatchEvent('submit'); await flushAll();
+r.sent = sent[1].order.sampling;
+field('no-sampling-topK').type('0'); field('no-sampling-topP').type('2');
+box.open = false;
+form.dispatchEvent('submit'); await flushAll();
+r.badSent = sent.length; r.opened = box.open; r.error = doc.getElementById('toasts').textContent;
+dlg.close();
+out(r);
+process.exit(0);
+""")
+        self.assertEqual((got["voice"], got["sample"], got["backToSheet"], got["line"]), (False, True, False, False))
+        self.assertTrue(all(got["ids"]))
+        self.assertEqual(got["noSampling"], [False])  # all empty: nothing sent, the core fills in
+        self.assertEqual(got["sent"], {"temperature": 0.7, "greedy": True, "subTalker": {"topK": 30}})
+        self.assertEqual(got["badSent"], 2)  # the invalid one was not sent
+        self.assertTrue(got["opened"], "a bad sampling field opens the folded section")
+        self.assertIn("Top-k: tiene que estar entre 1 y 1000", got["error"])
+        self.assertIn("Top-p: tiene que ser mayor que 0 y como mucho 1", got["error"])
+
     def test_order_model_constants_match_python_sources(self):
         """The limits copied into order-model.js equal their sources (common/order schemas, orders.py)."""
         from gvoice import orders
@@ -401,7 +690,8 @@ out({ voice, line, orphan, unchosen: list.json.map((o) => o.key) });
 const m = await mod('js/order-model.js');
 const keys = %s, segs = %s;
 out({ MAX_COUNT: m.MAX_COUNT, MAX_SEED: m.MAX_SEED, MAX_KEY: m.MAX_KEY, MAX_TEST_TEXT: m.MAX_TEST_TEXT,
-  MAX_LINE_TEXT: m.MAX_LINE_TEXT, SHEET_FIELDS: m.SHEET_FIELDS,
+  MAX_LINE_TEXT: m.MAX_LINE_TEXT, SHEET_FIELDS: m.SHEET_FIELDS, LOCALES: m.LOCALES, DEFAULT_LOCALE: m.DEFAULT_LOCALE,
+  MAX_SAMPLE_TEXT: m.MAX_SAMPLE_TEXT, MAX_SAMPLE_SOURCE: m.MAX_SAMPLE_SOURCE, MAX_SAMPLE_LICENSE: m.MAX_SAMPLE_LICENSE,
   key: keys.map((k) => m.KEY_PATTERN.test(k)), seg: segs.map((k) => m.SEGMENT_PATTERN.test(k)) });
 """ % (json.dumps(PATTERN_CASES), json.dumps(PATTERN_CASES)))
         common = schema.load_schema("common")["$defs"]
@@ -411,6 +701,11 @@ out({ MAX_COUNT: m.MAX_COUNT, MAX_SEED: m.MAX_SEED, MAX_KEY: m.MAX_KEY, MAX_TEST
         self.assertEqual(got["MAX_KEY"], common["key"]["maxLength"])
         self.assertEqual(got["MAX_TEST_TEXT"], common["testText"]["maxLength"])
         self.assertEqual(got["MAX_LINE_TEXT"], order_props["text"]["maxLength"])
+        sample_props = order_props["sample"]["properties"]
+        self.assertEqual((got["MAX_SAMPLE_TEXT"], got["MAX_SAMPLE_SOURCE"], got["MAX_SAMPLE_LICENSE"]),
+                         (sample_props["text"]["maxLength"], common["sampleSource"]["maxLength"], common["sampleLicense"]["maxLength"]))
+        self.assertEqual(got["LOCALES"], common["locale"]["enum"])
+        self.assertIn(got["DEFAULT_LOCALE"], got["LOCALES"])
         with self.assertRaises(Exception) as cm:  # MAX_COUNT: 1..50 in orders.check_count, no schema
             orders.check_count(got["MAX_COUNT"] + 1)
         self.assertIn("count_invalid", str(getattr(cm.exception, "code", cm.exception)))
@@ -420,6 +715,101 @@ out({ MAX_COUNT: m.MAX_COUNT, MAX_SEED: m.MAX_SEED, MAX_KEY: m.MAX_KEY, MAX_TEST
         for name, rx_js in (("key", got["key"]), ("seg", got["seg"])):
             rx = re.compile(common["key" if name == "key" else "name"]["pattern"])
             self.assertEqual(rx_js, [bool(rx.search(c)) for c in PATTERN_CASES], name)
+
+    LOCALE_FETCH = """
+import { readFileSync } from 'node:fs';
+globalThis.fetch = async (u) => ({ json: async () => JSON.parse(readFileSync(new URL(UI + '/../locales/' + String(u).split('/').pop() + '.json').pathname, 'utf8')) });
+"""
+    ORDER = "/api/projects/example-world/orders/narrator"
+
+    def test_api_mock_order_detail_gives_the_listening_view_and_summary_per_take(self):
+        got = self.run_js(self.mock_script(self.LOCALE_FETCH + """
+const d = (await call('GET', '/api/projects/example-world/orders/narrator')).json;
+const en = (await call('GET', '/api/projects/example-world/orders/narrator?lang=en')).json;
+out({ takes: d.attempts.map((a) => [a.id, a.listening.map((r) => [r.id, r.eliminatory, r.mark]), a.listeningSummary, a.listeningNote]),
+  labels: d.attempts[0].listening.map((r) => r.label), en: en.attempts[0].listening[0].label, rawKept: 'marks' in d.attempts[1], checks: d.attempts.map((a) => a.checks && a.checks.warnings.map((w) => w.code)) });
+"""))
+        crit = [["theta", True], ["accent", True], ["clean", True], ["tone", False], ["stable", False]]
+        by_id = {t[0]: t for t in got["takes"]}
+        self.assertEqual([[r[0], r[1]] for r in by_id[1][1]], crit)
+        self.assertEqual([r[2] for r in by_id[1][1]], [None] * 5)
+        self.assertIsNone(by_id[1][2])  # nothing marked: no summary
+        self.assertEqual([r[2] for r in by_id[2][1]], ["yes", "yes", "yes", "no", None])
+        self.assertEqual(by_id[2][2], {"yes": 3, "no": 1, "total": 5, "noIds": ["tone"]})
+        self.assertEqual(by_id[2][3], "tono algo seco")
+        self.assertEqual(by_id[3][2]["noIds"], ["accent"])
+        self.assertTrue(got["labels"][0].startswith("Distingue la"), got["labels"])  # translated, not the id
+        self.assertTrue(got["en"].lower().startswith("distinguishes") or "θ" in got["en"] or "theta" in got["en"].lower(), got["en"])
+        self.assertEqual(got["checks"], [["take.too_fast", "take.clipping"], [], ["take.long_silence"]])
+
+    def test_api_mock_rate_marks_clears_and_keeps_or_drops_the_note_like_orders_rate(self):
+        got = self.run_js(self.mock_script(self.LOCALE_FETCH + """
+const url = '/api/projects/example-world/orders/narrator/attempts/1/rate';
+const read = async () => (await call('GET', '/api/projects/example-world/orders/narrator')).json.attempts[0];
+const marks = (a) => a.listening.map((r) => r.mark);
+const r = {};
+const first = await call('POST', url, { marks: { theta: 'yes', clean: 'no' }, note: 'suena bien' });
+r.first = { status: first.status, marks: marks(first.json), note: first.json.listeningNote, summary: first.json.listeningSummary, id: first.json.id };
+await call('POST', url, { marks: { accent: 'yes' } });   // sin note: la deja como estaba
+r.keptNote = { marks: marks(await read()), note: (await read()).listeningNote };
+await call('POST', url, { marks: { theta: null } });     // null borra la marca
+r.cleared = marks(await read());
+await call('POST', url, { note: '' });                   // "" borra la nota
+r.noNote = (await read()).listeningNote;
+await call('POST', url, { marks: { accent: null, clean: null } });   // ficha vacía: se borra y no hay resumen
+const last = await read();
+r.empty = { marks: marks(last), summary: last.listeningSummary, note: last.listeningNote };
+out(r);
+"""))
+        self.assertEqual(got["first"], {"status": 200, "marks": ["yes", None, "no", None, None], "note": "suena bien",
+                                         "summary": {"yes": 1, "no": 1, "total": 5, "noIds": ["clean"]}, "id": 1})
+        self.assertEqual(got["keptNote"], {"marks": ["yes", "yes", "no", None, None], "note": "suena bien"})
+        self.assertEqual(got["cleared"], [None, "yes", "no", None, None])
+        self.assertEqual(got["noNote"], "")
+        self.assertEqual(got["empty"], {"marks": [None] * 5, "summary": None, "note": ""})
+
+    def test_api_mock_rate_rejects_with_the_reason(self):
+        got = self.run_js(self.mock_script(self.LOCALE_FETCH + """
+const url = '/api/projects/example-world/orders/narrator/attempts/1/rate';
+const e = (r) => ({ status: r.status, code: r.code, message: r.json.error && r.json.error.message });
+out({ unknown: e(await call('POST', url, { marks: { zzz: 'yes' } })), unknownClear: e(await call('POST', url, { marks: { zzz: null } })),
+  badMark: e(await call('POST', url, { marks: { theta: 'maybe' } })), badNote: e(await call('POST', url, { note: 5 })),
+  noTake: e(await call('POST', '/api/projects/example-world/orders/narrator/attempts/99/rate', { marks: {} })) });
+"""))
+        self.assertEqual((got["unknown"]["status"], got["unknown"]["code"]), (400, "listening.criterion_unknown"))
+        self.assertIn("zzz", got["unknown"]["message"])
+        self.assertIn("theta", got["unknown"]["message"])  # the known ids
+        self.assertEqual(got["unknownClear"]["code"], "listening.criterion_unknown")  # no mark of its own to clear
+        self.assertEqual((got["badMark"]["status"], got["badMark"]["code"]), (400, "api.bad_param"))
+        self.assertEqual(got["badNote"]["code"], "order.note_invalid")
+        self.assertEqual((got["noTake"]["status"], got["noTake"]["code"]), (404, "order.attempt_unknown"))
+
+    def test_api_mock_choose_warns_on_a_failed_eliminatory_criterion_but_still_chooses(self):
+        got = self.run_js(self.mock_script(self.LOCALE_FETCH + """
+const choose = (id) => call('POST', '/api/projects/example-world/orders/narrator/choose', { attempt: id });
+const chosen = async () => (await call('GET', '/api/projects/example-world/orders/narrator')).json.chosen;
+const r = {};
+const bad = await choose(3);       // the sheet of take 3 has «no» in accent (eliminatory)
+r.bad = { status: bad.status, warnings: bad.json.warnings.map((w) => [w.code, w.params, w.message]), chosen: await chosen() };
+const soft = await choose(2);      // take 2 only has «no» in tone (not eliminatory)
+r.soft = { status: soft.status, hasWarnings: 'warnings' in soft.json, chosen: await chosen() };
+const clean = await choose(1);     // discarded: the usual 409, no warning
+r.discarded = clean.code;
+out(r);
+"""))
+        self.assertEqual(got["bad"]["status"], 200)
+        code, params, message = got["bad"]["warnings"][0]
+        self.assertEqual((code, params), ("listening.eliminatory_failed", {"ids": "accent"}))
+        self.assertIn("accent", message)
+        self.assertIn("eliminatorios", message)  # the translated text, not the key
+        self.assertEqual(got["bad"]["chosen"], 3)
+        self.assertEqual(got["soft"], {"status": 200, "hasWarnings": False, "chosen": 2})
+        self.assertEqual(got["discarded"], "order.choose_discarded")
+
+    def test_mock_listening_criteria_match_listening_py(self):
+        from gvoice import listening
+        got = self.run_js(self.mock_script("const m = await mod('mock/api-mock.js'); out(m.CRITERIA.map((c) => [c.id, c.eliminatory]));"))
+        self.assertEqual(got, [[i, e] for i, e in listening.DEFAULTS])
 
     def test_mock_limits_match_python(self):
         """api-mock.js hard-codes count 1..50 (twice); it has no seed limit of its own (no source to compare)."""
@@ -975,6 +1365,204 @@ view.cleanup();
         self.assertEqual(got["choose"], [[True, False], [True, True], [False, False]])  # descartada: apagado; elegida: oculto
         self.assertTrue(got["panel"] and got["voiceNote"])
         self.assertFalse(got["undoDisabled"])
+
+    def test_take_checks_helper_rounds_metrics_and_keeps_warnings_or_the_error(self):
+        got = self.run_js("""
+const { takeChecks } = await mod('js/take-model.js');
+const w = [{ code: 'take.too_fast', params: { value: 41.2, limit: 50 } }];
+out({ none: takeChecks({}), nullTake: takeChecks(null), notObject: takeChecks({ checks: 'x' }),
+  ok: takeChecks({ checks: { msPerChar: 93.46, peakDbfs: -3.24, rmsDbfs: -21.44, clippedRatio: 0.01234, warnings: w } }),
+  noWarnings: takeChecks({ checks: { msPerChar: 90, peakDbfs: -3, rmsDbfs: -20, clippedRatio: 0 } }),
+  partial: takeChecks({ checks: { msPerChar: 90, warnings: w } }), error: takeChecks({ checks: { error: 'take.analysis_unreadable', warnings: w } }) });
+""")
+        self.assertIsNone(got["none"])
+        self.assertIsNone(got["nullTake"])
+        self.assertIsNone(got["notObject"])
+        self.assertEqual(got["ok"], {"error": None, "metrics": {"msPerChar": 93.5, "peakDbfs": -3.2, "rmsDbfs": -21.4, "clippedPercent": 1.23},
+                                     "warnings": [{"code": "take.too_fast", "params": {"value": 41.2, "limit": 50}}]})
+        self.assertEqual(got["noWarnings"]["warnings"], [])
+        self.assertIsNone(got["partial"]["metrics"])  # a missing metric: no half line
+        self.assertEqual(got["partial"]["warnings"][0]["code"], "take.too_fast")
+        self.assertEqual(got["error"], {"error": "take.analysis_unreadable", "metrics": None, "warnings": []})
+
+    def test_take_card_shows_the_checks_metrics_and_warnings_like_the_sheet_warnings(self):
+        got = self.run_js(self.ORDER_ENV + """
+setTransport(async (method, url, body) => {
+  const r = await mock.transport(method, url, body);
+  if (method === 'GET' && url.includes('/orders/narrator?')) {
+    delete r.json.attempts[0].checks;                                      // una toma vieja: sin pruebas
+    r.json.attempts[2].checks = { error: 'take.analysis_unreadable' };      // un audio que no se pudo analizar
+  }
+  return r;
+});
+const view = await mount('narrator');
+const box = (id) => cardOf(view, id).find((e) => e.className.includes('take-checks'))[0];
+const codes = (id) => box(id).find((e) => e.tag === 'li' && e.dataset.code).map((li) => li.dataset.code);
+out({ old: box(1).hidden, oldText: box(1).textContent,
+  take2: { hidden: box(2).hidden, text: box(2).textContent, codes: codes(2), icons: box(2).find((e) => e.tag === 'svg').length },
+  take3: { text: box(3).textContent, codes: codes(3) } });
+view.cleanup();
+""")
+        self.assertTrue(got["old"])
+        self.assertEqual(got["oldText"], "")
+        self.assertFalse(got["take2"]["hidden"])
+        self.assertIn("Pruebas sin oído", got["take2"]["text"])
+        self.assertIn("93.5 ms por carácter", got["take2"]["text"])
+        self.assertIn("pico -3.2 dBFS", got["take2"]["text"])
+        self.assertIn("Sin avisos", got["take2"]["text"])
+        self.assertEqual(got["take2"]["codes"], [])
+        self.assertIn("No se pudo analizar el audio (take.analysis_unreadable)", got["take3"]["text"])
+        self.assertNotIn("Sin avisos", got["take3"]["text"])  # an error is not "all fine"
+
+    def test_take_card_lists_each_warning_of_the_take_with_icon_and_translated_text(self):
+        got = self.run_js(self.ORDER_ENV + """
+const view = await mount('narrator');
+const box = (id) => cardOf(view, id).find((e) => e.className.includes('take-checks'))[0];
+const items = (id) => box(id).find((e) => e.tag === 'li' && e.dataset.code).map((li) => [li.dataset.code, li.textContent, li.find((e) => e.tag === 'svg').length]);
+out({ t1: items(1), t3: items(3), ok2: box(2).textContent.includes('Sin avisos') });
+view.cleanup();
+""")
+        self.assertEqual([c for c, _, _ in got["t1"]], ["take.too_fast", "take.clipping"])
+        self.assertIn("La toma es muy rápida (41.2 ms por carácter, por debajo de 50)", got["t1"][0][1])
+        self.assertIn("recortado", got["t1"][1][1])
+        self.assertEqual([n for _, _, n in got["t1"]], [1, 1])  # an icon beside the text, never colour alone
+        self.assertIn("silencio de 1900 ms", got["t3"][0][1])
+        self.assertTrue(got["ok2"])
+
+    def test_listening_rows_helper_normalises_the_rows_and_flags_a_failed_eliminatory(self):
+        got = self.run_js("""
+const { listeningRows, LISTENING_MARKS } = await mod('js/take-model.js');
+out({ marks: LISTENING_MARKS, none: listeningRows({}), notArray: listeningRows({ listening: { marks: {} } }),
+  rows: listeningRows({ listening: [
+    { id: 'theta', label: 'θ', eliminatory: true, mark: 'no' }, { id: 'tone', label: 'Tono', eliminatory: false, mark: 'no' },
+    { id: 'clean', label: '', eliminatory: true, mark: 'yes' }, { id: 'stable', eliminatory: false, mark: 'maybe' }, null, { label: 'sin id' }] }) });
+""")
+        self.assertEqual(got["marks"], ["yes", "no", None])
+        self.assertEqual((got["none"], got["notArray"]), ([], []))
+        self.assertEqual(got["rows"], [
+            {"id": "theta", "label": "θ", "eliminatory": True, "mark": "no", "failed": True},
+            {"id": "tone", "label": "Tono", "eliminatory": False, "mark": "no", "failed": False},  # «no» but not eliminatory
+            {"id": "clean", "label": "clean", "eliminatory": True, "mark": "yes", "failed": False},  # no label: the id
+            {"id": "stable", "label": "stable", "eliminatory": False, "mark": None, "failed": False}])  # a strange mark = not heard
+
+    LISTENING_ENV = ORDER_ENV + """
+const lisBox = (view, id) => cardOf(view, id).find((e) => e.className.includes('take-listening'))[0];
+const lisRow = (view, id, crit) => lisBox(view, id).find((e) => e.dataset && e.dataset.criterion === crit)[0];
+const pressed = (view, id, crit) => lisRow(view, id, crit).find((e) => e.tag === 'button').filter((b) => b.attrs['aria-pressed'] === 'true').map((b) => b.textContent);
+const lisBtn = (view, id, crit, text) => lisRow(view, id, crit).find((e) => e.tag === 'button' && e.textContent === text)[0];
+const rates = () => seen.filter((s) => s[1].includes('/rate')).map((s) => [s[1].split('/attempts/')[1].split('/')[0], s[2]]);
+"""
+
+    def test_take_card_shows_one_row_per_criterion_with_three_states_and_flags_a_failed_eliminatory(self):
+        got = self.run_js(self.LISTENING_ENV + """
+const view = await mount('narrator');
+const row = (id, crit) => lisRow(view, id, crit);
+out({
+  labels: lisBox(view, 2).find((e) => e.className.includes('listening-label')).map((e) => e.textContent),
+  buttons: lisRow(view, 2, 'theta').find((e) => e.tag === 'button').map((b) => b.textContent),
+  take2: ['theta', 'tone', 'stable'].map((c) => pressed(view, 2, c)),
+  take1: pressed(view, 1, 'theta'),
+  summary: [1, 2, 3].map((id) => lisBox(view, id).find((e) => e.className.includes('take-listening-summary'))[0].textContent),
+  note: lisBox(view, 2).find((e) => e.tag === 'textarea')[0].value,
+  failed3: ['accent', 'theta', 'tone'].map((c) => [row(3, c).classList.contains('is-failed'), row(3, c).find((e) => e.className.includes('listening-failed'))[0].hidden]),
+  failedText: row(3, 'accent').textContent,
+  noButNotEliminatory: [row(2, 'tone').classList.contains('is-failed'), row(2, 'tone').find((e) => e.className.split(' ').includes('chip')).length, row(2, 'theta').find((e) => e.className.split(' ').includes('chip')).length],
+  aria: lisBtn(view, 3, 'accent', 'No').attrs['aria-label'],
+});
+view.cleanup();
+""")
+        self.assertEqual(len(got["labels"]), 5)
+        self.assertTrue(got["labels"][0].startswith("Distingue la θ"), got["labels"])
+        self.assertEqual(got["buttons"], ["Sí", "No", "Sin oír"])
+        self.assertEqual(got["take2"], [["Sí"], ["No"], ["Sin oír"]])
+        self.assertEqual(got["take1"], ["Sin oír"])
+        self.assertEqual(got["summary"], ["Aún sin marcas.", "3 de 5 sí, 1 no", "0 de 5 sí, 1 no"])
+        self.assertEqual(got["note"], "tono algo seco")
+        self.assertEqual(got["failed3"], [[True, False], [False, True], [False, True]])
+        self.assertIn("✗", got["failedText"])  # symbol and text, never only colour
+        self.assertIn("eliminatorio", got["failedText"])
+        self.assertEqual(got["noButNotEliminatory"], [False, 0, 1])  # a «no» on `tone` is not flagged and has no «eliminatorio» chip
+        self.assertEqual(got["aria"], "Sin acento inglés ni seseo: No")
+
+    def test_take_card_rate_sends_one_mark_updates_the_row_and_ignores_the_mark_already_set(self):
+        got = self.run_js(self.LISTENING_ENV + """
+const view = await mount('narrator');
+const r = {};
+lisBtn(view, 1, 'theta', 'No').click();
+await until(() => pressed(view, 1, 'theta').join() === 'No');
+r.after = { pressed: pressed(view, 1, 'theta'), failed: lisRow(view, 1, 'theta').classList.contains('is-failed'),
+  summary: lisBox(view, 1).find((e) => e.className.includes('take-listening-summary'))[0].textContent, calls: rates() };
+lisBtn(view, 1, 'theta', 'No').click();           // ya puesta: no pide nada
+await sleep(60);
+r.again = rates().length;
+lisBtn(view, 1, 'theta', 'Sin oír').click();      // «sin oír» borra la marca (null)
+await until(() => pressed(view, 1, 'theta').join() === 'Sin oír');
+r.cleared = { calls: rates(), failed: lisRow(view, 1, 'theta').classList.contains('is-failed'),
+  summary: lisBox(view, 1).find((e) => e.className.includes('take-listening-summary'))[0].textContent };
+view.cleanup();
+out(r);
+""")
+        self.assertEqual(got["after"]["pressed"], ["No"])
+        self.assertTrue(got["after"]["failed"])
+        self.assertEqual(got["after"]["summary"], "0 de 5 sí, 1 no")
+        self.assertEqual(got["after"]["calls"], [["1", {"marks": {"theta": "no"}}]])  # only that criterion, no note
+        self.assertEqual(got["again"], 1)
+        self.assertEqual(got["cleared"]["calls"][1], ["1", {"marks": {"theta": None}}])
+        self.assertFalse(got["cleared"]["failed"])
+        self.assertEqual(got["cleared"]["summary"], "Aún sin marcas.")  # the emptied sheet has no summary
+
+    def test_take_card_saves_the_listening_note_apart_and_keeps_what_is_typed_meanwhile(self):
+        got = self.run_js(self.LISTENING_ENV + """
+const view = await mount('narrator');
+const noteBox = () => lisBox(view, 2).find((e) => e.tag === 'textarea')[0];
+const save = () => lisBox(view, 2).find((e) => e.tag === 'button' && e.textContent === 'Guardar nota de la ficha')[0];
+const r = { saveOff: save().disabled };
+noteBox().type('zona suena a z');
+r.saveOn = !save().disabled;
+save().click();
+await until(() => rates().length === 1);
+await until(() => save().disabled);
+r.calls = rates(); r.noteAfter = noteBox().value; r.toast = toasts();
+r.takeNote = cardOf(view, 2).find((e) => e.tag === 'textarea')[0].value;   // la nota de la toma no se toca
+lisBtn(view, 2, 'stable', 'Sí').click();
+await until(() => pressed(view, 2, 'stable').join() === 'Sí');
+r.afterMark = noteBox().value;                                              // una marca no pisa la nota guardada
+noteBox().type('a medias');
+lisBtn(view, 2, 'stable', 'No').click();
+await until(() => pressed(view, 2, 'stable').join() === 'No');
+r.typed = noteBox().value;                                                  // ni la que se está escribiendo
+view.cleanup();
+out(r);
+""")
+        self.assertTrue(got["saveOff"])
+        self.assertTrue(got["saveOn"])
+        self.assertEqual(got["calls"], [["2", {"note": "zona suena a z"}]])  # no `marks`: the server leaves them alone
+        self.assertEqual(got["noteAfter"], "zona suena a z")
+        self.assertIn("Nota de la ficha de la toma 2 guardada", got["toast"])
+        self.assertEqual(got["takeNote"], "la mejor")
+        self.assertEqual(got["afterMark"], "zona suena a z")
+        self.assertEqual(got["typed"], "a medias")
+
+    def test_choosing_a_take_with_a_failed_eliminatory_shows_the_warning_and_still_chooses(self):
+        got = self.run_js(self.LISTENING_ENV + """
+const view = await mount('narrator');
+btn(cardOf(view, 3), 'Elegir').click();               // take 3: «no» en accent (eliminatorio)
+await until(() => chosenIds(view).join() === '3');
+r = { warned: toasts() };
+view.cleanup();
+const other = await mount('narrator');
+doc.getElementById('toasts').textContent = '';
+btn(cardOf(other, 2), 'Elegir').click();             // take 2: solo «no» en tone
+await until(() => chosenIds(other).join() === '2');
+out({ ...r, soft: toasts() });
+other.cleanup();
+process.exit(0);   // el aviso dura 15 s: no esperar a que se apague
+""".replace("r = {", "const r = {"))
+        self.assertIn("Toma 3 elegida", got["warned"])
+        self.assertIn("⚠", got["warned"])
+        self.assertIn("criterios eliminatorios de la ficha de escucha (accent)", got["warned"])
+        self.assertIn("Toma 2 elegida", got["soft"])
+        self.assertNotIn("eliminatorios", got["soft"])
 
     def test_order_view_line_shows_voice_and_stale_without_prints(self):
         got = self.run_js(self.ORDER_ENV + """
@@ -1631,6 +2219,25 @@ out({
         self.assertEqual(got["all"][3:], [6, 5, 4, 0])  # y el resto, lo más nuevo antes
         self.assertIn("weird.code", got["errNoKey"])   # a code without text is still a reason
         self.assertEqual((got["errText"], got["errKey"], got["errNone"], got["errNotFailed"]), ("ya traducido", "error.engine.failed:x", None, None))
+
+    def test_queue_model_error_falls_back_to_ui_error_code(self):
+        got = self.run_js("""
+const m = await mod('js/queue-model.js');
+const e = { id: 1, state: 'failed', error: { code: 'weird.code' } };
+out({ viaCode: m.errorOf(e, (k, p) => (k === 'ui.error.code' ? 'Error ' + p.code : null)), bare: m.errorOf(e, () => null) });
+""")
+        self.assertEqual(got["viaCode"], "Error weird.code")
+        self.assertEqual(got["bare"], "error: weird.code")
+
+    def test_describe_error_uses_api_message_or_ui_error_code(self):
+        got = self.run_js("""
+const { ApiError, OfflineError, describeError } = await mod('js/api.js');
+const t = (k, p) => (k === 'ui.error.code' ? 'Error ' + p.code : k);
+out({ bare: describeError(new ApiError(500, { error: { code: 'x.y' } }), t), said: describeError(new ApiError(400, { error: { code: 'x.y', message: 'dicho' } }), t), noBody: describeError(new ApiError(502, null), t) });
+""")
+        self.assertEqual(got["bare"], "Error x.y")
+        self.assertEqual(got["said"], "dicho")
+        self.assertEqual(got["noBody"], "Error api.unexpected")
 
     QUEUE_ENV = ORDER_ENV + """
 const { initQueueBar, toggleQueue } = await mod('js/components/queue-bar.js');

@@ -13,6 +13,7 @@ from grun import queue as grun_queue
 from gvoice import engine, limits, log, machine_lock, orders, paths, queue, worker
 from gvoice.errors import GvoiceError
 from tests.test_machine_lock import HOLDER, ROOT
+from tests.test_orders import make_wav
 from tests.test_queue import QueueBase
 
 
@@ -464,6 +465,25 @@ class MemoryTests(WorkerBase):
         eng.watches_memory = True
         return eng
 
+    def test_wait_for_memory_outside_the_worker_says_it_once_and_ends_on_cancel(self):
+        machine = dict(limits.load_machine(), minFreeMemoryMb=1500)
+        self.set_free(500)
+        worker._wait_for_memory({"id": "replay"}, engine.FakeEngine(), machine, lambda: True)  # does not watch
+        calls = []
+
+        def cancel_on_third():
+            calls.append(1)
+            return len(calls) >= 3
+
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err), self.assertRaises(machine_lock.WaitCancelled):
+            worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, cancel_on_third, "en")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn("replay", err.getvalue())
+        self.set_free(2000)
+        worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, lambda: True)  # enough: no wait
+
     def start(self):
         self.push()
         err = io.StringIO()
@@ -612,6 +632,44 @@ class MemoryTests(WorkerBase):
         self.assertTrue(stale.is_dir())
 
 
+class SampleVoiceTests(WorkerBase):
+    def sample_order(self, wav, key="narrator"):
+        return {"type": "voice", "key": key, "locale": "es-ES", "sample": {
+            "audio": wav, "text": "Amanece en la Hondonada.", "source": "own recording", "license": "CC0-1.0"}}
+
+    def test_submit_order_queues_nothing_and_new_takes_is_refused(self):
+        record, entries = queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "a.wav")))
+        self.assertEqual((entries, len(record["attempts"])), ([], 1))
+        for call in (lambda: queue.new_takes(self.p, "narrator"),
+                     lambda: queue.enqueue(self.p, "narrator", [{"seed": 1, "text": "x", "instruction": "i"}])):
+            with self.assertRaises(GvoiceError) as cm:
+                call()
+            self.assertEqual(cm.exception.code, "order.sample_no_takes")
+        self.assertEqual(queue.list_entries(), [])
+
+    def test_choose_makes_prints_from_the_sample_then_line_then_stale(self):
+        queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "a.wav")))
+        result = queue.choose(self.p, "narrator", 1)
+        self.assertEqual([e["kind"] for e in result["entries"]], ["prints"])
+        self.run_worker()
+        self.assertEqual(queue.get(1)["state"], "done")
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+        lines = [l for l in log_lines() if l["gen_ai.operation.name"] == log.OP_PRINT]
+        self.assertEqual(len(lines), 2)
+        queue.submit_order(self.p, self.line())
+        queue.new_takes(self.p, "narrator/intro-01")
+        self.run_worker()
+        take = self.attempt("narrator/intro-01", 1)
+        self.assertEqual((take["locale"], take["reference"], take["voice"]), ("es-ES", 1, "narrator"))
+        queue.choose(self.p, "narrator/intro-01", 1)
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
+        queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "b.wav", ms=300, value=7)))
+        queue.choose(self.p, "narrator", 2)
+        self.assertTrue(orders.is_stale(self.p, "narrator/intro-01"))
+        self.run_worker()
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 2), [])
+
+
 class FakeOllama:
     """A local Ollama: ``/api/ps`` lists the loaded models, a request with ``keep_alive: 0`` drops one. `lock_held`
     says whether the machine lock was held when each drop came (the eviction happens inside the holder)."""
@@ -723,6 +781,34 @@ class OllamaTests(WorkerBase):
         self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "machine.invalid"))
         self.assertEqual([(e["path"], e["code"]) for e in entry["error"]["errors"]], [("/engine/ollama", "enum")])
         self.assertIn("/engine/ollama", queue.error_text(entry, "en"))
+
+
+class TakeRecordTests(WorkerBase):
+    """0.4.x over grun (R3): `VoiceRunner.add_attempt` stores ``sha256`` and ``checks`` with the take, and the moved
+    audio goes when the take cannot be stored."""
+
+    def test_take_has_sha256_and_checks_of_its_final_audio(self):
+        self.push()
+        self.run_worker()
+        take = self.attempt("narrator", 1)
+        from gvoice import checks
+        self.assertEqual(take["sha256"], checks.sha256_of(orders.attempt_audio(self.p, "narrator", take)))
+        self.assertIn("checks", take)
+        self.assertNotIn("error", take["checks"])
+
+    def test_a_take_that_cannot_be_stored_leaves_no_audio(self):
+        self.push()
+        with mock.patch.object(orders, "add_attempt", side_effect=GvoiceError("order.unknown", order="narrator")):
+            self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "order.unknown"))
+        folder = orders.pending_audio_path(self.p, "narrator", 1).parent
+        self.assertFalse((folder / "audio.wav").exists())
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"], [])
+
+    def test_error_for_is_the_error_the_worker_stores(self):
+        exc = GvoiceError("order.unknown", order="x")
+        self.assertEqual(worker._error_for(exc), {"code": "order.unknown", "params": {"order": "x"}})
 
 
 class CloseTests(WorkerBase):

@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `v/b3-leves-worker` (desde `main` `b2c9e76`, 2026-12-01; sesión `ccr-5e26fc26-igtd9z`) |
-| **Fase / tarea** | B3 (barrido de leves de R3 en `worker.py`): subido, CI de `810a3d8` en verde, revisión trivial hecha. Fase 2 en curso: retro escrita, **pendiente de la decisión de la persona** (P1, P2). 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | B3 (barrido de leves de R3 en `worker.py`): subido, CI de `810a3d8` en verde, revisión trivial hecha. Fase 2: retro decidida (P1, P2 aprobadas); falta `reviewed.sh` y el PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | `kind` desconocido falla como `queue.corrupt` (test rojo sin el arreglo), docstring de `load_profile` aclarado, sin alias de `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS` (nota en `docs/plan.md`); entradas de R3 retiradas de `docs/records/pending.md` |
-| **Siguiente paso** | Con la decisión de la retro (`docs/records/retro-2026-12-01-b3-leves-worker.md`): escribir su `**Estado:**`, aplicar P2 (retirar de la bitácora la nota de la cuota del CI), `reviewed.sh`, push y PR a `main` con la skill `pr`; luego 0.4.5 en la Deck |
-| **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions; revisar la cuota antes del próximo PR a `main` |
+| **Siguiente paso** | `reviewed.sh`, push y PR a `main` con la skill `pr`; luego B4 (barrido de leves de `cli.py`, retro P1) y 0.4.5 en la Deck (persona: E1-E8, cierre de F2.6) |
+| **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions (el CI de `810a3d8` sí arrancó y pasó) |
 
 ## Para la próxima publicación
 

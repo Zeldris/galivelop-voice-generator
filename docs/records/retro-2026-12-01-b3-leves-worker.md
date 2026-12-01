@@ -1,6 +1,6 @@
 # Retro de B3 (rama `v/b3-leves-worker`, 2026-12-01)
 
-**Estado:** pendiente de decisión de la persona.
+**Estado:** aprobada y aplicada (2026-12-01, por recomendación): P1 aprobada para la tarea B4 (la persona elige los leves al empezarla), P2 aplicada.
 
 Alcance: 1 commit de trabajo (`810a3d8`, barrido de leves de R3 en `worker.py`) sobre `main` `b2c9e76`. Revisión
 trivial en la sesión (15 líneas de código), sin hallazgos; CI de `810a3d8` en verde.

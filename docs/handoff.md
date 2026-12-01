@@ -11,7 +11,7 @@
 | **Rama** | `v/0.4.0` (antes `claude/0.4.0`) (desde `ccr-5e26fc26-igtd9z` el 2026-11-26, mientras 0.3.3 espera a la Deck; 0.3.0 se cierra en `ccr-5e26fc26-igtd9z` y lo de aquí vuelve por merge) |
 | **Fase / tarea** | 0.4.0 (D19 vía 2 determinista): diseño con la persona, Q-7-Q-10 de `docs/questions.md` abiertas. 0.3.0: 0.3.1-0.3.2 hechos; 0.3.3 en la Deck. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | Fusión de `origin/main` (R3: `queue`/`worker` sobre `grun`) en 0.4.x con `sampling`, `checks`/`sha256` y `build_job`/`replay` reimplementados encima; 908 tests en verde, revisada sin hallazgos graves |
-| **Siguiente paso** | Revisión de bloque desde `fcaedae` hecha (2026-12-01): sin graves ni medios, 3 leves a `pending.md` (`Findings: 0`); ahora 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6 |
+| **Siguiente paso** | PR #15 (`v/0.4.0`) **fusionado en `main`** el 2026-12-01 (`b2c9e76`, CI en verde, retro decidida). Siguiente: 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6; luego la tarea B3 (barrido de leves de `worker.py`, retro P1-P2) en una rama nueva `v/<tema>` desde `main` |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions; revisar la cuota antes del próximo PR a `main` |
 
 ## Para la próxima publicación

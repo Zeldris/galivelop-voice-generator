@@ -65,13 +65,14 @@ release al día; solo la última menor recibe parches. El historial anterior se 
 | 0.2.0 | Rama `claude/lectora-es`: `locale` en los pedidos, pasos `denoise`/`dereverb`/`trimSilence`/`loudnorm`, preset `lectura`, `gvoice fx apply`; herramientas de versión | PR #7 fusionado (`17b4255`); etiqueta `v0.2.0` y release (2026-11-17) |
 | 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1**: barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2**: barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3). **Cierre decidido (2026-11-24):** B1 con sus 6 leves de la revisión de bloque, B2, y llevar a `gvoice` el clonado desde clip de referencia y el filtro automático de tomas (hoy scripts a mano en `<datos>/engine/verif/` y `proyectos/portal/escucha/via1/run/`); la generación de audio del Portal queda en pausa | En curso |
 | 0.4.0 | D19 vía 2 determinista: semilla y muestreo por toma, pruebas sin oído, ficha de escucha; cierre de F2.6 | — |
-| 0.5.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
-| 0.6.0 | D19 vía 1, capa 2: conversión de voz (OpenVoice V2) y voces como receta (muestra, destino, cadena) | — |
-| 0.7.0 | F4: API HTTP y arranque bajo demanda | — |
-| 0.8.0 | F5.6, F5.9 y F5.8 | — |
-| 0.9.0 | F6 piloto WMF | — |
-| 0.10.0 | Interfaz: activar y conectar en el front todo lo que gane el motor de 0.3.0 a 0.9.0 (crear voces clonadas subiendo el clip, filtro y veredictos, efectos y presets, paquete de voces, conversión y recetas, API HTTP); pedido de la persona (2026-11-24) | — |
-| 0.11.0 | F7 fauna | — |
+| 0.5.0 | **Auditoría fonética** (pedido de la persona, 2026-12-01): reglas fonéticas por idioma desde fuentes de referencia (`docs/investigacion/`), reglas como datos (`gvoice/phonetics/<idioma>.json`), un script que compara el guion pasado a fonemas con un reconocedor de fonemas sobre el audio y da un informe por trozo con la regla y el segundo, y la skill `gvg-audit-voice` (pregunta qué idiomas auditar y audita todo `final/` del proyecto). Gallego primero, luego inglés y castellano. Solo avisa (no bloquea) hasta calibrarla con el oído de la persona. Necesita el filtro en el repo (C4-C6 de 0.3.0). La investigación puede ir en la nube mientras se generan voces | — |
+| 0.6.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
+| 0.7.0 | D19 vía 1, capa 2: conversión de voz (OpenVoice V2) y voces como receta (muestra, destino, cadena) | — |
+| 0.8.0 | F4: API HTTP y arranque bajo demanda | — |
+| 0.9.0 | F5.6, F5.9 y F5.8 | — |
+| 0.10.0 | F6 piloto WMF | — |
+| 0.11.0 | Interfaz: activar y conectar en el front todo lo que gane el motor de 0.3.0 a 0.10.0 (crear voces clonadas subiendo el clip, filtro y veredictos, efectos y presets, paquete de voces, conversión y recetas, API HTTP); pedido de la persona (2026-11-24) | — |
+| 0.12.0 | F7 fauna | — |
 | 1.0.0 | Contrato (configuración, pedido, API) estable tras el piloto WMF | Por decidir |
 
 ## 0.3.0 en detalle: clonado desde clip y filtro de tomas (2026-11-24)

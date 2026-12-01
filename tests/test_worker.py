@@ -140,6 +140,16 @@ class VoiceTakeTests(WorkerBase):
         self.assertEqual((first["state"], first["error"]["code"]), ("failed", "worker.unexpected"))
         self.assertEqual(queue.get(2)["state"], "done")
 
+    def test_unknown_kind_fails_the_entry_as_a_corrupt_queue(self):
+        self.push()
+        path = paths.data_dir() / "queue.json"
+        data = json.loads(path.read_text())
+        data["entries"][0]["kind"] = "bogus"
+        path.write_text(json.dumps(data))
+        self.run_worker()
+        error = queue.get(1)["error"]
+        self.assertEqual((queue.get(1)["state"], error["code"], error["params"]["path"]), ("failed", "queue.corrupt", str(path)))
+
     def test_order_removed_fails_the_entry(self):
         self.push()
         with mock.patch.object(orders, "get", side_effect=GvoiceError("order.unknown", key="narrator")):

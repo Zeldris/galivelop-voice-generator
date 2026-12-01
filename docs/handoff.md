@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `v/0.4.0` (antes `claude/0.4.0`) (desde `ccr-5e26fc26-igtd9z` el 2026-11-26, mientras 0.3.3 espera a la Deck; 0.3.0 se cierra en `ccr-5e26fc26-igtd9z` y lo de aquí vuelve por merge) |
-| **Fase / tarea** | 0.4.0 (D19 vía 2 determinista): diseño con la persona, Q-7-Q-10 de `docs/questions.md` abiertas. 0.3.0: 0.3.1-0.3.2 hechos; 0.3.3 en la Deck. Presupuesto de compactaciones: 2 |
-| **Último punto estable** | Fusión de `origin/main` (R3: `queue`/`worker` sobre `grun`) en 0.4.x con `sampling`, `checks`/`sha256` y `build_job`/`replay` reimplementados encima; 908 tests en verde, revisada sin hallazgos graves |
-| **Siguiente paso** | Revisión de bloque desde `fcaedae` hecha (2026-12-01): sin graves ni medios, 3 leves a `pending.md` (`Findings: 0`); ahora 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6 |
+| **Rama** | `v/b3-leves-worker` (desde `main` `b2c9e76`, 2026-12-01; sesión `ccr-5e26fc26-igtd9z`) |
+| **Fase / tarea** | B3 (barrido de leves de R3 en `worker.py`): hecho, falta subir y PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
+| **Último punto estable** | `kind` desconocido falla como `queue.corrupt` (test rojo sin el arreglo), docstring de `load_profile` aclarado, sin alias de `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS` (nota en `docs/plan.md`); entradas de R3 retiradas de `docs/records/pending.md` |
+| **Siguiente paso** | Subir `v/b3-leves-worker`, revisar el diff (trivial) y pedir confirmación para PR a `main`; luego 0.4.5 en la Deck (persona: E1-E8, cierre de F2.6) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions; revisar la cuota antes del próximo PR a `main` |
 
 ## Para la próxima publicación

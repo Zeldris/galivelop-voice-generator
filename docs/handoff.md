@@ -8,7 +8,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/0.4.0` (desde `ccr-5e26fc26-igtd9z` el 2026-11-26, mientras 0.3.3 espera a la Deck; 0.3.0 se cierra en `ccr-5e26fc26-igtd9z` y lo de aquí vuelve por merge) |
+| **Rama** | `v/0.4.0` (antes `claude/0.4.0`) (desde `ccr-5e26fc26-igtd9z` el 2026-11-26, mientras 0.3.3 espera a la Deck; 0.3.0 se cierra en `ccr-5e26fc26-igtd9z` y lo de aquí vuelve por merge) |
 | **Fase / tarea** | 0.4.0 (D19 vía 2 determinista): diseño con la persona, Q-7-Q-10 de `docs/questions.md` abiertas. 0.3.0: 0.3.1-0.3.2 hechos; 0.3.3 en la Deck. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | Fusión de `origin/main` (R3: `queue`/`worker` sobre `grun`) en 0.4.x con `sampling`, `checks`/`sha256` y `build_job`/`replay` reimplementados encima; 908 tests en verde, revisada sin hallazgos graves |
 | **Siguiente paso** | Revisión de bloque desde `fcaedae` hecha (2026-12-01): sin graves ni medios, 3 leves a `pending.md` (`Findings: 0`); ahora 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6 |

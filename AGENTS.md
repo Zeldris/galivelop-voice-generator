@@ -88,7 +88,7 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta en la bitácora nada más
   empezar).
 - **Cada sesión, su propia rama**: dos sesiones a la vez nunca suben a la misma rama. Si la rama de la bitácora ya la
-  usa otra sesión, crea `claude/<tema>` desde ella y escribe solo en tu parte de la bitácora. Lo tuyo vuelve por
+  usa otra sesión, crea `v/<tema>` desde ella y escribe solo en tu parte de la bitácora. Lo tuyo vuelve por
   `git merge` antes de ir a `main`.
 - **Con `logRows: true`**, tu fila de la bitácora se reescribe con `python3 .claude/gw/scripts/handoff.py set-row
   "texto"` a mitad de tarea y se cierra con `python3 .claude/gw/scripts/handoff.py close-row <rama>` en el último

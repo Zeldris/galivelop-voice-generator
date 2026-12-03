@@ -1,4 +1,4 @@
-# galivelop-workflow v0.10.0
+# galivelop-workflow v0.10.1
 # The project's check in CI: each `ciInstall` command (else each `install` command), then each `check` command of
 # .claude/gw.json, on every push outside the protected branch and on every pull request (`ciOnPush`: false, only on
 # pull requests: apply.py renders the push filter as ['**'], which matches every branch). On a pull request it also
@@ -131,7 +131,7 @@ jobs:
           while IFS= read -r cmd; do
             [ -n "$cmd" ] || continue
             echo "== $cmd"
-            bash -c "$cmd"
+            bash -c "$cmd" </dev/null
           done <<<"$cmds"
       - name: Install actionlint (actionlintVersion of .claude/gw.json)
         # E71: `ci-local.py --validate` (in `check`) lints the workflows with it unless `ciActionlint` is off. Only on
@@ -157,7 +157,7 @@ jobs:
           while IFS= read -r cmd; do
             [ -n "$cmd" ] || continue
             echo "== $cmd"
-            bash -c "$cmd"
+            bash -c "$cmd" </dev/null
           done <<<"$cmds"
       - name: Front (E7) - front.py run full
         # Only with front.tokens: the packages of front.dir outside the tree, every browser of the matrix with its

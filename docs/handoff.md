@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.1 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `v/b3-leves-worker` (desde `main` `b2c9e76`, 2026-12-01; sesión `ccr-5e26fc26-igtd9z`) |
-| **Fase / tarea** | B3 (barrido de leves de R3 en `worker.py`): subido, CI de `810a3d8` en verde, revisión trivial hecha. Fase 2: retro decidida (P1, P2 aprobadas); falta `reviewed.sh` y el PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
+| **Rama** | `v/gw-0.10.1` (desde `v/b3-leves-worker` `851cc88`, 2026-12-03; sesión `ccr-5e26fc26-igtd9z`). B3 sigue en `v/b3-leves-worker`, sin PR |
+| **Fase / tarea** | Actualización del flujo 0.10.0 → 0.10.1 (`/gw-update`): aplicada (87 archivos del flujo, `check.yml`, `gw.json`, matcher de `settings.json`; `AGENTS.md` fusionado a mano solo con marcador, versión y nota `--wait`, conservando `v/<tema>`; marcadores de `CLAUDE.md`, `REVIEW.md`, `GLOSSARY.md`, bitácora y notas). `doctor` sin FAIL, `apply.py --check` en 0. Falta subir, CI y PR. B3: falta `reviewed.sh` y su PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | `kind` desconocido falla como `queue.corrupt` (test rojo sin el arreglo), docstring de `load_profile` aclarado, sin alias de `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS` (nota en `docs/plan.md`); entradas de R3 retiradas de `docs/records/pending.md` |
-| **Siguiente paso** | `reviewed.sh`, push y PR a `main` con la skill `pr`; luego B4 (barrido de leves de `cli.py`, retro P1) y 0.4.5 en la Deck (persona: E1-E8, cierre de F2.6) |
+| **Siguiente paso** | Subir `v/gw-0.10.1`, mirar su CI; PR de la actualización (skill `pr`, tras las tres fases de `AGENTS.md`); luego `reviewed.sh` y PR de B3, B4 (barrido de leves de `cli.py`) y 0.4.5 en la Deck (persona) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions (el CI de `810a3d8` sí arrancó y pasó) |
 
 ## Para la próxima publicación

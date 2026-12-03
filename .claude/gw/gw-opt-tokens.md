@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.1 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -55,6 +55,15 @@ las crea una vez; desde entonces son del proyecto.
 - Revisión de bloque de R3 (2026-11-27, sesión `15c9eb88`): `gw-reviewer` 26 llamadas a 97k de media, 2,5M de entrada de
   los 3,9M totales; la principal solo 0,94M. Segunda medición del anidado de `/code-review` (retro R3, P1, propuesta
   al flujo).
+
+- `gw-update` (sesión `6ea0a867`, 0.10.0 → 0.10.1): leer `diff AGENTS.md AGENTS.md.gw-new` y el `--stat` de plantillas en
+  la principal arrastró ~245k. Se fía de la tabla del subagente y se leen solo los hunks de los archivos con conflicto;
+  al acabar, `apply.py --check` y `doctor.py` cubren lo que la tabla no listara (retro 2026-12-03, P1).
+- La skill `pr` se lee entera de una vez (tres lecturas parciales arrastraron ~49k), y el CI se espera con
+  `ci-status.py --wait` en segundo plano, sin sondeos; los scripts de 0.10.0 no lo tienen, así que tras un `--update`
+  se usa ya (retro 2026-12-03, P3).
+- Arranque fijo del sistema ~81k por llamada (64 % del contexto medio): solo la persona lo baja, desconectando con
+  `/context` los conectores sin uso (Artifact, Claude_Docs, Browser). Pendiente de la persona (retro 2026-12-03, P2).
 
 ## Ajustes en vigor
 

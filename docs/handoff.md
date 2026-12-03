@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `v/gw-0.10.1` (desde `v/b3-leves-worker` `851cc88`, 2026-12-03; sesión `ccr-5e26fc26-igtd9z`). B3 sigue en `v/b3-leves-worker`, sin PR |
-| **Fase / tarea** | Actualización del flujo 0.10.0 → 0.10.1 (`/gw-update`): aplicada (87 archivos del flujo, `check.yml`, `gw.json`, matcher de `settings.json`; `AGENTS.md` fusionado a mano solo con marcador, versión y nota `--wait`, conservando `v/<tema>`; marcadores de `CLAUDE.md`, `REVIEW.md`, `GLOSSARY.md`, bitácora y notas). `doctor` sin FAIL, `apply.py --check` en 0. Falta subir, CI y PR. B3: falta `reviewed.sh` y su PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
+| **Rama** | `v/gw-0.10.1` (desde `v/b3-leves-worker`, con `main` `03c8734` fusionado; sesión `ccr-5e26fc26-igtd9z`) |
+| **Fase / tarea** | B3 fusionada a `main` (PR #16, `03c8734`, CI verde, confirmado por la persona 2026-12-03). Actualización del flujo 0.10.0 → 0.10.1 (`/gw-update`): subida, CI de `f42b6bb` verde, `doctor` sin FAIL, `apply.py --check` en 0; `AGENTS.md` fusionado a mano (marcador, versión y nota `--wait`, conservando `v/<tema>`). Falta su PR: tres fases de `AGENTS.md`. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | `kind` desconocido falla como `queue.corrupt` (test rojo sin el arreglo), docstring de `load_profile` aclarado, sin alias de `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS` (nota en `docs/plan.md`); entradas de R3 retiradas de `docs/records/pending.md` |
-| **Siguiente paso** | Subir `v/gw-0.10.1`, mirar su CI; PR de la actualización (skill `pr`, tras las tres fases de `AGENTS.md`); luego `reviewed.sh` y PR de B3, B4 (barrido de leves de `cli.py`) y 0.4.5 en la Deck (persona) |
+| **Siguiente paso** | Fases 1-3 de `AGENTS.md` sobre `v/gw-0.10.1` (código: solo lo editado a mano, `AGENTS.md`; entorno: `gw-opt-tokens` y `retro` presentada a la persona; cierre: `reviewed.sh`) y PR con la skill `pr`; luego B4 (barrido de leves de `cli.py`) y 0.4.5 en la Deck (persona) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions (el CI de `810a3d8` sí arrancó y pasó) |
 
 ## Para la próxima publicación

@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `v/0.4.0` (antes `claude/0.4.0`) (desde `ccr-5e26fc26-igtd9z` el 2026-11-26, mientras 0.3.3 espera a la Deck; 0.3.0 se cierra en `ccr-5e26fc26-igtd9z` y lo de aquí vuelve por merge) |
-| **Fase / tarea** | 0.4.0 (D19 vía 2 determinista): diseño con la persona, Q-7-Q-10 de `docs/questions.md` abiertas. 0.3.0: 0.3.1-0.3.2 hechos; 0.3.3 en la Deck. Presupuesto de compactaciones: 2 |
-| **Último punto estable** | Fusión de `origin/main` (R3: `queue`/`worker` sobre `grun`) en 0.4.x con `sampling`, `checks`/`sha256` y `build_job`/`replay` reimplementados encima; 908 tests en verde, revisada sin hallazgos graves |
-| **Siguiente paso** | Revisión de bloque desde `fcaedae` hecha (2026-12-01): sin graves ni medios, 3 leves a `pending.md` (`Findings: 0`); ahora 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6 |
-| **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions; revisar la cuota antes del próximo PR a `main` |
+| **Rama** | `v/b3-leves-worker` (desde `main` `b2c9e76`, 2026-12-01; sesión `ccr-5e26fc26-igtd9z`) |
+| **Fase / tarea** | B3 (barrido de leves de R3 en `worker.py`): subido, CI de `810a3d8` en verde, revisión trivial hecha. Fase 2: retro decidida (P1, P2 aprobadas); falta `reviewed.sh` y el PR. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
+| **Último punto estable** | `kind` desconocido falla como `queue.corrupt` (test rojo sin el arreglo), docstring de `load_profile` aclarado, sin alias de `GVOICE_MEMINFO`/`GVOICE_PROC_STATUS` (nota en `docs/plan.md`); entradas de R3 retiradas de `docs/records/pending.md` |
+| **Siguiente paso** | `reviewed.sh`, push y PR a `main` con la skill `pr`; luego B4 (barrido de leves de `cli.py`, retro P1) y 0.4.5 en la Deck (persona: E1-E8, cierre de F2.6) |
+| **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions (el CI de `810a3d8` sí arrancó y pasó) |
 
 ## Para la próxima publicación
 

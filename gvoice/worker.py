@@ -203,7 +203,8 @@ class VoiceRunner:
 
     @_for_grun
     def load_profile(self) -> dict:
-        """The machine profile as it is now (it may have changed since enqueue)."""
+        """The machine profile as it is when the entry is claimed: after `enqueue`, but before the wait for the machine
+        lock, so an edit made during that wait does not reach this take (the next entry reads it)."""
         self.ctx = None
         self.machine = {}
         self.machine = limits.load_machine()
@@ -222,6 +223,8 @@ class VoiceRunner:
         """Start of the entry: its order must exist; the id of the take it already made (a crash after `add_attempt`),
         else ``None``. A ``prints`` job has none: its finished models are skipped by `orders.missing_prints`."""
         self.ctx = {"id": entry["id"], "spec": {}, "result": None, "take": None, "tmp": None, "stats": None}
+        if entry.get("kind") not in queue.KINDS:  # grun checks the state of an entry, not the kinds of the app
+            raise GvoiceError("queue.corrupt", path=str(queue.queue_path()))
         project, key = entry["project"], entry["key"]
         orders.get(project, key)
         if entry["kind"] == "prints":

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-models/02-vistazo",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿En qué punto está? Está en desarrollo, con el código abierto. La versión publicada es la cero punto tres punto uno. Con ella el atlas ya lee el hardware del equipo, valida el catálogo, dice si un modelo cabe en una máquina, recomienda y exporta el catálogo para otras herramientas. El catálogo tiene quince modelos y dos máquinas. Lo siguiente son las medidas reales, que esperan a Galivelop Evaluator. Y falta algo importante, y lo contamos igual: probar la detección de verdad en la Steam Deck y en Windows. Lo último que ha cambiado lo tienes en las novedades, más abajo."
+}

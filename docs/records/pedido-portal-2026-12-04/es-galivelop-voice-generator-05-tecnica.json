@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/05-tecnica",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿Y cómo está hecho? Es una herramienta de desarrollo, no de juego: prepara las voces y el juego las reproduce. Cada toma guarda la máquina, la semilla, el motor y los modelos, porque la misma semilla suena distinta en el procesador y en la gráfica. Hay dos vías de voz: una rápida, por descripción, y otra de calidad, desde una muestra. Y el motor actual es solo el primer candidato, no el definitivo. Está escrito solo con la biblioteca estándar de Python. Por el camino aprendimos que una voz con inteligencia artificial no se repite entre máquinas. Y que el acento sale de una muestra, no de una instrucción."
+}

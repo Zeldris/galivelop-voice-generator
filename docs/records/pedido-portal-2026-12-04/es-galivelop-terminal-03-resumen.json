@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-terminal/03-resumen",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Trabajar con Claude Code en la terminal deja muchas cosas por saber a simple vista. Cuánto contexto queda, qué modelo responde, qué hacen los subagentes, si el CI está en verde. GVTerm lo pone a la vista, dentro de tu sesión. Bajo el prompt hay una línea de estado con el proyecto, la rama, el modelo y los límites. Hay una tabla de subagentes, con su tiempo y su gasto. Muestra la tarea en curso y el estado del CI de la rama. Y usa colores con sentido: el verde, el celeste, el amarillo y el rojo dicen cómo está algo, siempre con su icono. Además hay temas de color para seis emuladores de terminal, y un instalador de escritorio que instala el mod y aplica los temas. Se usa así. Instalas el mod. Abres una sesión nueva. Eliges el idioma. Y aplicas un tema."
+}

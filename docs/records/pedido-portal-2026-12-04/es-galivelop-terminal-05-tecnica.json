@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-terminal/05-tecnica",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿Y cómo está hecho? Mod, instalador y temas viven en un mismo repositorio, pero en carpetas separadas, y instalar el mod no copia lo demás. Un mod no puede cambiar los colores de tu emulador, y por eso los temas van aparte, y el instalador elige emuladores. El instalador es una aplicación de escritorio hecha con Tauri, para Linux y Windows. Las versiones empiezan en la cero punto cero, una por rama. Y la tabla de trabajo en segundo plano tendrá su propio registro, aunque todavía no existe. Por el camino aprendimos que un mod no sabe en qué emulador corre. Y que una versión cerrada puede olvidar tareas hechas."
+}

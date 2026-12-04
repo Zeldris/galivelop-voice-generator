@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/07-participar",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Galivelop Voice Generator está abierto a colaboración, y el código es público. Si quieres aportar, aprender o simplemente saber más, escríbenos y te contamos cómo. Gracias por escuchar."
+}

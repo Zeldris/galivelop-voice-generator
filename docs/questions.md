@@ -109,7 +109,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-13
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Subo el commit del pedido (20573b1) también a v/b4-leves-cli? Esta sesión solo puede subir a ccr-5e26fc26-igtd9z
 - Recommendation: Sí, se sube a v/b4-leves-cli con push.sh si lo confirmas; mientras tanto vive solo en ccr-5e26fc26-igtd9z (4bde3b0)
+- Answer: si
+- Answered: 2026-12-04

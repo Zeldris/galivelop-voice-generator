@@ -92,3 +92,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: 0.4.1 muestreo (esquema, motor, toma), 0.4.2 pruebas sin oído, 0.4.3 ficha de escucha (núcleo y CLI), 0.4.4 interfaz (muestreo en el diálogo, avisos y ficha en la toma), 0.4.5 en la Deck (persona): E1-E8 y cierre de F2.6
 - Answer: ok
 - Answered: 2026-11-26
+
+## Q-11
+- Refs:
+- Status: open
+- Asked: 2026-12-04
+- Question: Pedido Portal 2026-12-04: ¿qué voz y vía usamos para gallego e inglés? En main solo existe lectora-es; el pedido las llama lectora-gl y lectora-en a falta de confirmar
+- Recommendation: Sí: gl y en con las vías de claude/via1-clonado (en = huella de lectora-es, Q-2 a; gl = Qwen+lectora-es o Matcha-Celtia según lo decidido allí); en la Deck, mirar los nombres reales de voz del proyecto portal y escribir los 34 pedidos con el mismo script
+
+## Q-12
+- Refs:
+- Status: open
+- Asked: 2026-12-04
+- Question: Pedido Portal 2026-12-04: ¿respello los nombres propios según la nota de pronunciación del pedido, o dejo el texto tal cual (como pediste)?
+- Recommendation: Respellear en el JSON (como en el pedido de 2026-11-24, que funcionó) y guardar el texto original en el .md; si no, «Galivelop», «Steam Deck» o «Claude Code» suenan con fonética española
+
+## Q-13
+- Refs:
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Subo el commit del pedido (20573b1) también a v/b4-leves-cli? Esta sesión solo puede subir a ccr-5e26fc26-igtd9z
+- Recommendation: Sí, se sube a v/b4-leves-cli con push.sh si lo confirmas; mientras tanto vive solo en ccr-5e26fc26-igtd9z (4bde3b0)

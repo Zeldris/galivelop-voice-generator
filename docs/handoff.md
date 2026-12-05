@@ -8,12 +8,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/via1-clonado`, igual a `main` (`bc49fde`) más esta bitácora. B5 empieza en una rama nueva desde ella (`claude/b5-leves`) |
+| **Rama** | `claude/b5-leves`, desde `claude/via1-clonado` (`f9086d3`; contiene `main` `bc49fde`) |
 | **Fase / tarea** | **0.3.0** (`docs/plan.md` § Versiones): D19 vía 1, capa 1 (clonado desde referencia peninsular) + B1 (barrido de leves de `gvoice/effects.py`). Investigación de partida: `docs/investigacion/2026-11-17-motores-via1-deck.md` |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
-| **Tarea en curso (2026-12-05)** | **Cerrada: 0.3.0 (primera parte) en `main`** (PR #18, `bc49fde`, 2026-12-05, CI en verde, fusión confirmada por la persona). Sin etiqueta ni release: faltan C4-C7. Presupuesto de compactaciones: 0 |
+| **Tarea en curso (2026-12-05)** | **B5** (barrido de leves, `pending.md`) en dos commits repartidos a `gw-worker`: (1) voces por huella en interfaz, textos, `--locale`, `README.en.md` y `same_file`; (2) `worker.py` y la cola. Presupuesto de compactaciones: 1 |
 | **Siguiente paso** | Barrido de leves **B5** (`pending.md`, en dos commits). Después, C4-C7 en otro PR y entonces la release 0.3.0; unificar `sample` y `clip` es tarea aparte; C8 falta probarlo con el `.spk` real de `lectora-es`. De la persona: pasar `final-mp3/` y `TEXTOS-CORREGIDOS.md` al Portal; añadir a `.claude/gw.local.json` otros nombres privados si los hay |
-| **Check** | CI verde en `a68dc15` (PR #18); en la Deck, 981 tests (11 saltados) sobre `f809d14` |
+| **Check** | En la Deck sobre `f9086d3`: 981 tests, 11 saltados; solo falló `test_peaks…is_fast` con carga (1,05 s > 1,0 s; suelto pasa) |
 
 ## Para la próxima publicación
 

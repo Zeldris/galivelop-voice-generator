@@ -41,7 +41,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-5
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Actualizar ramas (2026-12-05): main y ccr-5e26fc26-igtd9z quedaron al día; fusionar origin/main en claude/via1-clonado choca en la misma lógica por los dos lados (queue.py, worker.py, cli.py, orders.py, effects.py, interfaz). ¿Cómo seguir? a) tarea aparte que porta C2/C3 sobre la cola de R3, b) dejar la rama sin fusionar de momento
 - Recommendation: a: tarea propia con la cola ya acabada; hoy no se fusiona
+- Answer: a
+- Answered: 2026-12-05

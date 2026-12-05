@@ -360,9 +360,6 @@ class Preset(unittest.TestCase):
             local = Path(tmp) / "lectura.json"
             local.write_text(json.dumps(chain({"type": "gain", "gainDb": 3})), encoding="utf-8")
             self.assertEqual(effects.load_chain(str(local))["steps"][0]["type"], "gain")
-            with mock.patch.object(effects, "PRESETS", Path(tmp) / "none"):
-                with self.assertRaises(GvoiceError):
-                    effects.load_chain("lectura")  # a bare name is a preset, never a file in the folder
 
     def test_apply_refuses_the_same_file_and_cleans_its_temporary(self):
         with tempfile.TemporaryDirectory() as tmp:

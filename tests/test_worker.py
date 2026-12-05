@@ -543,6 +543,11 @@ class LineTests(WorkerBase):
         self.assertEqual((attempt["text"], attempt["said"]), ("Dr. Gómez", "Doctor Gómez"))
         self.assertNotIn("split", attempt)
 
+    def test_the_checks_of_a_line_with_say_count_what_was_spoken(self):
+        said = "mil novecientos noventa y nueve"
+        _, attempt = self._spy_line(text="1999", say=said)
+        self.assertEqual(attempt["checks"]["chars"], len(said))
+
     def test_split_line_speaks_each_sentence_and_joins_them(self):
         seen, attempt = self._spy_line(text="Uno. Dos tres. Cuatro", split=True)
         self.assertEqual(seen, ["Uno.", "Dos tres.", "Cuatro"])

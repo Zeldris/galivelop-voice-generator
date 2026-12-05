@@ -288,7 +288,7 @@ class VoiceRunner:
             raise GvoiceError("worker.audio_move", reason=str(exc))
         take = dict(self.ctx["take"])
         try:  # the take is recorded whatever the analysis says (a bad WAV is ``checks: {"error": ...}``)
-            take.update(checks.for_take(entry["project"], final, entry["text"]))
+            take.update(checks.for_take(entry["project"], final, take.get("said") or entry["text"]))  # what was spoken
         except Exception:
             take["checks"] = {"error": "take.analysis_failed"}
         try:

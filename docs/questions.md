@@ -200,3 +200,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: aprobar
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-23
+- Refs: B5
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Cómo va B5 (claude/b5-leves) a main? (a) en su propio PR ahora; (b) junto con C4-C7
+- Recommendation: a: PR propio ahora (retro y cierre), así C4-C7 parte de main con B5 dentro y su PR es más pequeño

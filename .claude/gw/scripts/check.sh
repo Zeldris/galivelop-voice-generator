@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# galivelop-workflow v0.8.2
+# galivelop-workflow v0.10.1
 # Runs the project's `check` (every command of .claude/gw.json, prefixed by `checkWrapper` exactly as the pre-push
 # does) at the repo root with GW_PUSH_PROTECTED=false, stopping at the first failure, then prints a summary (each
 # command, ok/FAILED, seconds) and ends with one line `CHECK <ok|FAILED>: <what failed>`.
@@ -45,6 +45,17 @@ fail() {  # fail <message>: the message ends with the command that fixes it
 [ -f "$config" ] || fail "the workflow scripts are missing ($config); reinstall them: /gw-update"
 checks="$(python3 "$config" --root "$root" get check)" || fail "cannot read 'check' from .claude/gw.json; fix the config: python3 $config --root $root validate"
 wrapper="$(python3 "$config" --root "$root" get checkWrapper)" || fail "cannot read 'checkWrapper' from .claude/gw.json; fix the config: python3 $config --root $root validate"
+# E5: with front.tokens set, the closing check also runs `front.py run full` (the visual tests and the whole browser
+# matrix) after the project's commands. A run full that cannot run here (no node or browser, outside Linux without
+# Docker) exits non-zero, so the check is red with its reason, never green without it. Without front.tokens: nothing.
+front_tokens="$(python3 "$config" --root "$root" get front.tokens)" || fail "cannot read 'front.tokens' from .claude/gw.json; fix the config: python3 $config --root $root validate"
+case "$front_tokens" in
+  ''|null|None) ;;
+  *)
+    [ -f "$scripts/front.py" ] || fail "front.tokens is set but the workflow has no front.py ($scripts/front.py); update the workflow: /gw-update"
+    checks="$checks
+python3 '$scripts/front.py' --root '$root' run full" ;;
+esac
 # A number from the config, else the schema default (config.py is the only place a default lives).
 num() { # num <key>
   local v
@@ -72,9 +83,18 @@ key=""
 inputs=""
 input_paths=""
 tree_before=""
+ignore_paths=""
 if [ "${GW_CHECK_CACHE:-}" != "0" ] && [ -f "$helper" ]; then  # any failure of the cache only means no recording
   # Its reason for not giving a tree (a skip-worktree entry, a modified submodule) goes to stderr: the check still runs.
   tree_before="$(bash "$helper" worktree-tree)" || tree_before=""
+  # B58: files hooks append on their own (checkCacheIgnore, the token ledger) are left out of the key; no list, no key.
+  ignore_paths=""
+  if [ -n "$tree_before" ]; then
+    { ignore_paths="$(python3 "$config" --root "$root" get checkCacheIgnore)" \
+      && tree_before="$(printf '%s\n' "$ignore_paths" | bash "$helper" strip "$tree_before")"; } || {
+      tree_before=""
+      echo "check: cannot leave the files of 'checkCacheIgnore' out of the key (see above), so this green is not recorded; fix the config: python3 $config --root $root validate" >&2; }
+  fi
   if [ -n "$tree_before" ]; then
     # E23: the ignored files the check reads (checkCacheInputs) are part of the key, as the tree does not see them.
     # A list that cannot be read means no recording (fail closed), not a key without the inputs.
@@ -251,7 +271,7 @@ if [ -z "$key" ]; then
     finish_ok "check: all green (not recorded for the pre-push: the cache is unavailable, see above; after fixing it: bash $0)"
   fi
 fi
-tree_after="$(bash "$helper" worktree-tree 2>/dev/null)" || tree_after=""
+tree_after="$(bash "$helper" worktree-tree 2>/dev/null)" && tree_after="$(printf '%s\n' "$ignore_paths" | bash "$helper" strip "$tree_after" 2>/dev/null)" || tree_after=""
 if [ "$tree_after" != "$tree_before" ]; then
   finish_ok "check: all green, but the work tree changed during the run (${tree_before:0:7} -> ${tree_after:0:7}); not recorded, so the next push runs the check again. To record it: bash $0"
 fi

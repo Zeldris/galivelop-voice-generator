@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.8.2 -->
+<!-- galivelop-workflow v0.10.1 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -10,6 +10,10 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- Para `gw-update`, el clon del flujo ya queda en `/home/user/zeldris/galivelop-workflow` tras `add_repo` (público, solo
+  lectura): se comprueba con `git -C <ruta> rev-parse HEAD` y no se vuelve a llamar a `add_repo` (su resultado arrastró
+  37k). Las marcas y versiones de los archivos copiados se leen con un solo `grep -rn 'galivelop-workflow v' <rutas>`,
+  no con un `head -1` por archivo ni releyendo `gw.json`, `handoff.md` y `AGENTS.md` (unos 50k arrastrados).
 
 ## Costes conocidos
 
@@ -50,6 +54,18 @@ las crea una vez; desde entonces son del proyecto.
 
 - `/code-review` anidado, medido otra vez (2026-12-05): 0,43M de 1,60M en una revisión de ~120 líneas, que dio dos
   fallos reproducidos; la persona lo mantiene (retro 2026-12-05, P6).
+- Revisión de bloque de R3 (2026-11-27, sesión `15c9eb88`): `gw-reviewer` 26 llamadas a 97k de media, 2,5M de entrada de
+  los 3,9M totales; la principal solo 0,94M. Segunda medición del anidado de `/code-review` (retro R3, P1, propuesta
+  al flujo).
+
+- `gw-update` (sesión `6ea0a867`, 0.10.0 → 0.10.1): leer `diff AGENTS.md AGENTS.md.gw-new` y el `--stat` de plantillas en
+  la principal arrastró ~245k. Se fía de la tabla del subagente y se leen solo los hunks de los archivos con conflicto;
+  al acabar, `apply.py --check` y `doctor.py` cubren lo que la tabla no listara (retro 2026-12-03, P1).
+- La skill `pr` se lee entera de una vez (tres lecturas parciales arrastraron ~49k), y el CI se espera con
+  `ci-status.py --wait` en segundo plano, sin sondeos; los scripts de 0.10.0 no lo tienen, así que tras un `--update`
+  se usa ya (retro 2026-12-03, P3).
+- Arranque fijo del sistema ~81k por llamada (64 % del contexto medio): solo la persona lo baja, desconectando con
+  `/context` los conectores sin uso (Artifact, Claude_Docs, Browser). Pendiente de la persona (retro 2026-12-03, P2).
 
 ## Ajustes en vigor
 
@@ -81,3 +97,8 @@ las crea una vez; desde entonces son del proyecto.
   (retro 2026-11-18, P4): medir el arranque del próximo `/clear`.
 - 2026-11-22, `gw-update` 0.8.1 → 0.8.2 (`6ea0a867`): 22 llamadas, contexto medio 102k (suelo 88k, techo 115k),
   0 compactaciones, 2,25M de entrada; sin subagentes. Claude Docs seguía conectado (retro 2026-11-22, P1).
+- 2026-11-24, `gw-update` 0.8.2 → 0.9.0 (`6ea0a867`): 29 llamadas, contexto medio 107k (suelo 91k, techo 129k),
+  0 compactaciones, 3,09M de entrada; revisor `sonnet` 0,17M. Arranque fijo ~81,5k (77 %); Claude Docs seguía
+  conectado (retro 2026-11-24, P1, la aplica la persona).
+- 2026-11-27, R3 (`15c9eb88`): principal 10 llamadas, contexto medio 94k, 0 compactaciones; subagentes 2,96M de
+  entrada en 39 llamadas.

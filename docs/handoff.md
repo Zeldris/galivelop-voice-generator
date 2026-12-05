@@ -8,12 +8,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/b5-leves`, desde `claude/via1-clonado` (`f9086d3`; contiene `main` `bc49fde`) |
+| **Rama** | `claude/portal-2026-12-05`, desde `main` (`651e3c2`) |
 | **Fase / tarea** | **0.3.0** (`docs/plan.md` § Versiones): D19 vía 1, capa 1 (clonado desde referencia peninsular) + B1 (barrido de leves de `gvoice/effects.py`). Investigación de partida: `docs/investigacion/2026-11-17-motores-via1-deck.md` |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
-| **Tarea en curso (2026-12-05)** | **B5 en `claude/b5-leves`, camino a `main` en su propio PR** (Q-23): revisado por bloques, retro aprobada y aplicada (P1-P5); faltan check, `reviewed.sh`, PR y la confirmación de la persona para fusionar. Presupuesto de compactaciones: 1 |
-| **Siguiente paso** | Cerrar el PR de B5; después, el pedido del Portal del 2026-12-05 (12 audios, `pending.md`). Luego C4-C7 en otro PR y entonces la release 0.3.0; unificar `sample` y `clip` es tarea aparte; C8 falta probarlo con el `.spk` real de `lectora-es`. De la persona: pasar `final-mp3/` y `TEXTOS-CORREGIDOS.md` al Portal; añadir a `.claude/gw.local.json` otros nombres privados si los hay |
-| **Check** | Verde en la Deck sobre `2a9541f`: 1003 tests, 11 saltados; CI de GitHub verde en `2a9541f` |
+| **Tarea en curso (2026-12-05)** | Ninguna empezada. B5 fusionado en `main` (PR #19, `651e3c2`) con la confirmación de la persona y el CI del PR en verde. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Generar el pedido del Portal del 2026-12-05 (12 audios, `pending.md`): un solo trabajo pesado cada vez en la Deck. Después, C4-C7 en otro PR y entonces la release 0.3.0; unificar `sample` y `clip` es tarea aparte; C8 falta probarlo con el `.spk` real de `lectora-es`. De la persona: pasar `final-mp3/` y `TEXTOS-CORREGIDOS.md` al Portal; añadir a `.claude/gw.local.json` otros nombres privados si los hay |
+| **Check** | Verde en la Deck sobre el árbol de `ac67e5d`; CI del PR #19 verde en `08d5db2` |
 
 ## Para la próxima publicación
 
@@ -21,11 +21,11 @@ Nada todavía: el diseño ya está en `main` (PR #2).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
-2. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
-3. 2026-12-05 — Cierre de bloque de 0.3.0: revisión (1 grave y 7 medios arreglados), CI de la rama en verde y retro aplicada.
-4. 2026-12-05 — Audio del Portal: guiones nuevos del pedido, 54/54 aprobados de oído.
-5. C8 (`5340d80`) — huella sola con `voice import-print`.
+1. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
+2. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
+3. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
+4. 2026-12-05 — Cierre de bloque de 0.3.0: revisión (1 grave y 7 medios arreglados), CI de la rama en verde y retro aplicada.
+5. 2026-12-05 — Audio del Portal: guiones nuevos del pedido, 54/54 aprobados de oído.
 
 ## Pendiente
 

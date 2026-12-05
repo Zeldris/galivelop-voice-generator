@@ -18,7 +18,8 @@ lock is held for the whole job, so another generator (the image one) never runs 
   ``worker.print_other_model`` if the take is an imported print of another model) -> engine ``line`` ->
   ``orders.add_attempt``.
 * ``prints``: for each model `orders.missing_prints` says the take lacks: engine ``voiceprint`` on the take's audio
-  -> ``orders.set_prints``. A model that fails stops the job (the ones already made stay).
+  -> ``orders.set_prints``. A model that fails stops the job (the ones already made stay); so does a take whose text
+  was corrected meanwhile (``order.print_text_changed``: that print is deleted).
 
 Audio: named after the queue entry id. The engine writes ``attempts/q<entry>/.pending.wav``; the worker
 `os.replace`s it onto ``audio.wav`` and only then calls `orders.add_attempt(..., entry_id=entry)`, idempotent per
@@ -234,6 +235,7 @@ def _take(entry: dict, eng, machine: dict, state: dict, should_cancel):
             spec["locale"] = reference["locale"]
         spec["voice"] = voice
         spec["reference"] = entry["reference"]
+        spec["referenceRevision"] = reference.get("revision", 0)  # of the text read for this job
         if entry.get("said"):
             spec["said"] = entry["said"]
         state["spec"] = {"model": model, "text": entry["text"]}
@@ -281,7 +283,7 @@ def _prints(entry: dict, eng, machine: dict, state: dict, should_cancel, provide
                       stats=getattr(exc, "stats", None), model=model, text=attempt["text"])
             raise
         try:
-            orders.set_prints(project, key, take, model, result)
+            orders.set_prints(project, key, take, model, result, text=attempt["text"])
         except Exception as exc:
             _log_line(entry, machine, provider, error=queue.error_text(_error_for(exc), "en"), model=model,
                       text=attempt["text"])

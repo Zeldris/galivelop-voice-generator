@@ -14,8 +14,11 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   `POST …/attempts` responden 409 `order.clip_no_design`. Su lista y su detalle llevan `clip` en vez de
   `designSheet`/`testText`, y sus tomas `origin: "clip"` y `seed: null`.
 - Reenviar una voz clonada con el mismo audio y el texto corregido actualiza el texto de la toma y borra sus huellas:
-  se vuelven a hacer al elegirla otra vez. Una voz de huella sola (`print`) añade una toma, ya elegida, si cambia la
-  huella o su modelo; sus tomas no tienen audio y se pueden elegir.
+  se vuelven a hacer al elegirla otra vez. La toma sube su `revision` y las frases hechas antes salen desfasadas
+  (cada intento guarda `referenceRevision`; sin el campo es 0). Un trabajo de huellas en marcha con el texto viejo
+  falla (`order.print_text_changed`) y elegir la toma encola otro. Una voz de huella sola (`print`) añade una toma, ya
+  elegida, si cambia la huella o su modelo; si ya existe, la elige (409 `order.choose_discarded` si está
+  descartada); sus tomas no tienen audio y se pueden elegir.
 - Un segmento vacío en la ruta (`/api/projects//orders`) es 404 `api.not_found`; una sola barra final se tolera.
 - El cuerpo de una petición se lee según `Content-Length` y se descarta mientras F4 no lo use: por encima de 1 MiB, 413
   `api.body_too_large`; un `Content-Length` no numérico o negativo, 400 `api.bad_param`.

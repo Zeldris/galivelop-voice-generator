@@ -85,6 +85,7 @@
   "error.order.spec_invalid": "al intento le falta o tiene un valor erróneo: {missing}",
   "error.order.reference_unknown": "la toma {reference} no existe en la voz «{voice}»",
   "error.order.attempt_unknown": "el pedido «{order}» no tiene el intento {attempt}",
+  "error.order.print_text_changed": "el texto de la toma {take} de la voz «{voice}» cambió mientras se hacía su huella: elígela otra vez para rehacerla",
   "error.order.print_model": "«{model}» no es un modelo base (usa {models})",
   "error.order.state_invalid": "estado desconocido «{state}» (usa {states})",
   "error.order.discard_chosen": "el intento {attempt} es el elegido y no se puede descartar",

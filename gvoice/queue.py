@@ -11,7 +11,7 @@ trabajos son de tres clases (``kind``).
 * ``line``: a take of a line (``voice`` and ``reference``: the voice it was made for and the take of it it is made with; the engine's ``line`` with the
   voice print of the production model, `production_model`);
 * ``prints``: the voice prints (one per model that `orders.missing_prints` says the take lacks) of take ``take`` of a
-  voice; ``attemptId`` is that take when done.
+  voice (``revision``: the take's when queued); ``attemptId`` is that take when done.
 
 One worker takes the queued entries in arrival order (lowest id first), so the ``prints`` job of a voice that was just
 chosen goes before the lines asked for after it. ``error`` of a failed entry is ``{"code", "params"}`` (JSON);
@@ -246,18 +246,21 @@ def enqueue(project: str, key: str, specs: list) -> list:
 
 def enqueue_prints(project: str, key: str, take: int):
     """Queue the ``prints`` job of take `take` of voice `key`; ``None`` when there is nothing to do: the take has all
-    its prints (`orders.missing_prints` is empty) or a ``prints`` job for it is already queued or running."""
+    its prints (`orders.missing_prints` is empty) or a ``prints`` job for it is already queued, or running for the
+    take's current ``revision`` (one that started before the text was corrected will not make these prints)."""
     if not orders.missing_prints(project, key, take):
         return None
     engine.check_configured()
+    revision = next(a for a in orders.get(project, key)["attempts"] if a["id"] == take).get("revision", 0)
     now = _now()
 
     def change(data):
         for entry in data["entries"]:
-            if (entry["kind"] == "prints" and entry["state"] in ("queued", "running")
-                    and (entry["project"], entry["key"], entry["take"]) == (project, key, take)):
+            if (entry["kind"] == "prints" and (entry["project"], entry["key"], entry["take"]) == (project, key, take)
+                    and (entry["state"] == "queued"  # it reads the take when it starts
+                         or entry["state"] == "running" and entry.get("revision", 0) == revision)):
                 return None
-        return _entry(data, "prints", project, key, now, take=take)
+        return _entry(data, "prints", project, key, now, take=take, revision=revision)
 
     return _txn(change, recover=True)
 

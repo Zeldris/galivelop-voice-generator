@@ -232,8 +232,9 @@ def submit(project: str, order: dict) -> dict:
     ``attempts/<id>/audio.wav``, ``sourceSha256``, ``audioMs``, no seed); resubmitting a clip with the same sha256 as
     an existing clip take adds nothing, another one adds a take. With the same audio and a corrected ``text`` the take
     gets the new text and loses its voice prints (made with the old one): choosing it again makes them. A voice keeps
-    its class (``order.clip_kind_changed``). A ``print`` adds a take, chosen at once, unless a take already has the
-    same sha256 for the same base model.
+    its class (``order.clip_kind_changed``). Each such correction raises the take's ``revision`` (absent: 0). A
+    ``print`` adds a take, chosen at once; if a take already has the same sha256 for the same base model, that one is
+    chosen instead (``order.choose_discarded`` if it is discarded, and nothing is stored).
 
     A ``voice`` also gets ``warnings``, a list of ``{"code", "params"}`` from `sheet.warnings` (D11): it is in the
     returned copy only, never stored, and does not block."""
@@ -298,6 +299,7 @@ def submit(project: str, order: dict) -> dict:
                 if take["text"] != fields["clip"]["text"]:
                     _drop_prints(_order_dir(project, key), take)
                     take["text"] = fields["clip"]["text"]
+                    take["revision"] = take.get("revision", 0) + 1  # lines made before this are stale
             if not same:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
@@ -314,8 +316,14 @@ def submit(project: str, order: dict) -> dict:
         if kind == "voice" and "print" in fields:
             data, sha = clip_data
             model = fields["print"]["model"]
-            if not any(a.get("origin") == "print" and a.get("sourceSha256") == sha and model in a["prints"]
-                       for a in record["attempts"]):
+            known = next((a for a in record["attempts"]
+                          if a.get("origin") == "print" and a.get("sourceSha256") == sha and model in a["prints"]), None)
+            if known is not None:
+                check_choosable(known)  # a discarded one is refused, and nothing is stored
+                if record["chosen"] != known["id"]:
+                    record["chosenHistory"].append(record["chosen"])
+                    record["chosen"] = known["id"]
+            else:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), "%s/prints/%s.spk" % (folder, model))
@@ -484,6 +492,8 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
         else:
             record["voice"] = line_voice
             record["reference"] = spec["reference"]
+            if spec.get("referenceRevision"):  # the reference take's revision when the line was made
+                record["referenceRevision"] = spec["referenceRevision"]
             if spec.get("said"):  # what the engine was given, when it is not the text
                 record["said"] = spec["said"]
             if spec.get("split"):
@@ -506,10 +516,12 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     return _modify(project, key, change)
 
 
-def set_prints(project: str, key: str, attempt_id: int, model: str, result=None) -> dict:
+def set_prints(project: str, key: str, attempt_id: int, model: str, result=None, *, text=None) -> dict:
     """Record that the voice print of take `attempt_id` for base model `model` was made (the worker, F1.5): stores
     ``prints[model]`` with the D16 metadata of `result` (an `EngineResult` or its dict). Returns the attempt (a copy).
-    Nothing is read or written on disk: the ``.spk`` and ``.rvq`` files are the caller's job. A voice order only."""
+    The ``.spk`` and ``.rvq`` files are the caller's job. With `text` (the one the print was made with): if the take
+    has another one by now, the files of `model` are deleted and ``order.print_text_changed`` is raised. A voice order
+    only."""
     _base_model(model)
     if result is not None and not isinstance(result, dict):
         result = dict(vars(result))
@@ -517,6 +529,10 @@ def set_prints(project: str, key: str, attempt_id: int, model: str, result=None)
     def change(order):
         _is_type(order, "voice")
         item = _attempt(order, attempt_id)
+        if text is not None and item["text"] != text:
+            for path in print_paths(project, key, item, model):
+                path.unlink(missing_ok=True)
+            raise GvoiceError("order.print_text_changed", take=attempt_id, voice=key)
         meta = {"madeAt": _now()}
         for name, field in (("device", "device"), ("engine_version", "engineVersion"),
                             ("engine_commit", "engineCommit"), ("duration_ms", "durationMs")):
@@ -617,8 +633,8 @@ def reference(project: str, voice: str):
 
 def is_stale(project: str, key: str) -> bool:
     """Whether the chosen attempt of line `key` is stale (D10): it was made for another voice than the line's
-    current one, with a reference take that is not that voice's current reference, or in another locale than that
-    take's. Calculated each time, never stored. ``False`` when the line has no chosen attempt."""
+    current one, with a reference take that is not that voice's current reference, in another locale than that
+    take's, or before its text was last corrected (``revision``). Calculated each time, never stored. ``False`` when the line has no chosen attempt."""
     order = get(project, key)
     _is_type(order, "line")
     if order["chosen"] is None:
@@ -627,31 +643,34 @@ def is_stale(project: str, key: str) -> bool:
 
 
 def _reference_and_locale(project: str, voice: str) -> tuple:
-    """``(current reference id, locale of that take)`` of voice `voice` (locale ``None`` if the take is not among its
-    attempts: its lines then come out stale, no error). The locale is the take's, not the voice
+    """``(current reference id, locale of that take, its revision)`` of voice `voice` (locale ``None`` if the take is
+    not among its attempts: its lines then come out stale, no error). The locale is the take's, not the voice
     order's now: a line is spoken with its reference's locale, so a voice resubmitted with another locale but the
     same take leaves its lines current (they would come out the same if regenerated)."""
     record = _voice_order(project, voice)
     current = record["chosen"]
     found = next((a for a in record["attempts"] if a["id"] == current), None) if current is not None else None
-    return current, (found.get("locale") if found else None)
+    if found is None:
+        return current, None, 0
+    return current, found.get("locale"), found.get("revision", 0)
 
 
-def _stale(order: dict, current, locale=None) -> bool:
+def _stale(order: dict, current, locale=None, revision=0) -> bool:
     """`order` (a line with a chosen attempt) against the current reference `current` of its voice and that take's
     ``locale``:
     stale if the attempt was made for another voice (an old attempt without ``voice`` counts as the line's), with
-    another take or in another locale (an attempt without ``locale`` was made with none)."""
+    another take, in another locale (an attempt without ``locale`` was made with none) or with an older text of that
+    take (an attempt without ``referenceRevision`` was made with revision 0)."""
     attempt = _attempt(order, order["chosen"])
     return (attempt.get("voice", order["voice"]) != order["voice"] or attempt.get("reference") != current
-            or attempt.get("locale") != locale)
+            or attempt.get("locale") != locale or attempt.get("referenceRevision", 0) != revision)
 
 
 def stale_lines(project: str, voice: str) -> list:
     """Keys (sorted) of the lines whose current voice is `voice` and whose chosen attempt is stale."""
-    current, locale = _reference_and_locale(project, voice)
+    reference_now = _reference_and_locale(project, voice)
     return [r["key"] for r in list_orders(project, type="line")
-            if r["voice"] == voice and r["chosen"] is not None and _stale(r, current, locale)]
+            if r["voice"] == voice and r["chosen"] is not None and _stale(r, *reference_now)]
 
 
 def list_orders(project: str, type: str | None = None, chosen: bool | None = None) -> list:

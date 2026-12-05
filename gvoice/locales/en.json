@@ -85,6 +85,7 @@
   "error.order.spec_invalid": "the attempt is missing or has a wrong value for: {missing}",
   "error.order.reference_unknown": "take {reference} does not exist in voice \"{voice}\"",
   "error.order.attempt_unknown": "order \"{order}\" has no attempt {attempt}",
+  "error.order.print_text_changed": "the text of take {take} of voice \"{voice}\" changed while its print was being made: choose it again to redo it",
   "error.order.print_model": "\"{model}\" is not a base model (use {models})",
   "error.order.state_invalid": "unknown state \"{state}\" (use {states})",
   "error.order.discard_chosen": "attempt {attempt} is the chosen one and cannot be discarded",

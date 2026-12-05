@@ -4,6 +4,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Hallazgos leves de la revisión de los arreglos de 0.3.0 (commit `60b2d15`, 2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
+  - `api-mock.js:343` y `take-model.js:18` rechazan elegir una toma `print`, y `take-card.js:159` no deja rehacer huellas desde la interfaz.
+  - `README.en.md:35` no tiene `voice import-print` ni el aviso de las huellas al corregir el texto.
+  - `worker.py:223`: un `.spk` perdido de una voz `print` no se recupera.
+  - `orders.py:314`: reenviar el audio con otro `--locale` no cambia la toma.
 - Hallazgos leves de la revisión de bloque de 0.3.0 (2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
   - `order-model.js` `isCloned` solo mira `clip`: una voz `print` muestra «más tomas» y «ficha» y el servidor da 409.
   - Los textos `order.clip_kind_changed`, `order.clip_no_design` y `order.clip_outside` (es/en) salen también para voces por huella.

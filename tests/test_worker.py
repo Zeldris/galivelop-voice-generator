@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 import unittest
+import wave
 from unittest import mock
 
 from gvoice import engine, limits, log, machine_lock, orders, paths, queue, wavjoin, worker
@@ -362,6 +363,75 @@ class PrintsTests(WorkerBase):
         line, = log_lines()
         self.assertEqual(line["gen_ai.operation.name"], log.OP_PRINT)
         self.assertIn(queue.error_text(queue.make_error(boom.code, **boom.params), "en"), line["app.error"])
+
+
+class CorrectedClipTests(WorkerBase):
+    def clip(self, text):
+        path = self.tmp / "world" / "voz.wav"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x10\x00" * 8000 * 4)
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+
+    def test_text_corrected_while_the_prints_job_runs_redoes_them(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        made, again = [], []
+        test = self
+
+        class Spy(engine.FakeEngine):
+            def voiceprint(self, job, should_cancel):
+                made.append((job.model, job.text))
+                if len(made) == 1:
+                    test.clip("nuevo")
+                    again.extend(queue.choose(test.p, "narrator", 1)["entries"])
+                return super().voiceprint(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        self.assertEqual(len(again), 1)  # the running job does not stand for the new text
+        first, second = queue.list_entries()
+        self.assertEqual((first["state"], first["error"]["code"]), ("failed", "order.print_text_changed"))
+        self.assertEqual(second["state"], "done")
+        self.assertEqual(made[1:], [("0.6b-base", "nuevo"), ("1.7b-base", "nuevo")])
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+
+    def test_text_corrected_while_the_job_runs_leaves_no_old_print(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        test = self
+
+        class Spy(engine.FakeEngine):
+            def voiceprint(self, job, should_cancel):
+                test.clip("nuevo")
+                return super().voiceprint(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), ["0.6b-base", "1.7b-base"])
+        self.assertEqual(self.attempt("narrator", 1)["prints"], {})
+
+    def make_line(self):
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        orders.choose(self.p, "narrator/intro-01", orders.get(self.p, "narrator/intro-01")["attempts"][-1]["id"])
+
+    def test_lines_made_before_a_corrected_text_are_stale(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
+        orders.submit(self.p, self.line())
+        self.make_line()
+        self.clip("viejo")
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
+        self.clip("nuevo")
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
+        self.assertTrue(orders.is_stale(self.p, "narrator/intro-01"))
+        self.assertEqual(orders.stale_lines(self.p, "narrator"), ["narrator/intro-01"])
+        self.make_line()
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
 
 
 class LineTests(WorkerBase):

@@ -460,6 +460,28 @@ class ClonedVoiceResubmitTests(Base):
         self.assertEqual(len(self.printed(model="1.7b-base")["attempts"]), 2)  # the same print and model: nothing new
 
 
+class PrintReimportTests(Base):
+    def printed(self, model):
+        (self.tmp / "world" / "lectora.spk").write_bytes(b"FAKE-SPK\nabc\n")
+        return orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                      "print": {"spk": "lectora.spk", "model": model}})
+
+    def test_reimporting_an_earlier_print_chooses_its_take(self):
+        self.printed("0.6b-base")
+        self.printed("1.7b-base")
+        record = self.printed("0.6b-base")
+        self.assertEqual((len(record["attempts"]), record["chosen"], record["chosenHistory"]), (2, 1, [None, 1, 2]))
+        self.assertEqual(orders.undo(self.p, "narrator"), {"old": 1, "new": 2})
+
+    def test_reimporting_a_discarded_print_is_refused_and_stores_nothing(self):
+        self.printed("0.6b-base")
+        self.printed("1.7b-base")
+        orders.mark(self.p, "narrator", 1, "discarded")
+        before = orders.get(self.p, "narrator")
+        self.assertEqual(self.code(self.printed, "0.6b-base").code, "order.choose_discarded")
+        self.assertEqual(orders.get(self.p, "narrator"), before)
+
+
 class StaleTests(Base):
     def setUp(self):
         super().setUp()

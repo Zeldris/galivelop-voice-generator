@@ -151,7 +151,7 @@ export function orderView(route) {
     undoBtn.disabled = target === undefined;
     undoHint.textContent = target === undefined ? t('ui.order.undoEmpty') : target === null ? t('ui.order.undoToNone') : t('ui.order.undoTo', { id: target });
     printsNote.hidden = order.type !== 'voice';
-    replace(printsNote, t(isSampleOrder(order) ? 'ui.order.sampleNote' : 'ui.order.voiceNote'));
+    replace(printsNote, t(isSampleOrder(order) ? 'ui.order.sampleNote' : isPrinted(order) ? 'ui.order.printVoiceNote' : 'ui.order.voiceNote'));
     // una voz de muestra no hace tomas de diseño: «Pedir más tomas» queda apagado con su motivo
     const noTakes = noMoreTakesReason(order) !== null;
     moreBtn.disabled = noTakes; count.disabled = noTakes; noMore.hidden = !noTakes;

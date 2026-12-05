@@ -26,7 +26,8 @@ def _params(project: str, order: dict, take: dict) -> dict:
     if order["type"] == "voice":
         p.update(instruction=take["instruction"], locale=take.get("locale"))
     else:
-        p.update(voice=take["voice"], reference=take["reference"], said=take.get("said"), split=take.get("split"))
+        p.update(voice=take["voice"], reference=take["reference"], said=take.get("said"), split=take.get("split"),
+                 locale=take.get("locale"))  # the one it was spoken in, not the reference's now
     return p
 
 

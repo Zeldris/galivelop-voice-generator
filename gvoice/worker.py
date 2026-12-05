@@ -159,7 +159,8 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     """The engine job of a take and the spec fields it adds: ``(job, extra)``. The one place a ``voice`` or ``line``
     job is built, for the worker (`_take`) and for `replay`. `p` has ``kind``, ``seed``, ``text``, ``sampling`` and,
     for a voice, ``instruction`` and ``locale``; for a line, ``voice`` and ``reference`` (the take id in that voice:
-    its locale and text are the ones used; ``worker.print_missing`` if its prints for `model` are not there)."""
+    its text is the one used, and its locale unless `p` has ``locale``, which `replay` takes from the line's take;
+    ``worker.print_missing`` if its prints for `model` are not there)."""
     common = dict(seed=p["seed"], text=p["text"], output=str(output), model=model, device=device, machine=machine,
                   timeout_s=limits.timeout_s(machine), sampling=p["sampling"], no_fallback=no_fallback)
     if p["kind"] == "voice":
@@ -183,17 +184,18 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
         raise GvoiceError("worker.print_lost", model=model, voice=voice, take=reference["id"])
     if not (spk.is_file() and (print_only or rvq.is_file())):
         raise GvoiceError("worker.print_missing", model=model, voice=voice, take=reference["id"])
+    locale = p["locale"] if "locale" in p else reference.get("locale")  # the take's, not the voice's now
     said = p.get("said") or p["text"]  # what the engine is given; the take keeps the text
     pieces = wavjoin.split_sentences(said) if p.get("split") else [said]
     common["text"] = pieces[0] if len(pieces) == 1 else said
     job = engine_mod.LineJob(
         spk=str(spk), rvq=None if print_only else str(rvq), reference_text=reference.get("text"),
-        language=speech_locale.language(reference.get("locale")),  # the take's, not the voice's now
+        language=speech_locale.language(locale),
         **common)
     extra = {"voice": voice, "reference": p["reference"],
              "referenceRevision": reference.get("revision", 0)}  # of the text read for this job
-    if reference.get("locale"):
-        extra["locale"] = reference["locale"]
+    if locale:
+        extra["locale"] = locale
     if p.get("said"):
         extra["said"] = p["said"]
     if len(pieces) > 1:

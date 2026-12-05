@@ -1659,6 +1659,18 @@ process.exit(0);   // el aviso dura 15 s: no esperar a que se apague
         self.assertIn("Toma 2 elegida", got["soft"])
         self.assertNotIn("eliminatorios", got["soft"])
 
+    def test_order_view_of_a_print_voice_does_not_promise_to_queue_prints(self):
+        got = self.run_js(self.ORDER_ENV + """
+const view = orderView({ project: 'example-world', key: 'lectora', query: {} });
+doc.body.append(view.node);
+await until(() => cards(view).length > 0);
+const notes = view.node.find((e) => e.className.includes('notice-warn') && !e.hidden).map((e) => e.textContent).join(' ');
+out({ notes });
+view.cleanup();
+""")
+        self.assertNotIn("pone en cola sus huellas", got["notes"])
+        self.assertIn("no se pone nada en cola", got["notes"])
+
     def test_order_view_line_shows_voice_and_stale_without_prints(self):
         got = self.run_js(self.ORDER_ENV + """
 const view = await mount('narrator/intro-02');

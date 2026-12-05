@@ -372,7 +372,7 @@ class Preset(unittest.TestCase):
                     with self.assertRaises(GvoiceError) as caught:
                         effects.apply(chain({"type": "gain", "gainDb": 1}), src, dst)
                     self.assertEqual(caught.exception.code, "effects.same_file")
-                    self.assertIn("same as the input", caught.exception.message("en"))
+                    self.assertIn("are the same file", caught.exception.message("en"))
                 run.assert_not_called()
             dst = Path(tmp) / "b.wav"
             with mock.patch.object(effects, "_run", side_effect=GvoiceError("effects.failed", reason="x")):

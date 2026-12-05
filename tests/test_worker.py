@@ -577,6 +577,20 @@ class LineTests(WorkerBase):
         self.assertTrue(attempt["split"])
         self.assertTrue(replay.replay(self.p, "narrator/intro-01", attempt["id"])["same"])
 
+    def test_replay_of_a_line_uses_the_locale_it_was_spoken_in(self):
+        make_wav(self.tmp / "world" / "voz.wav", ms=5000)
+        clip = {"key": "narrator", "type": "voice", "locale": "es-ES", "clip": {"audio": "voz.wav", "text": "Hola."}}
+        orders.submit(self.p, clip)
+        queue.choose(self.p, "narrator", 1)
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        orders.submit(self.p, dict(clip, locale="en-US"))  # the reference take is now in another language
+        spy = engine.FakeEngine()
+        with mock.patch.object(spy, "line", wraps=spy.line) as line:
+            replay.replay(self.p, "narrator/intro-01", 1, engine=spy)
+        self.assertEqual(line.call_args[0][0].language, "Spanish")
+
     def test_an_imported_take_cannot_be_replayed(self):
         make_wav(self.tmp / "world" / "voz.wav", ms=5000)
         orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": "Hola."}})

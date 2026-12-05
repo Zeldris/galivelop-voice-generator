@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.8.2 -->
+<!-- galivelop-workflow v0.10.1 -->
 # Glosario
 
 Vocabulario de galivelop-voice-generator. Primero van los términos del flujo; el proyecto añade debajo los de su dominio y los
@@ -103,6 +103,36 @@ _En código_: order key (`key`)
 Un audio generado para un pedido con una semilla concreta; en un pedido de voz, cada intento es una toma.
 _Evitar_: prueba, variante, toma (solo como palabra visible)
 _En código_: attempt
+
+**Ficha de escucha**:
+Lo que una persona marca de una toma tras oírla: por criterio, sí, no o sin oír, y una nota. Los criterios salen del
+proyecto (por defecto cinco: θ, acento, limpieza, tono, estabilidad). No es la ficha de diseño.
+_Evitar_: valoración, puntuación
+_En código_: listening sheet (`listening`)
+
+**Criterio eliminatorio**:
+Un criterio de la ficha de escucha cuyo «no» avisa al elegir la toma (`listening.eliminatory_failed`); avisa, no lo impide.
+_En código_: eliminatory criterion
+
+**Muestreo**:
+Los parámetros con los que el motor elige los sonidos de una toma (`temperature`, `topK`, `topP`, `repetitionPenalty`,
+`greedy` y los del subtalker). Cada campo sale del pedido, si no de la configuración del proyecto y si no del
+catálogo del motor; la toma guarda los efectivos junto a la semilla. Una línea no hereda el de su voz.
+_Evitar_: parámetros, ajustes
+_En código_: sampling
+
+**Pruebas sin oído**:
+Las comprobaciones automáticas del audio de cada toma, con la biblioteca estándar: segundos por carácter, silencio
+interno y final, recorte y nivel. Dan métricas y avisos (`take.too_fast`, `take.too_slow`, `take.long_silence`,
+`take.trailing_silence`, `take.clipping`, `take.too_quiet`) que la toma guarda junto al `sha256` de su audio; no
+bloquean nada y sus umbrales salen de `checks` de la configuración del proyecto (por afinar en la Deck).
+_Evitar_: validación, control de calidad
+_En código_: checks
+
+**Replay**:
+Regenerar una toma con exactamente lo que guardó (semilla, texto, instrucción o voz, muestreo, modelo y dispositivo)
+y comparar el `sha256` del audio con el de la toma (`gvoice take replay`). Una toma de muestra no se regenera.
+_En código_: replay
 
 **Candidata**:
 Un intento que la persona marca como bueno sin elegirlo todavía.

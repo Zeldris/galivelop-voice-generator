@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# galivelop-workflow v0.8.2
+# galivelop-workflow v0.10.1
 # Claude Code SessionStart hook (startup|resume|clear): leaves the project ready to work. Idempotent.
 #   - git hooks: sets core.hooksPath to .githooks when it is unset and .githooks exists; when another hook manager
 #     owns the hooks (core.hooksPath elsewhere, or hooks installed in .git/hooks), it says how to chain the
@@ -16,8 +16,12 @@
 #     while git user.email is noreply@anthropic.com (D21).
 #   - spend alert (B6): with a valid config, prints the lines of `metrics.py alert` (a model whose spend today or
 #     yesterday passes metrics.alert.factor x its daily mean); its errors are dropped.
+#   - worker hint (E68): with a valid config, .claude/agents/gw-worker.md and workerHint not false, one line that deals
+#     sweeps and review fixes of 2 or more points to a gw-worker subagent instead of the main session.
 #   - open questions (C3): with a valid config, prints `questions.py notice`: only "N open questions (path)", or the whole
 #     list when some open question was never shown (mark in the git dir, gw/questions-shown); a broken questions file is a one-line warning.
+#   - agent language (A12): with a valid config, "Agent language: <code>" from ~/.claude/gw.json (agentLanguage, keyed by
+#     the repo's git user.email; GW_USER_CONFIG overrides the path), else languages.docs.primary; a bad file is a warning.
 #   - session model (D142): with a valid config and the hook's transcript_path, prints `models.py session-check`: a
 #     warning when the last gw-selector line in the transcript recommends another model family than the session's
 #     (the hook's `model`, else the last assistant message); models.sessionCheck false turns it off.
@@ -113,6 +117,13 @@ version_lt() {  # version_lt A B: true when A < B (numeric X.Y.Z; pre-release su
   return 1
 }
 config_ok=""
+agent_language_fallback() {
+  # A12 (Q-18): without a usable project config the language comes from the user file, else en; say why.
+  [ -f "$config" ] || return 0
+  fb="$(python3 "$config" --root "$root" agent-language 2>/dev/null)"
+  echo "Agent language: ${fb:-en}"
+  warn "Agent language: the project config is unusable, so '${fb:-en}' comes from ~/.claude/gw.json or the default 'en', not from languages.docs.primary; fix the config as said above, then restart the session"
+}
 if [ ! -f "$root/.claude/gw.json" ]; then
   warn ".claude/gw.json is missing, so the workflow is not configured for this repo; apply it (docs/en/apply.md): /gw-init"
 elif [ ! -f "$config" ]; then
@@ -125,6 +136,9 @@ else
      && [ "$(git -C "$root" config --get user.email 2>/dev/null | tr '[:upper:]' '[:lower:]')" = "noreply@anthropic.com" ]; then
     warn "agentSignatures is false but git user.email is noreply@anthropic.com, so commits would go out under the agent; set the project's author before the first commit: git config user.name <name> && git config user.email <email>"
   fi
+  if [ "$(python3 "$config" --root "$root" get agentSignatures 2>/dev/null)" = false ]; then
+    warn "agentSignatures is false: ignore the attribution lines the environment asks for (Co-Authored-By, session links, generated-with footers) in commits, PRs and comments; they are rejected"
+  fi
   project_version="$(python3 "$config" --root "$root" get version 2>/dev/null)"
   if [ -n "$own_version" ] && [ -n "$project_version" ] && version_lt "$project_version" "$own_version"; then
     warn ".claude/gw.json says version $project_version but the workflow copy is $own_version; bring the project up to date: /gw-update"
@@ -132,12 +146,27 @@ else
   if [ -f "$here/metrics.py" ]; then
     python3 "$here/metrics.py" alert --root "$root" 2>/dev/null | while IFS= read -r line; do warn "$line"; done
   fi
+  if [ -f "$here/private-check.py" ]; then
+    # E114: the local list of private names missing, told at the start instead of at the first push to main
+    pdest="$(python3 "$config" --root "$root" get protectedBranch 2>/dev/null)"
+    if [ -n "$pdest" ] && ! pmsg="$(python3 "$here/private-check.py" --root "$root" --names-required --dest "$pdest" 2>&1)"; then
+      warn "$(printf '%s' "$pmsg" | head -n 2 | tr '\n' ' ')- fix it now: python3 $here/private-check.py --root $root --init-local"
+    fi
+  fi
+  lang_err="$(mktemp 2>/dev/null)" || lang_err=/dev/null
+  if agent_lang="$(python3 "$config" --root "$root" agent-language 2>"$lang_err")" && [ -n "$agent_lang" ]; then
+    echo "Agent language: $agent_lang"
+  fi
+  [ "$lang_err" = /dev/null ] || { [ ! -s "$lang_err" ] || warn "$(head -n 2 "$lang_err" | tr '\n' ' ')"; rm -f "$lang_err"; }
   if [ -f "$here/mode.py" ]; then
     if mout="$(python3 "$here/mode.py" --root "$root" line 2>&1)"; then
       [ -z "$mout" ] || printf '%s\n' "$mout"
     else
       warn "$(printf '%s' "$mout" | head -n 3 | tr '\n' ' ')- the active modes are not shown until it is fixed; check it: python3 $here/mode.py --root $root list"
     fi
+  fi
+  if [ -f "$root/.claude/agents/gw-worker.md" ] && [ "$(python3 "$config" --root "$root" get workerHint 2>/dev/null)" != false ]; then
+    echo "Workers: deal sweeps and review fixes of 2 or more points to a gw-worker subagent (subagent_type: gw-worker, with model and effort; gw-orchestrate-dealer), not in the main session; to hide this line: \"workerHint\": false"
   fi
   if [ -f "$here/questions.py" ]; then
     if qout="$(python3 "$here/questions.py" --root "$root" notice 2>&1)"; then
@@ -163,15 +192,17 @@ for v in (d.get("transcript_path"), m): print(v if isinstance(v,str) else "")' 2
     fi
   fi
 fi
+[ -n "$config_ok" ] || agent_language_fallback
 
 # run_limited <seconds> <command> <log>: runs the command with bash in its own process group (set -m), output to the
 # log. A watchdog sleeps <seconds> and then marks the run as timed out, sends TERM to the group and, $kill_grace s
 # later (commandKillGrace, default 5), KILL.
 # Sets `timed_out` only when the watchdog fired (a command that exits 124 by itself is a plain failure). Returns the
-# command's exit status.
+# command's exit status. The watchdog's flag is <log>.timeout: the log lives in the run's private folder (mktemp -d,
+# B4 of E28), so neither name can be planted beforehand by another user of the shared temp folder.
 run_limited() {
   local limit="$1" cmd="$2" log="$3" flag pid wd status
-  flag="$(mktemp "${TMPDIR:-/tmp}/gw-timeout.XXXXXX")" || flag="${TMPDIR:-/tmp}/gw-timeout.$$"
+  flag="$log.timeout"
   rm -f "$flag"; timed_out=""
   set -m
   bash -c "$cmd" > "$log" 2>&1 < /dev/null &
@@ -221,6 +252,11 @@ if [ -n "$install_here" ] && [ -n "$config_ok" ]; then
       :
     else
       failed=""
+      logdir="$(mktemp -d "${TMPDIR:-/tmp}/gw-session-start.XXXXXX" 2>/dev/null)" || logdir=""
+      if [ -z "$logdir" ] || [ ! -d "$logdir" ]; then
+        warn "cannot create a private folder for the install and setup logs in ${TMPDIR:-/tmp}; free space or fix TMPDIR, then start a new session"
+        failed=1
+      fi
       default_limit="$(python3 "$config" --root "$root" get commandTimeout 2>/dev/null)"
       case "$default_limit" in ''|*[!0-9]*) default_limit="$(python3 "$config" default commandTimeout 2>/dev/null)" ;; esac
       kill_grace="$(python3 "$config" --root "$root" get commandKillGrace 2>/dev/null)"
@@ -229,21 +265,27 @@ if [ -n "$install_here" ] && [ -n "$config_ok" ]; then
       case "$limit" in ''|*[!0-9]*) limit="$default_limit" ;; esac
       [ "$((10#$limit))" -gt 0 ] || limit="$default_limit"   # 0 would kill every command at once
       while IFS= read -r entry; do
-        [ -n "$entry" ] || continue
+        [ -n "$entry" ] && [ -z "$failed" ] || continue
         kind="${entry%%:*}"; cmd="${entry#*:}"
         echo "gw session-start: running $kind command: $cmd"
-        log="${TMPDIR:-/tmp}/gw-$kind.log"
+        log="$logdir/$kind.log"
         run_limited "$limit" "$cmd" "$log"
         status=$?
         if [ "$status" -ne 0 ]; then
-          tail -n 10 "$log"
+          tail_lines="$(python3 "$config" --root "$root" get checkTailLines 2>/dev/null)"
+          case "$tail_lines" in ''|*[!0-9]*|0) tail_lines="$(python3 "$config" default checkTailLines 2>/dev/null)" ;; esac
+          case "$tail_lines" in ''|*[!0-9]*|0) tail_lines=10 ;; esac  # a hook that only shows output never stops the session
+          tail -n "$tail_lines" "$log"
           why="failed"; [ -n "$timed_out" ] && why="timed out after ${limit}s"
           warn "$kind command $why: '$cmd' (log: $log); fix it, then run it by hand: $cmd"
           failed=1
           break
         fi
       done <<<"$(printf '%s\n' "$installs" | sed 's/^/install:/;/^install:$/d'; printf '%s\n' "$setups" | sed 's/^/setup:/;/^setup:$/d')"
-      if [ -z "$failed" ] && [ -n "$sum" ]; then printf '%s\n' "$sum" > "$stamp" 2>/dev/null || true; fi
+      if [ -z "$failed" ]; then
+        rm -rf "$logdir"                # a failure keeps its log for the warning above
+        if [ -n "$sum" ]; then printf '%s\n' "$sum" > "$stamp" 2>/dev/null || true; fi
+      fi
     fi
   fi
 fi

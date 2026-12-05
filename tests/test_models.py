@@ -1,10 +1,12 @@
 import hashlib
 import http.server
+import io
 import json
 import os
 import tempfile
 import threading
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -243,6 +245,13 @@ class FetchTests(ModelsBase):
         self.assertEqual(err.code, "models.download_failed")
         self.assertIn("404", err.params["reason"])
         self.assertEqual(self.leftovers(), [])
+
+    def test_http_error_closes_its_response(self):
+        error = urllib.error.HTTPError("http://x/y", 404, "Not Found", {}, io.BytesIO(b"body"))
+        with mock.patch("urllib.request.urlopen", side_effect=error):
+            err = self.code(lambda: models.fetch(self.catalog()))
+        self.assertEqual(err.code, "models.download_failed")
+        self.assertTrue(error.fp.closed)  # else a ResourceWarning lands in a later test's stderr
 
     def test_unreachable_server(self):
         catalog = self.catalog(url="http://127.0.0.1:1/x")

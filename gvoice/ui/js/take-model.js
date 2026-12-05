@@ -1,12 +1,52 @@
 /* Nuevo en gvoice (no copiado de gimg) (F5.4): lógica pura de la galería de tomas, sin DOM, para probarla con node.
    Estado de una toma, huellas por modelo, a qué toma vuelve «Deshacer» y cálculos de la forma de onda. */
 
+import { isSampleOrder } from './order-model.js';
+
 export const STATES = ['new', 'candidate', 'discarded'];
 
 /** `chosen` si la toma es la elegida del pedido; si no, su propio estado (`new`, `candidate`, `discarded`). */
 export function takeState(order, take) {
   if (order && order.chosen === take.id) return 'chosen';
   return STATES.includes(take.state) ? take.state : 'new';
+}
+
+/** La toma de una muestra (`source: "sample"`): ni semilla ni instrucción; su origen y licencia son los del pedido. */
+export const isSampleTake = (take) => !!take && take.source === 'sample';
+
+/** Las pruebas sin oído de una toma (0.4.2) listas para pintar, o `null` si no las tiene (una toma vieja):
+    `{error, metrics, warnings}`. `error`: el código con que falló el análisis (sin métricas ni avisos); `metrics`:
+    {msPerChar, peakDbfs, rmsDbfs, clippedPercent} redondeados a una cifra (el recorte, a dos), o null si faltan;
+    `warnings`: los `{code, params}` tal cual. Puro. */
+export function takeChecks(take) {
+  const c = take && take.checks;
+  if (!c || typeof c !== 'object') return null;
+  if (c.error) return { error: String(c.error), metrics: null, warnings: [] };
+  const num = (k) => typeof c[k] === 'number' && Number.isFinite(c[k]);
+  const r = (v, d) => Math.round(v * d) / d;
+  const metrics = ['msPerChar', 'peakDbfs', 'rmsDbfs', 'clippedRatio'].every(num)
+    ? { msPerChar: r(c.msPerChar, 10), peakDbfs: r(c.peakDbfs, 10), rmsDbfs: r(c.rmsDbfs, 10), clippedPercent: r(c.clippedRatio * 100, 100) } : null;
+  return { error: null, metrics, warnings: Array.isArray(c.warnings) ? c.warnings : [] };
+}
+
+/** Los estados de un criterio de la ficha de escucha, en el orden en que se ofrecen: `null` es «sin oír». */
+export const LISTENING_MARKS = ['yes', 'no', null];
+
+/** Las filas de la ficha de escucha de una toma (0.4.3, `listening` del detalle): `[{id, label, eliminatory, mark,
+    failed}]`, con `failed` si es un «no» en un criterio eliminatorio (avisa al elegir, no lo impide). Una fila rara se
+    descarta y una marca que no es `yes` ni `no` cuenta como «sin oír». Puro. */
+export function listeningRows(take) {
+  const rows = take && Array.isArray(take.listening) ? take.listening : [];
+  return rows.filter((r) => r && typeof r.id === 'string' && r.id).map((r) => {
+    const mark = r.mark === 'yes' || r.mark === 'no' ? r.mark : null;
+    const eliminatory = !!r.eliminatory;
+    return { id: r.id, label: typeof r.label === 'string' && r.label ? r.label : r.id, eliminatory, mark, failed: eliminatory && mark === 'no' };
+  });
+}
+
+/** Por qué no se piden más tomas (`'sample'`: la voz sale de una muestra y no hace tomas de diseño) o null si se puede. */
+export function noMoreTakesReason(order) {
+  return isSampleOrder(order) ? 'sample' : null;
 }
 
 /** Una toma tiene audio cuando el motor ya midió su duración (`audioMs`); sin él no se puede ni oír ni elegir. */

@@ -8,7 +8,7 @@ import re
 import wave
 from pathlib import Path
 
-from . import fsutil
+from . import outputs
 from .errors import GvoiceError
 
 GAP_MS = 450  # silence between two sentences
@@ -50,7 +50,7 @@ def join(sources, output, gap_ms: int = GAP_MS) -> int:
     body = silence.join(frames)
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with fsutil.atomic_output(out) as tmp:
+    with outputs.atomic_output(out) as tmp:
         with wave.open(str(tmp), "wb") as w:
             w.setnchannels(channels)
             w.setsampwidth(width)

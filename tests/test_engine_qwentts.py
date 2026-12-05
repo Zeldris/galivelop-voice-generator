@@ -18,12 +18,16 @@ from gvoice.errors import GvoiceError
 FAKE = str(Path(__file__).resolve().parent / "fake_qwentts.py")
 NEVER = lambda: False
 VARS = ("FAKE_QT_FAIL_DEVICE", "FAKE_QT_HANG", "FAKE_QT_NOWAV", "FAKE_QT_BADWAV", "FAKE_QT_CRASH",
-        "FAKE_QT_LATE_FAIL_S", "FAKE_QT_SLEEP_S", "FAKE_QT_KILL_SELF", "GVOICE_MEMINFO", "GVOICE_PROC_STATUS", "GVOICE_STATE_HOME", "GVOICE_ENGINE", "GVOICE_MACHINE_PROFILE")
+        "FAKE_QT_LATE_FAIL_S", "FAKE_QT_SLEEP_S", "FAKE_QT_KILL_SELF", "GRUN_MEMINFO", "GRUN_PROC_STATUS", "GALIVELOP_STATE_HOME", "GVOICE_ENGINE", "GVOICE_MACHINE_PROFILE")
 
 
 def wav_ms(path):
     with wave.open(str(path), "rb") as w:
         return round(w.getnframes() * 1000 / w.getframerate())
+
+
+CATALOG_SAMPLING_ARGV = ["--temp", "0.9", "--top-k", "50", "--top-p", "1.0", "--rep-pen", "1.05",
+                         "--sub-temp", "0.9", "--sub-top-k", "50", "--sub-top-p", "1.0"]
 
 
 class QwenTtsTests(unittest.TestCase):
@@ -103,7 +107,8 @@ class QwenTtsTests(unittest.TestCase):
         argv = call["argv"]
         wav = argv[argv.index("-o") + 1]
         self.assertEqual(argv, ["--model", self.mp("1.7b-voicedesign"), "--codec", self.mp("tokenizer-12hz"),
-                                "--instruct", "Gender: male.", "--lang", "Spanish", "--seed", "11",
+                                "--instruct", "Gender: male."] + CATALOG_SAMPLING_ARGV + [
+                                "--lang", "Spanish", "--seed", "11",
                                 "--device", "Vulkan0", "-o", wav])
         self.assertEqual((call["mode"], call["stdin"]), ("tts", "hello"))
         self.assertEqual(Path(wav).parent.parent, Path(job.output).parent)  # next to the output: same filesystem
@@ -113,6 +118,25 @@ class QwenTtsTests(unittest.TestCase):
         self.assertEqual((result.engine_commit, result.backend), (self.catalog["commit"], "qwentts"))
         self.assertEqual(result.command[1:3], ["--model", self.mp("1.7b-voicedesign")])
         self.assertEqual(self.leftovers(), ["a.wav"])
+
+    def sampling_argv(self, job):
+        self.eng.design(job, NEVER)
+        argv = self.calls()[-1]["argv"]
+        return argv[argv.index("--temp"):argv.index("--lang")]
+
+    def test_sampling_flags_come_from_the_job_and_are_always_explicit(self):
+        job = self.design(sampling={"temperature": 0.5, "topK": 7, "topP": 0.8, "repetitionPenalty": 1.2,
+                                    "greedy": True, "subTalker": {"temperature": 0.3, "topK": 9, "topP": 0.7}})
+        self.assertEqual(self.sampling_argv(job), ["--temp", "0.5", "--top-k", "7", "--top-p", "0.8", "--rep-pen",
+                                                   "1.2", "--sub-temp", "0.3", "--sub-top-k", "9", "--sub-top-p",
+                                                   "0.7", "--greedy"])
+
+    def test_sampling_without_a_job_value_takes_the_catalog_one_and_no_greedy(self):
+        self.assertEqual(self.sampling_argv(self.design()), CATALOG_SAMPLING_ARGV)
+        partial = self.design(sampling={"topK": 3, "subTalker": {"topP": 0.5}})
+        self.assertEqual(self.sampling_argv(partial), ["--temp", "0.9", "--top-k", "3", "--top-p", "1.0", "--rep-pen",
+                                                       "1.05", "--sub-temp", "0.9", "--sub-top-k", "50",
+                                                       "--sub-top-p", "0.5"])
 
     def test_language_of_the_job(self):
         self.eng.design(self.design(language="English"), NEVER)
@@ -138,8 +162,8 @@ class QwenTtsTests(unittest.TestCase):
         argv = call["argv"]
         ref_text, wav = argv[argv.index("--ref-text") + 1], argv[argv.index("-o") + 1]
         self.assertEqual(argv, ["--model", self.mp("0.6b-base"), "--codec", self.mp("tokenizer-12hz"),
-                                "--ref-spk", pj.spk, "--ref-rvq", pj.rvq, "--ref-text", ref_text, "--lang", "Spanish",
-                                "--seed", "7", "--device", "Vulkan0", "-o", wav])
+                                "--ref-spk", pj.spk, "--ref-rvq", pj.rvq, "--ref-text", ref_text]
+                         + CATALOG_SAMPLING_ARGV + ["--lang", "Spanish", "--seed", "7", "--device", "Vulkan0", "-o", wav])
         self.assertEqual(call["stdin"], "a line")
         self.assertEqual(seen["ref_text"], "Reference words.")  # a PATH to the transcription, not the text
         self.assertNotEqual(ref_text, "Reference words.")
@@ -155,8 +179,8 @@ class QwenTtsTests(unittest.TestCase):
         self.eng.line(job, NEVER)
         argv = self.calls()[0]["argv"]
         self.assertEqual(argv, ["--model", self.mp("0.6b-base"), "--codec", self.mp("tokenizer-12hz"),
-                                "--ref-spk", pj.spk, "--lang", "Spanish", "--seed", "7", "--device", "Vulkan0",
-                                "-o", argv[-1]])
+                                "--ref-spk", pj.spk] + CATALOG_SAMPLING_ARGV
+                         + ["--lang", "Spanish", "--seed", "7", "--device", "Vulkan0", "-o", argv[-1]])
         missing = engine.LineJob(spk=str(self.tmp / "no.spk"), rvq=None, text="x", seed=1,
                                  output=str(self.out / "m.wav"), machine=self.machine)
         self.assertEqual(self.error(lambda: self.eng.line(missing, NEVER)).code, "engine.print_missing")
@@ -375,7 +399,7 @@ class QwenTtsTests(unittest.TestCase):
 
     def test_an_orphaned_engine_keeps_the_machine_lock(self):
         from gvoice import machine_lock
-        os.environ["GVOICE_STATE_HOME"] = str(self.tmp / "state")
+        os.environ["GALIVELOP_STATE_HOME"] = str(self.tmp / "state")
         os.environ["FAKE_QT_HANG"] = "1"
         code = ("from gvoice import engine, engine_qwentts, machine_lock, limits\n"
                 "job = engine.DesignJob(instruction='x', text='hi', seed=1, output=%r, machine=limits.load_machine('steam-deck'))\n"
@@ -415,7 +439,7 @@ class QwenTtsTests(unittest.TestCase):
     def meminfo(self, mb):
         path = self.tmp / "meminfo"
         path.write_text("MemTotal: 16000000 kB\nMemAvailable: %d kB\nBuffers: 1 kB\n" % (mb * 1024))
-        os.environ["GVOICE_MEMINFO"] = str(path)
+        os.environ["GRUN_MEMINFO"] = str(path)
 
     def watched(self):
         return engine_qwentts.QwenTtsEngine(watch_memory=True)
@@ -471,7 +495,7 @@ class QwenTtsTests(unittest.TestCase):
         os.environ["FAKE_QT_HANG"] = "1"
         status = self.tmp / "status"
         status.write_text("VmHWM:\t  1048576 kB\n")
-        os.environ["GVOICE_PROC_STATUS"] = str(status)
+        os.environ["GRUN_PROC_STATUS"] = str(status)
         self.meminfo(1000)
         exc = self.error(lambda: self.watched().design(self.design(), NEVER))
         self.assertEqual(exc.stats, {"min_free_mb": 1000, "peak_rss_mb": 1024})
@@ -515,7 +539,7 @@ class QwenTtsTests(unittest.TestCase):
         self.no_wait4()
         status = self.tmp / "status"
         status.write_text("Name:\tqwen-tts\nVmHWM:\t  2097152 kB\nVmRSS:\t 1 kB\n")
-        os.environ["GVOICE_PROC_STATUS"] = str(status)
+        os.environ["GRUN_PROC_STATUS"] = str(status)
         result = self.watched().design(self.design(), NEVER)
         self.assertEqual((result.min_free_mb, result.peak_rss_mb), (3000, 2048))
 
@@ -524,7 +548,7 @@ class QwenTtsTests(unittest.TestCase):
         self.meminfo(6000)
         status = self.tmp / "status"
         status.write_text("VmHWM:\t  2097152 kB\n")  # the sampled one, lower than the real peak
-        os.environ["GVOICE_PROC_STATUS"] = str(status)
+        os.environ["GRUN_PROC_STATUS"] = str(status)
         real = os.wait4
 
         def wait4(pid, options):
@@ -555,8 +579,8 @@ class QwenTtsTests(unittest.TestCase):
 
     def test_unreadable_sources_give_none_and_no_abort(self):
         os.environ["FAKE_QT_SLEEP_S"] = "0.3"
-        os.environ["GVOICE_MEMINFO"] = str(self.tmp / "nope")
-        os.environ["GVOICE_PROC_STATUS"] = str(self.tmp / "nope2")
+        os.environ["GRUN_MEMINFO"] = str(self.tmp / "nope")
+        os.environ["GRUN_PROC_STATUS"] = str(self.tmp / "nope2")
         self.no_wait4()
         result = self.watched().design(self.design(), NEVER)
         self.assertEqual((result.min_free_mb, result.peak_rss_mb), (None, None))

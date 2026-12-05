@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import subprocess
 import sys
@@ -6,11 +7,14 @@ import threading
 import time
 import unittest
 import wave
+from pathlib import Path
 from unittest import mock
 
-from gvoice import engine, limits, log, machine_lock, orders, paths, queue, wavjoin, worker
+from grun import queue as grun_queue
+from gvoice import engine, limits, log, machine_lock, orders, paths, queue, replay, wavjoin, worker
 from gvoice.errors import GvoiceError
 from tests.test_machine_lock import HOLDER, ROOT
+from tests.test_orders import make_wav
 from tests.test_queue import QueueBase
 
 
@@ -137,6 +141,16 @@ class VoiceTakeTests(WorkerBase):
         self.assertEqual((first["state"], first["error"]["code"]), ("failed", "worker.unexpected"))
         self.assertEqual(queue.get(2)["state"], "done")
 
+    def test_unknown_kind_fails_the_entry_as_a_corrupt_queue(self):
+        self.push()
+        path = paths.data_dir() / "queue.json"
+        data = json.loads(path.read_text())
+        data["entries"][0]["kind"] = "bogus"
+        path.write_text(json.dumps(data))
+        self.run_worker()
+        error = queue.get(1)["error"]
+        self.assertEqual((queue.get(1)["state"], error["code"], error["params"]["path"]), ("failed", "queue.corrupt", str(path)))
+
     def test_order_removed_fails_the_entry(self):
         self.push()
         with mock.patch.object(orders, "get", side_effect=GvoiceError("order.unknown", key="narrator")):
@@ -146,7 +160,7 @@ class VoiceTakeTests(WorkerBase):
     def test_a_take_already_stored_is_not_made_twice(self):
         # a worker that died between add_attempt and finish: recovery requeues, the retry adds nothing
         self.push()
-        with mock.patch.object(queue, "finish", side_effect=GvoiceError("queue.unknown", id=1)):
+        with mock.patch.object(grun_queue.Queue, "finish", side_effect=GvoiceError("queue.unknown", id=1)):
             self.run_worker()
         self.assertEqual(len(orders.get(self.p, "narrator")["attempts"]), 1)
         self.run_worker()  # entry 1 is running without a live worker: recovered and redone
@@ -292,7 +306,7 @@ class MachineLockTests(WorkerBase):
         blocker = self.tmp / "file"
         blocker.write_text("x")
         self.push()
-        with mock.patch.dict(os.environ, {"GVOICE_STATE_HOME": str(blocker / "sub")}):
+        with mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(blocker / "sub")}):
             self.run_worker()
         entry = queue.get(1)
         self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "machine_lock.unavailable"))
@@ -538,6 +552,18 @@ class LineTests(WorkerBase):
         folder = orders.attempt_dir(self.p, "narrator/intro-01", attempt)
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["audio.wav"])
 
+    def test_replay_of_a_split_line_with_say_gives_the_same_audio(self):
+        _, attempt = self._spy_line(text="Dr. Uno. Dos", say="Doctor Uno. Dos tres.", split=True)
+        self.assertTrue(attempt["split"])
+        self.assertTrue(replay.replay(self.p, "narrator/intro-01", attempt["id"])["same"])
+
+    def test_an_imported_take_cannot_be_replayed(self):
+        make_wav(self.tmp / "world" / "voz.wav", ms=5000)
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": "Hola."}})
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(self.p, "narrator", 1)
+        self.assertEqual(ctx.exception.code, "take.replay_imported")
+
     def test_split_of_one_sentence_is_a_plain_line(self):
         seen, attempt = self._spy_line(text="Una sola frase", split=True)
         self.assertEqual(seen, ["Una sola frase"])
@@ -573,14 +599,10 @@ class LineTests(WorkerBase):
         self.assertEqual(self.code(orders.submit, self.p, self.line()).code, "order.voice_not_fixed")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class MemoryTests(WorkerBase):
     def setUp(self):
         super().setUp()
-        patch = mock.patch.dict(os.environ, {"GVOICE_MEMINFO": str(self.tmp_meminfo())})
+        patch = mock.patch.dict(os.environ, {"GRUN_MEMINFO": str(self.tmp_meminfo())})
         patch.start()
         self.addCleanup(patch.stop)
         poll = mock.patch.object(worker, "MEMORY_POLL_S", 0.05)
@@ -595,13 +617,32 @@ class MemoryTests(WorkerBase):
         return os.path.join(tmp.name, "meminfo")
 
     def set_free(self, mb):
-        with open(os.environ["GVOICE_MEMINFO"], "w") as fh:
+        with open(os.environ["GRUN_MEMINFO"], "w") as fh:
             fh.write("MemAvailable: %d kB\n" % (mb * 1024))
 
     def watching_engine(self):
         eng = engine.FakeEngine()
         eng.watches_memory = True
         return eng
+
+    def test_wait_for_memory_outside_the_worker_says_it_once_and_ends_on_cancel(self):
+        machine = dict(limits.load_machine(), minFreeMemoryMb=1500)
+        self.set_free(500)
+        worker._wait_for_memory({"id": "replay"}, engine.FakeEngine(), machine, lambda: True)  # does not watch
+        calls = []
+
+        def cancel_on_third():
+            calls.append(1)
+            return len(calls) >= 3
+
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err), self.assertRaises(machine_lock.WaitCancelled):
+            worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, cancel_on_third, "en")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn("replay", err.getvalue())
+        self.set_free(2000)
+        worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, lambda: True)  # enough: no wait
 
     def start(self):
         self.push()
@@ -643,13 +684,28 @@ class MemoryTests(WorkerBase):
         self.assertEqual(orders.get(self.p, "narrator")["attempts"], [])
         self.assertEqual(log_lines(), [])
 
+    def test_a_take_already_stored_does_not_wait_for_memory(self):
+        self.push()
+        spec = orders.attempt_specs(self.p, "narrator", seed=1)[0]
+        spec["result"] = engine.EngineResult(duration_ms=5, engine_version="fake-1", audio_ms=900)
+        orders.add_attempt(self.p, "narrator", spec, entry_id=1)  # a worker died before it closed the entry
+        thread = threading.Thread(target=self.run_worker, kwargs={"engine": self.watching_engine()}, daemon=True)
+        thread.start()
+        thread.join(5)
+        stuck = thread.is_alive()
+        if stuck:
+            queue.cancel(1)  # frees a worker that waits for memory
+            thread.join(5)
+        self.assertFalse(stuck)  # 2000 MB are free and the profile asks for 4096
+        self.assertEqual((queue.get(1)["state"], queue.get(1)["attemptId"]), ("done", 1))
+
     def test_the_fake_engine_does_not_wait(self):
         self.push()
         self.run_worker()
         self.assertEqual(queue.get(1)["state"], "done")
 
     def test_unknown_memory_does_not_wait(self):
-        os.environ["GVOICE_MEMINFO"] = os.environ["GVOICE_MEMINFO"] + ".missing"
+        os.environ["GRUN_MEMINFO"] = os.environ["GRUN_MEMINFO"] + ".missing"
         self.push()
         self.run_worker(engine=self.watching_engine())
         self.assertEqual(queue.get(1)["state"], "done")
@@ -734,3 +790,204 @@ class MemoryTests(WorkerBase):
         self.foreign_holder()  # an orphaned engine (or the image generator) holds the machine
         self.assertEqual(self.run_worker(), 0)
         self.assertTrue(stale.is_dir())
+
+
+class SampleVoiceTests(WorkerBase):
+    def sample_order(self, wav, key="narrator"):
+        return {"type": "voice", "key": key, "locale": "es-ES", "sample": {
+            "audio": wav, "text": "Amanece en la Hondonada.", "source": "own recording", "license": "CC0-1.0"}}
+
+    def test_submit_order_queues_nothing_and_new_takes_is_refused(self):
+        record, entries = queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "a.wav")))
+        self.assertEqual((entries, len(record["attempts"])), ([], 1))
+        for call in (lambda: queue.new_takes(self.p, "narrator"),
+                     lambda: queue.enqueue(self.p, "narrator", [{"seed": 1, "text": "x", "instruction": "i"}])):
+            with self.assertRaises(GvoiceError) as cm:
+                call()
+            self.assertEqual(cm.exception.code, "order.sample_no_takes")
+        self.assertEqual(queue.list_entries(), [])
+
+    def test_choose_makes_prints_from_the_sample_then_line_then_stale(self):
+        queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "a.wav")))
+        result = queue.choose(self.p, "narrator", 1)
+        self.assertEqual([e["kind"] for e in result["entries"]], ["prints"])
+        self.run_worker()
+        self.assertEqual(queue.get(1)["state"], "done")
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+        lines = [l for l in log_lines() if l["gen_ai.operation.name"] == log.OP_PRINT]
+        self.assertEqual(len(lines), 2)
+        queue.submit_order(self.p, self.line())
+        queue.new_takes(self.p, "narrator/intro-01")
+        self.run_worker()
+        take = self.attempt("narrator/intro-01", 1)
+        self.assertEqual((take["locale"], take["reference"], take["voice"]), ("es-ES", 1, "narrator"))
+        queue.choose(self.p, "narrator/intro-01", 1)
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
+        queue.submit_order(self.p, self.sample_order(make_wav(self.tmp / "b.wav", ms=300, value=7)))
+        queue.choose(self.p, "narrator", 2)
+        self.assertTrue(orders.is_stale(self.p, "narrator/intro-01"))
+        self.run_worker()
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 2), [])
+
+
+class FakeOllama:
+    """A local Ollama: ``/api/ps`` lists the loaded models, a request with ``keep_alive: 0`` drops one. `lock_held`
+    says whether the machine lock was held when each drop came (the eviction happens inside the holder)."""
+
+    def __init__(self, loaded=("llama3",)):
+        import http.server
+
+        self.loaded = list(loaded)
+        self.drops = []
+        self.lock_held = []
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _send(self, body):
+                data = json.dumps(body).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                self._send({"models": [{"name": name, "size": 1000} for name in outer.loaded]})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if body.get("keep_alive") == 0:
+                    outer.drops.append(body["model"])
+                    outer.lock_held.append(machine_lock.busy())
+                    outer.loaded = [m for m in outer.loaded if m != body["model"]]
+                self._send({})
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = "http://127.0.0.1:%d" % self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class OllamaTests(WorkerBase):
+    """D-7 (grun): the worker frees the memory Ollama holds once it has the machine lock, by ``engine.ollama``."""
+
+    def profile(self, **engine_fields):
+        data = json.loads((Path(limits.__file__).parent / "machine_profiles" / "steam-deck.json").read_text())
+        data.pop("$schema", None)
+        data["engine"].update(engine_fields)
+        path = self.tmp / "profile.json"
+        path.write_text(json.dumps(data))
+        os.environ["GVOICE_MACHINE_PROFILE"] = str(path)
+
+    def test_models_loaded_in_ollama_are_unloaded_inside_the_lock(self):
+        self.push()
+        with FakeOllama() as ollama:
+            os.environ["GRUN_OLLAMA_URL"] = ollama.url
+            self.run_worker()
+        self.assertEqual(queue.get(1)["state"], "done")
+        self.assertEqual((ollama.drops, ollama.lock_held), (["llama3", "llama3"], [True, True]))  # generate and embed
+
+    def test_abort_fails_the_entry_with_the_models_and_makes_nothing(self):
+        self.profile(ollama="abort")
+        self.push()
+        with FakeOllama(loaded=("llama3", "qwen")) as ollama:
+            os.environ["GRUN_OLLAMA_URL"] = ollama.url
+            self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "engine.ollama_loaded"))
+        self.assertEqual(entry["error"]["params"], {"models": "llama3, qwen"})
+        self.assertIn("Ollama still has models loaded (llama3, qwen)", queue.error_text(entry["error"], "en"))
+        self.assertEqual((ollama.drops, orders.get(self.p, "narrator")["attempts"]), ([], []))
+
+    def test_ignore_leaves_ollama_alone(self):
+        self.profile(ollama="ignore")
+        self.push()
+        with FakeOllama() as ollama:
+            os.environ["GRUN_OLLAMA_URL"] = ollama.url
+            self.run_worker()
+        self.assertEqual((queue.get(1)["state"], ollama.drops), ("done", []))
+
+    def test_the_address_of_the_profile_is_used_without_the_variable(self):
+        with FakeOllama() as ollama:
+            self.profile(ollamaUrl=ollama.url)
+            del os.environ["GRUN_OLLAMA_URL"]
+            self.push()
+            self.run_worker()
+        self.assertEqual((queue.get(1)["state"], ollama.drops), ("done", ["llama3", "llama3"]))
+
+    def test_an_address_that_is_not_local_fails_the_entry(self):
+        os.environ["GRUN_OLLAMA_URL"] = "http://ollama.example.com:11434"
+        self.push()
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "net.non_local_host"))
+        self.assertIn("ollama.example.com", queue.error_text(entry["error"], "en"))
+        self.assertIn("ollama.example.com", queue.error_text(entry["error"], "es"))
+
+    def test_an_invalid_profile_fails_the_entry_with_its_schema_errors(self):
+        self.profile(ollama="sometimes")
+        self.push()
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "machine.invalid"))
+        self.assertEqual([(e["path"], e["code"]) for e in entry["error"]["errors"]], [("/engine/ollama", "enum")])
+        self.assertIn("/engine/ollama", queue.error_text(entry, "en"))
+
+
+class TakeRecordTests(WorkerBase):
+    """0.4.x over grun (R3): `VoiceRunner.add_attempt` stores ``sha256`` and ``checks`` with the take, and the moved
+    audio goes when the take cannot be stored."""
+
+    def test_take_has_sha256_and_checks_of_its_final_audio(self):
+        self.push()
+        self.run_worker()
+        take = self.attempt("narrator", 1)
+        from gvoice import checks
+        self.assertEqual(take["sha256"], checks.sha256_of(orders.attempt_audio(self.p, "narrator", take)))
+        self.assertIn("checks", take)
+        self.assertNotIn("error", take["checks"])
+
+    def test_a_take_that_cannot_be_stored_leaves_no_audio(self):
+        self.push()
+        with mock.patch.object(orders, "add_attempt", side_effect=GvoiceError("order.unknown", order="narrator")):
+            self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "order.unknown"))
+        folder = orders.pending_audio_path(self.p, "narrator", 1).parent
+        self.assertFalse((folder / "audio.wav").exists())
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"], [])
+
+    def test_error_for_is_the_error_the_worker_stores(self):
+        exc = GvoiceError("order.unknown", order="x")
+        self.assertEqual(worker._error_for(exc), {"code": "order.unknown", "params": {"order": "x"}})
+
+
+class CloseTests(WorkerBase):
+    def test_a_cancel_that_comes_after_the_run_leaves_no_pending_audio_and_no_log(self):
+        self.push()
+        real = engine.FakeEngine.design
+
+        def then_cancel(self_, job, should_cancel):
+            result = real(self_, job, should_cancel)
+            queue.cancel(1)  # the take is written; the cancel arrives before it is stored
+            return result
+
+        with mock.patch.object(engine.FakeEngine, "design", then_cancel):
+            self.run_worker()
+        self.assertEqual(queue.get(1)["state"], "cancelled")
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"], [])
+        self.assertFalse(orders.pending_audio_path(self.p, "narrator", 1).parent.exists())
+        self.assertEqual(log_lines(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

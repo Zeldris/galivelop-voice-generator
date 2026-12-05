@@ -47,10 +47,16 @@ python3 -m gvoice fx apply lectura voz.wav limpia.wav   # limpia una voz de lect
 
 Corregir el texto de un clip (`voice clone` otra vez con el mismo audio) borra las huellas de su toma: `choose` las
 vuelve a hacer.
+**Voz desde muestra:** un pedido `voice` puede llevar `sample` (`audio`, `text`, `source`, `license`) en vez de `designSheet`, con `locale` obligatorio y sin `testText` ni `seed` (`examples/order-voice-sample-es.json`; una ruta relativa de `audio` es relativa al JSON). El pedido copia el WAV y lo guarda como una toma `source: "sample"`; reenviar el mismo audio no la duplica y otro audio añade una toma. Elegirla fija la voz con las huellas Base y las frases la usan igual; no hay tomas de diseño (`attempt new` se rechaza): para comparar se piden frases. `order show` muestra origen y licencia.
 
 `order list` y `order show` marcan las frases elegidas con una referencia que ya no es la vigente (desfasadas, D10).
 `--json` da la salida legible por máquina y `--lang es|en` el idioma; el resto con `--help`. Variables:
-`GVOICE_CONFIG_HOME`, `GVOICE_DATA_HOME`, `GVOICE_STATE_HOME`, `GVOICE_ENGINE` (por ahora solo `fake`) y `GVOICE_LANG`.
+`GVOICE_CONFIG_HOME`, `GVOICE_DATA_HOME`, `GALIVELOP_STATE_HOME`, `GVOICE_ENGINE` (por ahora solo `fake`) y `GVOICE_LANG`. (y `GRUN_OLLAMA_URL`, abajo).
+
+El trabajador (`grun.worker.Worker`, R3) libera, al tomar el candado de la máquina, los modelos que Ollama tenga cargados en memoria
+(D-7). El perfil de máquina lo decide con `engine.ollama` (opcional: `unload`, por defecto, `abort` o `ignore`) y la
+dirección con `engine.ollamaUrl` (opcional) o la variable `GRUN_OLLAMA_URL`, que manda sobre el perfil; por defecto
+`http://localhost:11434`. Solo se admite un host local (`localhost`, `127.0.0.1`, `::1`); sin Ollama a la vista no se hace nada.
 
 ## Estructura
 

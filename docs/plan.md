@@ -63,7 +63,7 @@ release al día; solo la última menor recibe parches. El historial anterior se 
 |---|---|---|
 | 0.1.0 | F0, F1, F2.1-F2.5 y F5.1-F5.7 (todo lo de `main` en `2236444`) | Etiqueta `v0.1.0` y release (2026-11-17) |
 | 0.2.0 | Rama `claude/lectora-es`: `locale` en los pedidos, pasos `denoise`/`dereverb`/`trimSilence`/`loudnorm`, preset `lectura`, `gvoice fx apply`; herramientas de versión | PR #7 fusionado (`17b4255`); etiqueta `v0.2.0` y release (2026-11-17) |
-| 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1**: barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2**: barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3). **Cierre decidido (2026-11-24):** B1 con sus 6 leves de la revisión de bloque, B2, y llevar a `gvoice` el clonado desde clip de referencia y el filtro automático de tomas (hoy scripts a mano en `<datos>/engine/verif/` y `proyectos/portal/escucha/via1/run/`); la generación de audio del Portal queda en pausa | En curso |
+| 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1** (hecho): barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2** (hecho): barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3); **B3** (hecho 2026-12-01): barrido de los leves de R3 (`worker.py`: `kind` desconocido falla como `queue.corrupt`; el perfil se lee al reclamar la entrada, antes del candado, y el docstring lo dice; `GVOICE_MEMINFO` y `GVOICE_PROC_STATUS` pasaron a `GRUN_MEMINFO` y `GRUN_PROC_STATUS` **sin alias**: eran ganchos de test, nadie fuera de `tests/` los usa; retro R3, P3-P4). **Cierre decidido (2026-11-24):** B1 con sus 6 leves de la revisión de bloque, B2, y llevar a `gvoice` el clonado desde clip de referencia y el filtro automático de tomas (hoy scripts a mano en `<datos>/engine/verif/` y `proyectos/portal/escucha/via1/run/`); la generación de audio del Portal queda en pausa | En curso |
 | 0.4.0 | D19 vía 2 determinista: semilla y muestreo por toma, pruebas sin oído, ficha de escucha; cierre de F2.6 | — |
 | 0.5.0 | **Auditoría fonética** (pedido de la persona, 2026-12-01): reglas fonéticas por idioma desde fuentes de referencia (`docs/investigacion/`), reglas como datos (`gvoice/phonetics/<idioma>.json`), un script que compara el guion pasado a fonemas con un reconocedor de fonemas sobre el audio y da un informe por trozo con la regla y el segundo, y la skill `gvg-audit-voice` (pregunta qué idiomas auditar y audita todo `final/` del proyecto). Gallego primero, luego inglés y castellano. Solo avisa (no bloquea) hasta calibrarla con el oído de la persona. Necesita el filtro en el repo (C4-C6 de 0.3.0). Investigación hecha: `docs/investigacion/2026-12-01-auditoria-fonetica-gl.md` (rama `claude/audit-fonetica`, `9713757`): esperado con Cotovía (Epitran de reserva; espeak-ng sin gallego), oído con wav2vec2 xlsr-espeak. **Decisiones de la persona (2026-12-01):** 1) primer paso, instalar Cotovía y medir el reconocedor en la Deck (tras la generación de voces); 2) é/è y ó/ò una sola clase por defecto, modo estricto opcional; 3) /θ/ por norma, /θ/→/s/ solo aviso; 4) castellanismos (lista de palabras) y números (filtro de texto) aparte; 5) venv externo con torch y Cotovía (GPL) fuera del repo | — |
 | 0.6.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
@@ -111,8 +111,8 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 
 | Paso | Qué | Estado |
 |---|---|---|
-| B1 | 5 leves de `effects.py` + 6 de su revisión de bloque (`fsutil.atomic_output`, enlaces resueltos) | Hecho (`5964f6b`) |
-| B2 | Leves de `api.js`/`queue-model.js` (blob, `ui.error.code`, código muerto, `loading` a `dom.js`) | Hecho (`e4976fe`); tests JS sin correr en la Deck (no hay `node`) |
+| B1 | 5 leves de `effects.py` + 6 de su revisión de bloque (`fsutil.atomic_output`, enlaces resueltos) | Hecho (`5964f6b`; en `main`, `8d7521e`) |
+| B2 | Leves de `api.js`/`queue-model.js` (blob, `ui.error.code`, código muerto, `loading` a `dom.js`) | Hecho (`e4976fe`; en `main`, `11c6376`) |
 | C1 | Esquema y `orders`: `clip` en `voice`, toma 1, `origin`, errores | Hecho (`2403b91`) |
 | C2 | `gvoice voice clone` y la interfaz con voces sin ficha | Hecho (`403f044`) |
 | C3 | `say` y `split` en `line` (`wavjoin.py`) | Hecho (`8998492`) |
@@ -120,7 +120,7 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 | C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | — |
 | C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | — |
 | C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | — |
-| C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (pendiente de sha) |
+| C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (`5340d80`) |
 
 **A 0.4.0:** reintento automático (semillas y luego `split`), diccionario de pronunciación desde las `notas`,
 importar guiones del Portal, mezcla de huellas, `gvoice check` sobre archivos sueltos, prosodia, `attempt mark` →
@@ -290,6 +290,54 @@ de `changeSize.block`; el comportamiento del JS se prueba con `node` en `tests/t
 - **Dudas abiertas de la hoja que tocan a la interfaz:** la 4 (el acento se parece al peligro: 7° de tono y 1,60:1) y
   la 3 (texto sobre el vivo).
 - **Audio de ejemplo para el simulador:** no hace falta pedirlo. Se genera con `wave` en los tests.
+
+## 0.3.0 en detalle: voz desde muestra (2026-11-25)
+
+Decidido con la persona (Q-1-Q-4 de `docs/questions.md`):
+
+- **Muestra en el pedido `voice`:** campo opcional `sample` (`audio`, `text`, `source`, `license`), excluyente con
+  `designSheet` y con `locale` obligatorio. Al registrar el pedido, el audio se copia a la carpeta del pedido y entra
+  como una **toma** más (`source: "sample"`, sin `instruction`); elegirla fija la voz (huellas Base) y desde ahí
+  frases, desfasadas, deshacer y paquete funcionan igual. Una voz de muestra no genera tomas de diseño: para comparar
+  se piden frases.
+- **Origen:** muestra limpia de 10-15 s grabada por la persona o con permiso escrito; Common Voice es-ES (CC0) de
+  reserva. El pedido guarda origen y licencia.
+- **Motor:** solo Qwen3 Base en 0.3.0; Chatterbox entra como motor enchufable (D18) solo si en la Deck suena
+  claramente más peninsular.
+- **Portal:** los 7 trozos del pedido del 2026-11-24 se generan ya con la `lectora-es` actual (vía 2), en la Deck (pasos en [«En la Deck»](records/pedido-portal-2026-11-24.md#en-la-deck)).
+
+| Paso | Qué | Estado |
+|---|---|---|
+| 0.3.1 | Núcleo: esquema, `orders`, `worker`, `cli`, paquete, ejemplo y tests | hecho |
+| 0.3.2 | Interfaz: modo «muestra» en el diálogo de pedido nuevo y la toma de muestra en la vista | hecho |
+| 0.3.3 | En la Deck (persona): voz desde muestra con Qwen3 Base, escucha frente a la `lectora-es` ([kit y pasos](records/deck-0.3.3/README.md)) | pendiente |
+
+## 0.4.0 en detalle: vía 2 determinista (2026-11-26)
+
+Decidido con la persona (Q-7-Q-10 de `docs/questions.md`); base: `docs/investigacion/2026-11-17-qwen3tts-voicedesign-prompts.md`
+(«Parámetros que guardar con cada toma» y «Proceso determinista propuesto»).
+
+- **Muestreo:** objeto opcional `sampling` en los pedidos `voice` (no con `sample`) y `line`: `temperature`, `topK`,
+  `topP`, `repetitionPenalty`, `greedy` y `subTalker` (`temperature`, `topK`, `topP`). Cada campo sale del pedido, si
+  no de `sampling` de la configuración del proyecto y si no de los valores del checkpoint en el catálogo del motor
+  (0,9 / 50 / 1,0 / 1,05). Al motor se le pasan siempre explícitos (`--temp`, `--top-k`, `--top-p`, `--rep-pen`,
+  `--sub-temp`, `--sub-top-k`, `--sub-top-p`, `--greedy`) y la toma guarda los efectivos. Un `line` no hereda el
+  muestreo de su voz (otro modelo).
+- **Pruebas sin oído:** al generar cada toma, con la biblioteca estándar: segundos por carácter fuera de rango,
+  silencio interno largo, recorte, nivel muy bajo y silencio final largo. Avisos en la toma, no bloquean; umbrales
+  en la configuración del proyecto. `gvoice take replay` regenera con los mismos parámetros y compara el sha256 (E8).
+- **Ficha de escucha:** criterios por proyecto, por defecto los cinco de la investigación ((a) θ en «hace», «cinco»,
+  «zona»; (b) sin acento inglés ni seseo; (c) sin ruido, eco, siseo ni deriva infantil; (d) tono y entonación;
+  (e) estabilidad), cada uno sí/no/sin oír, y una nota por toma. Un «no» en uno eliminatorio avisa al elegir la toma,
+  no lo impide. Se rellena en la interfaz y con `gvoice take rate`.
+
+| Paso | Qué | Estado |
+|---|---|---|
+| 0.4.1 | Muestreo: esquemas, configuración, catálogo, motor real y falso, worker y toma | hecho |
+| 0.4.2 | Pruebas sin oído y `gvoice take replay` | hecho |
+| 0.4.3 | Ficha de escucha: núcleo y CLI (`gvoice take rate`) | hecho |
+| 0.4.4 | Interfaz: muestreo en el diálogo, avisos y ficha en la toma (también en el simulador) | hecho |
+| 0.4.5 | En la Deck (persona): E1-E8 de la investigación y cierre de F2.6 | — |
 
 ## Pendiente
 

@@ -4,7 +4,7 @@ Copiado de gimg@fa1076e (D7); adaptado a gvoice (D9, D10): sin perfiles, composi
 los pedidos son ``voice`` o ``line`` y se identifican por proyecto + clave.
 
 Exit codes: 0 ok, 1 a `GvoiceError` or an unexpected error (the message goes to stderr), 2 usage error, 130
-interrupted. ``--json`` prints the data instead of text; ``--lang`` picks the language of the messages."""
+interrupted; ``take replay`` is 0 for the same audio, 1 for different audio and 2 for an error. ``--json`` prints the data instead of text; ``--lang`` picks the language of the messages."""
 from __future__ import annotations
 
 import argparse
@@ -14,8 +14,8 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import (__version__, bench, effects, engine, i18n, limits, models, orders, projects, queue, schema, server,
-               sheet, worker)
+from . import (__version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects,
+               queue, replay, schema, server, sheet, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -91,6 +91,16 @@ def _build(lang: str) -> argparse.ArgumentParser:
          arg("state", "cli.arg.state", choices=orders.STATES))
     leaf(g, "note", "cli.cmd.attempt_note", project, okey, attempt, arg("text", "cli.arg.text"))
 
+    g = group(top, "take", "cli.cmd.take")
+    leaf(g, "replay", "cli.cmd.take_replay", project, okey, arg("take", "cli.arg.attempt", type=int))
+    rate = leaf(g, "rate", "cli.cmd.take_rate", project, okey, arg("take", "cli.arg.attempt", type=int),
+                opt("--yes", "cli.arg.rate_yes", action="append", default=[], metavar="ID"),
+                opt("--no", "cli.arg.rate_no", action="append", default=[], metavar="ID"),
+                opt("--clear", "cli.arg.rate_clear", action="append", default=[], metavar="ID"))
+    note = rate.add_mutually_exclusive_group()
+    note.add_argument("--note", metavar="TEXT", help=t("cli.arg.rate_note"))
+    note.add_argument("--clear-note", action="store_true", help=t("cli.arg.rate_clear_note"))
+
     leaf(top, "choose", "cli.cmd.choose", project, okey, attempt)
     leaf(top, "undo", "cli.cmd.undo", project, okey)
 
@@ -142,9 +152,15 @@ def _read_order(source: str) -> dict:
         else:
             with open(source, encoding="utf-8") as fh:
                 text = fh.read()
-        return json.loads(text)
+        order = json.loads(text)
     except (OSError, ValueError) as exc:  # includes UnicodeDecodeError
         raise GvoiceError("cli.order_unreadable", path=source, reason=str(exc))
+    sample = order.get("sample") if isinstance(order, dict) else None
+    if source != "-" and isinstance(sample, dict) and isinstance(sample.get("audio"), str) and sample["audio"]:
+        # a relative audio path is relative to the order file, not to where gvoice was run
+        audio = os.path.expanduser(sample["audio"])
+        sample["audio"] = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
+    return order
 
 
 def _read_text(source: str) -> str:
@@ -192,6 +208,69 @@ def _queued(out: _Out, entries: list, **extra) -> None:
         out.line("cli.out.queued", count=len(entries), ids=", ".join(str(e["id"]) for e in entries) or "-")
 
 
+def _sampling_text(s: dict) -> str:
+    """One line with the effective sampling of a take (`greedy` only when true)."""
+    sub = s["subTalker"]
+    text = "temp %s, top-k %s, top-p %s, rep-pen %s; sub: temp %s, top-k %s, top-p %s" % (
+        s["temperature"], s["topK"], s["topP"], s["repetitionPenalty"], sub["temperature"], sub["topK"], sub["topP"])
+    return text + ", greedy" if s["greedy"] else text
+
+
+def _show_checks(out: _Out, a: dict) -> None:
+    """The metrics and the translated warnings of a take, and its last replay."""
+    c = a.get("checks")
+    if c and "error" in c:
+        out.line("cli.out.attempt_checks_error", code=c["error"])
+    elif c:
+        out.line("cli.out.attempt_checks", metrics=", ".join("%s %s" % (k, c[k]) for k in checks.METRICS if k in c))
+        for w in c.get("warnings", []):
+            out.line("cli.out.attempt_warning", text=sheet.Warning(w["code"], w["params"]).message(out.lang))
+    r = a.get("replay")
+    if r:
+        out.line("cli.out.attempt_replay", at=r["at"], device=out.none(r["device"]),
+                 result=out.t("cli.out.replay_same_short" if r["same"] else "cli.out.replay_different_short"))
+
+
+MARK_TEXTS = {"yes": "cli.out.listening_yes", "no": "cli.out.listening_no", None: "cli.out.listening_unheard"}
+
+
+def _show_listening_summary(out: _Out, project: str, a: dict) -> None:
+    found = listening.summary(project, a)
+    if found:
+        ids = out.t("cli.out.attempt_listening_ids", ids=", ".join(found["noIds"])) if found["noIds"] else ""
+        out.line("cli.out.attempt_listening", yes=found["yes"], total=found["total"], no=found["no"], ids=ids)
+
+
+def _rate(args, out: _Out) -> None:
+    """`take rate`: change the listening sheet when options are given, then show it (or the saved confirmation)."""
+    changes = bool(args.yes or args.no or args.clear or args.note is not None or args.clear_note)
+    if changes:
+        take = orders.rate(args.project, args.key, args.take, yes=args.yes, no=args.no, clear=args.clear,
+                           note=args.note, clear_note=args.clear_note)
+    else:
+        order = orders.get(args.project, args.key)
+        take = next((a for a in order["attempts"] if a["id"] == args.take), None)
+        if take is None:
+            raise GvoiceError("order.attempt_unknown", attempt=args.take, order=args.key)
+    rows = listening.view(args.project, take, out.lang)
+    card = take.get("listening") or {"marks": {}, "note": ""}
+    if out.as_json:
+        out.data({"take": take["id"], "criteria": rows, "note": card.get("note", ""), "at": card.get("at"),
+                  "warnings": listening.warnings(args.project, take)})
+        return
+    if changes:
+        out.line("cli.out.rated", id=take["id"])
+    out.line("cli.out.listening_head", id=take["id"])
+    for r in rows:
+        out.line("cli.out.listening_criterion", id=r["id"], label=r["label"],
+                 mark=out.t(MARK_TEXTS[r["mark"]]),
+                 eliminatory=out.t("cli.out.listening_eliminatory") if r["eliminatory"] else "")
+    if card.get("note"):
+        out.line("cli.out.listening_note", note=card["note"])
+    if card.get("at"):
+        out.line("cli.out.listening_at", at=card["at"])
+
+
 def _stale_view(project: str, record: dict) -> dict:
     """The record plus what is stale (D10): ``stale`` for a line, ``staleLines`` for a voice."""
     item = dict(record)
@@ -216,7 +295,10 @@ def _order(args, sub, out: _Out) -> None:
             return
         for text in texts:
             out.line("cli.out.warning", text=text)
-        _queued(out, entries)
+        if orders.is_sample(record):  # nothing queued: the sample is take 1
+            out.line("cli.out.sample_ready", order=record["key"])
+        else:
+            _queued(out, entries)
     elif sub == "list":
         chosen = True if args.chosen else False if args.unchosen else None
         found = [_stale_view(args.project, r) for r in orders.list_orders(args.project, args.type, chosen)]
@@ -236,7 +318,11 @@ def _order(args, sub, out: _Out) -> None:
             return
         out.line("cli.out.order_head", order=o["key"], type=o["type"])
         out.line("cli.out.order_seed", seed=out.none(o["seed"]))
-        if o["type"] == "voice":
+        if orders.is_sample(o):
+            out.line("cli.out.order_locale", locale=o["locale"])
+            out.line("cli.out.order_sample", source=o["sample"]["source"], license=o["sample"]["license"])
+            out.line("cli.out.order_sample_text", text=o["sample"]["text"])
+        elif o["type"] == "voice":
             if "clip" in o:
                 out.line("cli.out.order_test_text", text=o["clip"]["text"])
             elif "print" in o:  # print only: no test text and no instruction
@@ -260,6 +346,10 @@ def _order(args, sub, out: _Out) -> None:
                 out.line("cli.out.attempt_reference", reference=a["reference"])
             else:
                 out.line("cli.out.attempt_prints", models=", ".join(a.get("prints") or {}) or out.t("cli.out.none"))
+            if a.get("sampling"):
+                out.line("cli.out.attempt_sampling", sampling=_sampling_text(a["sampling"]))
+            _show_checks(out, a)
+            _show_listening_summary(out, args.project, a)
             if a.get("note"):
                 out.line("cli.out.attempt_note", note=a["note"])
 
@@ -285,6 +375,8 @@ def _choose_undo(args, out: _Out) -> None:
         return
     out.line("cli.out.chosen" if args.cmd == "choose" else "cli.out.undone",
              new=out.none(result["new"]), old=out.none(result["old"]))
+    for w in result.get("warnings", []):
+        out.line("cli.out.warning_chosen", text=sheet.Warning(w["code"], w["params"]).message(out.lang))
     if result["entries"]:
         _queued(out, result["entries"])
 
@@ -395,6 +487,19 @@ def _run(args, out: _Out) -> int:
         _attempt(args, sub, out)
     elif cmd in ("choose", "undo"):
         _choose_undo(args, out)
+    elif cmd == "take" and sub == "rate":
+        _rate(args, out)
+    elif cmd == "take":
+        try:
+            found = replay.replay(args.project, args.key, args.take, lang=out.lang)
+        except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
+            print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
+            return 2
+        if out.as_json:
+            out.data(found)
+        else:
+            out.line("cli.out.replay_same" if found["same"] else "cli.out.replay_different", id=args.take, **found)
+        return 0 if found["same"] else 1
     elif cmd == "queue":
         _queue(args, sub, out)
     elif cmd == "models":

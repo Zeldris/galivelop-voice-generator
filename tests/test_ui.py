@@ -241,7 +241,8 @@ class ServerTests(unittest.TestCase):
             with urllib.request.urlopen(req) as r:
                 return r.status, dict(r.headers), r.read()
         except urllib.error.HTTPError as e:
-            return e.code, dict(e.headers), e.read()
+            with e:  # closes the socket: an unclosed one warns later, inside an unrelated test's stderr
+                return e.code, dict(e.headers), e.read()
 
     def test_index_with_csp_and_no_cache(self):
         status, headers, body = self.get("/")
@@ -314,8 +315,9 @@ class ServerTests(unittest.TestCase):
         req = urllib.request.Request(self.base + "/", headers={"Host": "evil.example"})
         with self.assertRaises(urllib.error.HTTPError) as cm:
             urllib.request.urlopen(req)
-        self.assertEqual(cm.exception.code, 403)
-        self.assertEqual(json.loads(cm.exception.read())["error"]["code"], "api.bad_host")
+        with cm.exception:
+            self.assertEqual(cm.exception.code, 403)
+            self.assertEqual(json.loads(cm.exception.read())["error"]["code"], "api.bad_host")
 
     def test_empty_segment_is_not_found_and_one_trailing_slash_is_tolerated(self):
         for path in ("/api/projects//orders", "/api//queue", "/api/projects/x//"):

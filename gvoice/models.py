@@ -126,6 +126,8 @@ def _download(model: dict, path: Path, progress) -> None:
                 out.flush()
                 os.fsync(out.fileno())
         except (OSError, http.client.HTTPException, ValueError) as exc:  # URLError and timeouts are OSError
+            if callable(getattr(exc, "close", None)):  # an HTTPError holds the response's socket
+                exc.close()
             raise GvoiceError("models.download_failed", id=model["id"], url=model["url"], reason=str(exc))
         if got != total:
             raise GvoiceError("models.bad_size", id=model["id"], expected=total, actual=got)

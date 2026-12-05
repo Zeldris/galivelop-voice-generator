@@ -4,10 +4,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- **Tarea siguiente (Q-5 = a, retro 2026-12-05 P3):** portar C2/C3 sobre la cola de R3 y traer `origin/main`, antes de
-  C4-C7. El audio del Portal no se mezcla con código en la misma rama.
+- **Tarea: unificar las voces `sample` y `clip`** (fusión de `main` en la rama de 0.3.0, 2026-12-05; la persona
+  aceptó conservar las dos en la fusión y unificarlas aparte).
+- Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.
+- **Pedido del Portal del 2026-11-24** ([`pedido-portal-2026-11-24.md`](pedido-portal-2026-11-24.md)): regrabar 7 trozos con `lectora-es` en la Deck (motor real) y, al entregar, decir cuáles están aprobados para pasarlos a MP3.
 - **Barrido de los leves de las voces por huella** (retro 2026-12-05 P4), en la versión siguiente y después de la tarea
-  de Q-5: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir, `take-card.js` sin rehacer
+  de Q-15: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir, `take-card.js` sin rehacer
   huellas, textos `order.clip_*` (es/en), `worker.py` `.spk` perdido, `orders.py` `--locale` al reenviar el audio y
   `README.en.md` sin `voice import-print`.
 - Hallazgos leves de la revisión de los arreglos de 0.3.0 (commit `60b2d15`, 2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
@@ -23,7 +25,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `worker.py:184` `sum(...) or None` convierte una carga de 0 ms en «desconocida».
   - `effects.py:167`: con un enlace, no se conserva el modo del destino y la extensión `.wav` se mira antes de `realpath`.
   - Observación: `wavjoin` `split` parte la frase en abreviaturas («Sr. García», «p. ej.») y mete 450 ms de pausa.
-- Al traer `origin/main` (tarea de Q-5): `loading` está allí en `shortcuts.js` y en la rama en `dom.js`; dejar un solo sitio. El B2 de la rama (`e4976fe`) y el de `main` (`11c6376`) chocan en `api.js`, `queue-model.js` y `tests/test_ui_js.py`.
 - **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
   actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
   todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.
@@ -64,11 +65,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - El rollback de huellas puede borrar el par bueno anterior, y `print_not_written` pasa `path.suffix` en vez de la ruta.
   - Carreras de señales en `_kill_group`/`Popen`.
   - `recover_orphans` antes de `clean_workdirs` deja carpetas `q<entrada>` vacías.
-  - Espera de memoria aunque `_take` devuelva un intento ya hecho.
   - El comentario de `engine_qwentts.py:49` sobre el proyecto.
   - `models fetch` concurrentes comparten `.part`, sin fsync de la carpeta y con progreso solo al 0 y 100 %.
   - `is_cancel_requested` cada 50 ms.
-  - `MemoryTests` de `tests/test_worker.py` está tras `unittest.main()`.
 - Proponer a la persona añadir `bash -n instalar.sh` a `check` de `.claude/gw.json` y a `.github/workflows/check.yml` (`.claude/` está protegido); mientras, `tests/test_install.py` lo corre.
 - Hallazgos leves de la revisión de F1, sin arreglar en este PR (no vuelven a revisarse en él):
   - `queue.json` borrado o rehecho reinicia `nextId`, y una entrada nueva casa con un intento viejo por `queueEntry` (`worker._take`, carpeta `attempts/q<id>`).
@@ -116,3 +115,13 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Flujo (upstream, 2026-11-18): la fusión de settings.json de apply.py v0.8.0 añade PreToolUse ^(Read|Bash)$ → whole-read.py sin quitar el Read antiguo, y el gancho corre dos veces en cada Read; aquí se quitó a mano. Llevarlo a Galivelop-workflow.
 - Flujo (upstream, 2026-11-24): `tests-for.py` da por fallido un archivo cuya clase se salta en `setUpClass` (corre 0 tests y lo toma por un patrón `-k` sin tests), y bloquea el `pre-push` de la rama. Aquí se esquivó saltando por test en `tests/test_ui_js.py`; llevarlo a Galivelop-workflow.
 - 2026-12-01 — Regla de lentitud de `tandas/lote_gl.py` (`PPM_MIN` 133 palabras/min): rechaza tomas aprobadas de oído (`inicio/05` p1-s41 a 118, partes cortas de 109-130). Palabras por minuto no mide lo «deletreado»; en `image-generator/01-cabecera` la causa era la «shh» larga de la «x» (con `X_GL=sh` pasó). Medir otra cosa (pausas dentro de la frase, sílabas/s) o quitarla; candidata para la auditoría fonética 0.5.0.
+- Leves de la revisión de bloque f17fbf9-0.4.1 (2026-11-26), sin arreglar: `cli.py` ~140 expande `~` en `sample.audio` solo si el pedido viene de archivo (por stdin no); `effects.py` ~189 un fallo de `os.replace` sale como `effects.failed` («ffmpeg ha fallado») aunque ffmpeg terminó bien (código propio `effects.write_failed`); `order-model.js` `isAbsolutePath` acepta `C:\…` y el servidor es Linux, y el comentario de `buildOrder` no lista `absolute`; `voice.schema.json` ~95 no prohíbe `sampling` en la rama de muestra ni obliga a campos pese a decir «todos los campos rellenos».
+- Leves de la revisión de la fusión de `main` en 0.4.0 (2026-11-30), sin arreglar:
+  - `gvoice/worker.py:245`: si `checks.for_take` lanza `OSError`, la toma queda con `checks={"error":…}` y sin `sha256`; `replay` lo recalcula del disco.
+  - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella.
+  - `gvoice/worker.py:169` `_wait_for_memory` (desde `replay.py:54`) espera con el candado de máquina y `should_cancel=lambda: False`: solo Ctrl-C la corta.
+- Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
+  - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
+  - `gvoice/replay.py:268` + `worker.py:109`: `clean_workdirs` puede borrar la carpeta `.replay-*` de un `take replay` que tomó el candado justo después de `busy()`; el replay falla con `worker.unexpected`. Arreglo: `machine_lock.hold` sin espera mientras borra, o ignorar carpetas más nuevas que el arranque.
+  - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
+  - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.

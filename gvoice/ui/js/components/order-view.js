@@ -10,12 +10,12 @@ import { t } from '../i18n.js';
 import { api, describeError } from '../api.js';
 import { to, navigate } from '../router.js';
 import { busy, latest, lifetime, STALE } from '../async-guard.js';
-import { openEntries, pendingTakes, undoTarget } from '../take-model.js';
-import { MAX_COUNT, isCloned, orderText } from '../order-model.js';
+import { noMoreTakesReason, openEntries, pendingTakes, undoTarget } from '../take-model.js';
+import { MAX_COUNT, isCloned, isSampleOrder, orderText } from '../order-model.js';
 import { pickPair } from '../compare-model.js';
 import { takeCard } from './take-card.js';
 import { icon } from './icons.js';
-import { warningIcon } from './sheet-warnings.js';
+import { warningIcon, warningItems } from './sheet-warnings.js';
 import { bindShortcuts, openHelp } from './shortcuts.js';
 import { toast, toastError, toastOk } from './toast.js';
 
@@ -38,13 +38,14 @@ export function orderView(route) {
   const undoBtn = h('button.btn', { type: 'button', disabled: true, onclick: () => undo() }, icon('undo'), ' ', t('ui.order.undo'));
   const printsNote = h('p.notice.notice-warn', { hidden: true }, t('ui.order.voiceNote'));
   const pending = h('p.hint', { aria: { live: 'polite' } });
+  const noMore = h('p.hint', { hidden: true }, t('ui.order.sampleNoTakes'));
   const count = h('input', { id: 'more-count', type: 'number', min: 1, max: MAX_COUNT, step: 1, value: 1 });
   const moreBtn = h('button.btn', { type: 'button', onclick: () => more() }, icon('plus'), ' ', t('ui.order.more'));
   let compareHash = null;
   const compareBtn = h('button.btn', { type: 'button', disabled: true, onclick: () => { if (compareHash) navigate(compareHash); } }, icon('swap'), ' ', t('ui.compare.open'));
   const compareHint = h('p.hint', { hidden: true }, t('ui.compare.openHint'));
   const helpBtn = h('button.btn.btn-ghost', { type: 'button', onclick: () => openHelp(helpBtn) }, icon('keys'), ' ', t('ui.shortcuts.open'), ' ', h('kbd.kbd', {}, '?'));
-  const moreCard = h('div.card', {}, h('h2', {}, t('ui.order.moreTitle')), h('div.field', {}, h('label', { for: 'more-count' }, t('ui.order.moreCount')), count), moreBtn, pending);
+  const moreCard = h('div.card', {}, h('h2', {}, t('ui.order.moreTitle')), h('div.field', {}, h('label', { for: 'more-count' }, t('ui.order.moreCount')), count), moreBtn, noMore, pending);
   const panel = h('aside.order-panel', { aria: { label: t('ui.order.panel') } },
     h('div.card', {}, h('h2', {}, t('ui.order.election')), chosenLine, undoBtn, undoHint),
     printsNote,
@@ -95,7 +96,7 @@ export function orderView(route) {
     for (const take of takes) {
       let card = cards.get(take.id);
       if (!card) {
-        card = takeCard({ project, key, type: order.type, models, alive, actions: { mark, note, choose: (tk) => choose(tk) }, onPlay: pauseOthers });
+        card = takeCard({ project, key, type: order.type, models, alive, actions: { mark, note, rate, choose: (tk) => choose(tk) }, onPlay: pauseOthers });
         cards.set(take.id, card);
       }
       card.update(take, { order, entries });
@@ -127,7 +128,10 @@ export function orderView(route) {
         isLine && order.stale ? h('span.chip.chip-warn', {}, t('ui.order.stale')) : null),
       isLine
         ? h('blockquote.order-text', {}, order.text || '')
-        : h('div', {}, h('p.label', {}, t(cloned ? 'ui.order.clonedText' : 'ui.order.testText')), h('blockquote.order-text', {}, orderText(order))),
+        : isSampleOrder(order)
+          ? h('div', {}, h('p', {}, h('span.chip', {}, t('ui.order.sample')), ' ', order.locale || '', ' · ', order.sample.source, ' · ', order.sample.license),
+            h('p.label', {}, t('ui.order.sampleTranscript')), h('blockquote.order-text', {}, orderText(order)))
+          : h('div', {}, h('p.label', {}, t(cloned ? 'ui.order.clonedText' : 'ui.order.testText')), h('blockquote.order-text', {}, orderText(order))),
       isLine && order.stale ? h('p.notice.notice-warn', { role: 'status' }, warningIcon('default'), h('span', {}, t('ui.order.staleHint'))) : null,
       !isLine && (order.staleLines || []).length
         ? h('div.notice.notice-warn', { role: 'status' }, warningIcon('default'),
@@ -144,6 +148,10 @@ export function orderView(route) {
     undoBtn.disabled = target === undefined;
     undoHint.textContent = target === undefined ? t('ui.order.undoEmpty') : target === null ? t('ui.order.undoToNone') : t('ui.order.undoTo', { id: target });
     printsNote.hidden = order.type !== 'voice';
+    replace(printsNote, t(isSampleOrder(order) ? 'ui.order.sampleNote' : 'ui.order.voiceNote'));
+    // una voz de muestra no hace tomas de diseño: «Pedir más tomas» queda apagado con su motivo
+    const noTakes = noMoreTakesReason(order) !== null;
+    moreBtn.disabled = noTakes; count.disabled = noTakes; noMore.hidden = !noTakes;
     const n = pendingTakes(entries);
     pending.textContent = n ? t('ui.order.pending', { n }) : '';
   }
@@ -178,12 +186,26 @@ export function orderView(route) {
       return true;
     } catch (e) { if (alive()) toastError(describeError(e, t)); return false; }
   }
+  /** Los avisos de elegir (`warnings`, p. ej. un «no» en un criterio eliminatorio): un aviso cada uno, sin impedir nada. */
+  const warned = (res) => { for (const w of warningItems(res && res.warnings)) toast(`⚠ ${w.text}`, { timeout: 15000 }); };
   const afterChange = (res) => { if (res && Array.isArray(res.entries) && res.entries.length && alive()) toast(t('ui.order.printsQueued', { id: res.new })); };
+  /** Guarda la ficha de escucha ({marks, note}) y deja en la toma lo que devuelve el servidor (la toma con su ficha). */
+  async function rate(take, sheet) {
+    try {
+      const res = await api.rate(project, key, take.id, sheet);
+      if (!alive()) return false;
+      Object.assign(currentTake(take), res && typeof res === 'object' ? res : {});
+      if (sheet.note !== undefined) toastOk(t('ui.take.listeningSaved', { id: take.id }), { timeout: 2500 });
+      paint();
+      return true;
+    } catch (e) { if (alive()) toastError(describeError(e, t)); return false; }
+  }
   const choose = (take) => exclusive(async () => {
     try {
       const res = await api.choose(project, key, take.id);
       if (!alive()) return;
       toastOk(t('ui.order.chosenToast', { id: take.id }));
+      warned(res);
       afterChange(res);
     } catch (e) { if (alive()) toastError(describeError(e, t)); }
     await refresh();   // también tras un fallo: el servidor pudo cambiar (un 409 suele ser un dato viejo)
@@ -199,6 +221,7 @@ export function orderView(route) {
   });
   const more = () => exclusive(async () => {
     if (isCloned(order)) return;   // also the shortcut: a cloned voice has no more takes to ask for
+    if (noMoreTakesReason(order) !== null) return;   // la voz de muestra no hace tomas (atajo «otra»): el botón ya lo dice
     const n = Number(count.value);
     if (!Number.isInteger(n) || n < 1 || n > MAX_COUNT) { toastError(t('ui.newOrder.error.count', { max: MAX_COUNT })); count.focus(); return; }
     try {

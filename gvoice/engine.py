@@ -1,7 +1,10 @@
 """Voice engines: the interface and the fake one (F1); the real wrapper of `qwen-tts` is `engine_qwentts` (F2).
 
-Copiado de gimg@fa1076e (D7); adaptado a gvoice: three operations instead of one image (D10) and the result carries
-what D16 asks for the log (device, seed, engine commit and model).
+Three operations instead of one image (D10) and a result that carries what D16 asks for the log (device, seed, engine
+commit and model). The errors are grun's (`grun.engine`, D-9, R3): a worker that is `grun.worker.Worker` classifies them
+(``engine.timeout``, ``engine.<code>``, ``engine.failed``, a cancel); the classes here only add ``stats`` (the memory
+figures of a failed run, for the log) and the fixed message of the timeout. The worker turns the three operations into
+grun's ``Engine.run`` (`worker.VoiceRunner`).
 
 * `design`: instruction (from the sheet) + test text + seed -> a take (a ``.wav``).
 * `line`: voice print (``.spk`` + ``.rvq``) + text + seed -> the line audio (a ``.wav``).
@@ -14,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import math
 import os
 import struct
@@ -24,7 +28,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import fsutil, paths
+from grun import engine as grun_engine, fsutil
+
+from . import paths
 from .errors import GvoiceError
 
 FAKE_VERSION = "fake-1"
@@ -47,6 +53,7 @@ class DesignJob:
     timeout_s: Optional[float] = None
     language: Optional[str] = None  # the engine's language name (``Spanish``); the real engine defaults to Spanish
     no_fallback: bool = False  # True: run on `device` only, never on the profile's ``fallbackDevice`` (the bench)
+    sampling: Optional[dict] = None  # effective sampling (``sampling.resolve``); None: the engine's catalog values
 
 
 @dataclass
@@ -63,6 +70,7 @@ class LineJob:
     language: Optional[str] = None
     reference_text: Optional[str] = None  # what the reference take says (the real engine needs it for ``--ref-text``)
     no_fallback: bool = False
+    sampling: Optional[dict] = None  # as in `DesignJob`
 
 
 @dataclass
@@ -95,7 +103,7 @@ class EngineResult:
     backend: Optional[str] = None
 
 
-class EngineError(Exception):
+class EngineError(grun_engine.EngineError):
     """The engine failed; `message` is for the log and the queue entry. With a `code` (and its `params`) the worker
     stores that code, so the front end shows the translated ``error.<code>`` text instead of ``engine.failed``.
 
@@ -104,24 +112,18 @@ class EngineError(Exception):
 
     stats: Optional[dict] = None
 
-    def __init__(self, message: str, code: Optional[str] = None, **params):
-        super().__init__(message)
-        self.message = message
-        self.code = code
-        self.params = params
-
 
 TIMEOUT_MESSAGE = "timeout"
 
 
-class EngineTimeout(EngineError):
+class EngineTimeout(EngineError, grun_engine.EngineTimeout):
     """The job ran past `job.timeout_s`; the message is always `TIMEOUT_MESSAGE`."""
 
     def __init__(self):
         super().__init__(TIMEOUT_MESSAGE)
 
 
-class Cancelled(Exception):
+class Cancelled(grun_engine.Cancelled):
     """`should_cancel()` returned true while generating. `stats` as in `EngineError`."""
 
     stats: Optional[dict] = None
@@ -191,6 +193,12 @@ def _write_atomic(path, data: bytes) -> None:
         raise
 
 
+def _sampling_key(job) -> str:
+    """The sampling as a stable string for the digest: another sampling, another audio (like a real engine)."""
+    from . import sampling  # here: sampling imports models and projects
+    return json.dumps(sampling.merge(job.sampling, sampling.defaults()), sort_keys=True)
+
+
 def _device(job) -> str:
     return job.device or (job.machine.get("engine") or {}).get("device") or "cpu"
 
@@ -230,7 +238,8 @@ class FakeEngine(Engine):
     def design(self, job: DesignJob, should_cancel) -> EngineResult:
         start = self._wait(job, should_cancel)
         model = job.model or "1.7b-voicedesign"
-        data = wav_bytes(_digest("design", model, _device(job), job.seed, job.instruction, job.text), job.text)
+        data = wav_bytes(_digest("design", model, _device(job), job.seed, job.instruction, job.text,
+                                    _sampling_key(job)), job.text)
         _write_atomic(job.output, data)
         return self._result(start, job, job.seed, model, _audio_ms(job.text))
 
@@ -243,7 +252,8 @@ class FakeEngine(Engine):
             missing = job.spk if not Path(job.spk).is_file() else job.rvq
             raise EngineError("voice print missing: %s" % missing, "engine.print_missing", path=missing)
         model = job.model or "0.6b-base"
-        data = wav_bytes(_digest("line", model, _device(job), job.seed, spk, rvq, job.text), job.text)
+        data = wav_bytes(_digest("line", model, _device(job), job.seed, spk, rvq, job.text,
+                                  _sampling_key(job)), job.text)
         _write_atomic(job.output, data)
         return self._result(start, job, job.seed, model, _audio_ms(job.text))
 

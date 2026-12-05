@@ -44,9 +44,16 @@ python3 -m gvoice bench --devices Vulkan0,cpu       # times design, print and pr
 python3 -m gvoice fx apply lectura voice.wav clean.wav   # cleans a reading voice (denoise, dereverb, silence trim, -16 LUFS) with ffmpeg; the first argument is a preset or a path to a `.json` chain; `--json` prints the filter used
 ```
 
+**Voice from a sample:** a `voice` order can carry `sample` (`audio`, `text`, `source`, `license`) instead of `designSheet`, with a required `locale` and no `testText` or `seed` (`examples/order-voice-sample-es.json`; a relative `audio` path is relative to the JSON file). The order copies the WAV and keeps it as a take with `source: "sample"`; resubmitting the same audio does not duplicate it and another audio adds a take. Choosing it fixes the voice with the Base prints and lines use it as any other; there are no design takes (`attempt new` is refused): ask for lines to compare. `order show` prints the source and license.
+
 `order list` and `order show` mark the chosen lines made with a reference that is no longer the current one (stale,
 D10). `--json` gives machine-readable output and `--lang es|en` the language; the rest with `--help`. Variables:
-`GVOICE_CONFIG_HOME`, `GVOICE_DATA_HOME`, `GVOICE_STATE_HOME`, `GVOICE_ENGINE` (only `fake` for now) and `GVOICE_LANG`.
+`GVOICE_CONFIG_HOME`, `GVOICE_DATA_HOME`, `GALIVELOP_STATE_HOME`, `GVOICE_ENGINE` (only `fake` for now) and `GVOICE_LANG`. (and `GRUN_OLLAMA_URL`, below).
+
+When it takes the machine lock the worker (`grun.worker.Worker`, R3) frees the models Ollama has loaded in memory (D-7). The
+machine profile decides what to do with `engine.ollama` (optional: `unload`, the default, `abort` or `ignore`) and the
+address with `engine.ollamaUrl` (optional) or the `GRUN_OLLAMA_URL` variable, which wins over the profile; the default is
+`http://localhost:11434`. Only a local host is accepted (`localhost`, `127.0.0.1`, `::1`); with no Ollama in sight nothing is done.
 
 ## Structure
 

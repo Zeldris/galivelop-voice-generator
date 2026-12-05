@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# galivelop-workflow v0.8.2
+# galivelop-workflow v0.10.1
 # Merges a subagent's branch into the current one (merge, never rebase: branches are pushed), runs the config's
 # `check` commands and the related tests (`relatedTests`) on the result and, if they pass, cleans up the subagent's
 # worktree and branch.
@@ -34,7 +34,7 @@
 #  - Refs (D16): the ids of the branch (the one in a name agent/<id>-<topic>, if it looks like a task id, and the
 #    `Refs:` trailers of the commits it brings, read with git interpret-trailers) are joined with the ones the
 #    message already has into ONE `Refs: A, B` trailer, without repeats; with no ids the message stays as it is.
-#  - With `commitNext: true` the message must end in the next-step trailer (`Siguiente:` for language es, `Next:`
+#  - With `commitNext: true` the message must end in the next-step trailer (`Siguiente:` for languages.docs.primary es, `Next:`
 #    otherwise); without it the script stops before merging (exit 2). GW_NO_NEXT=1 skips that requirement.
 #  - --reviewed = the main session already had the diff reviewed; without it, it reminds you.
 #  - --defer-check (D117) = for every branch of a wave but the last: it merges (same conflict handling, same Refs)
@@ -70,14 +70,18 @@ cd "$root" || exit 2
 config="$here/config.py"
 protected="$(python3 "$config" --root "$root" get protectedBranch)" || {
   echo "merge-branch: cannot read protectedBranch; fix the config: python3 $config --root $root validate" >&2; exit 2; }
+# E30: how many lines of a failed log it shows (checkTailLines, as check.sh does)
+tail_lines="$(python3 "$config" --root "$root" get checkTailLines 2>/dev/null)"
+case "$tail_lines" in ''|*[!0-9]*|0) tail_lines="$(python3 "$config" default checkTailLines 2>/dev/null)" ;; esac
+case "$tail_lines" in ''|*[!0-9]*|0) echo "merge-branch: cannot read checkTailLines or its default; fix the config: python3 $config --root $root validate" >&2; exit 2 ;; esac
 logs="$(mktemp -d "${TMPDIR:-/tmp}/gw-merge-branch.XXXXXX")" || { echo "merge-branch: cannot create a temp dir; free space and retry" >&2; exit 2; }
 trap 'rm -rf "$logs"' EXIT
 
 commit_next="$(python3 "$config" --root "$root" get commitNext 2>/dev/null)" || {
   echo "merge-branch: cannot read commitNext; fix the config: python3 $config --root $root validate" >&2; exit 2; }
 if [ "$commit_next" = "true" ] && [ "${GW_NO_NEXT:-}" != "1" ]; then
-  lang="$(python3 "$config" --root "$root" get language 2>/dev/null)" || {
-    echo "merge-branch: cannot read language; fix the config: python3 $config --root $root validate" >&2; exit 2; }
+  lang="$(python3 "$config" --root "$root" get languages.docs.primary 2>/dev/null)" || {
+    echo "merge-branch: cannot read languages.docs.primary; fix the config: python3 $config --root $root validate" >&2; exit 2; }
   case "$lang" in es) next_word="Siguiente" ;; *) next_word="Next" ;; esac
   parsed="$(printf '%s\n' "$message" | git interpret-trailers --parse --no-divider)" || {
     echo "merge-branch: cannot read the trailers of the merge message (git interpret-trailers failed); update git or fix the message, then retry: bash $0 $branch \"<merge message>\"" >&2; exit 2; }
@@ -285,7 +289,7 @@ EOF_CONFLICTS
   else
     [ -z "$defer_check" ] || open_wave
     echo "merge-branch: CONFLICT (the merge stays open; resolve it and commit, or abort with: git merge --abort):"
-    printf '%s\n' "${conflicts:-$(tail -n 5 "$logs/merge.log")}" | sed 's/^/  /'
+    printf '%s\n' "${conflicts:-$(tail -n "$tail_lines" "$logs/merge.log")}" | sed 's/^/  /'
   fi
   exit 1
 fi
@@ -336,7 +340,7 @@ else
       echo "merge-branch: $check_line" >&2
     else  # check.sh stopped before running anything (no CHECK line): its own message says why
       cat "$logs/check.err" >&2
-      tail -n 5 "$logs/check.out" >&2
+      tail -n "$tail_lines" "$logs/check.out" >&2
     fi
     echo "merge-branch: the check did not pass. $done_note" >&2
     [ -z "$check_log" ] || echo "merge-branch: full log: $check_log" >&2
@@ -371,7 +375,7 @@ else
     if bash "$here/related-tests.sh" "$logs/changed" > "$logs/related.log" 2>&1 < /dev/null; then
       if [ -n "$wave_base" ]; then echo "merge-branch: related tests OK (whole wave since ${wave_base:0:7})"; else echo "merge-branch: related tests OK"; fi
     else
-      tail -n 20 "$logs/related.log" >&2
+      tail -n "$tail_lines" "$logs/related.log" >&2
       echo "merge-branch: RELATED TESTS FAILED. $done_note" >&2
       echo "merge-branch: fix it and commit$undo" >&2
       echo "merge-branch: rerun them with: $rerun" >&2

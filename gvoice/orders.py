@@ -19,6 +19,14 @@ key ``a`` (a key segment cannot hold ``@``). Beside ``order.json``, one folder p
   (``origin: "print"``, ``sourceSha256``, no audio, no ``audioMs``, ``prints[model]`` with ``spkOnly``) is chosen on
   import; the lines of such a voice are made with ``--ref-spk`` alone (no ``.rvq`` or reference text).
   An attempt without ``origin`` (older data) is a ``design`` one; read it with ``attempt.get("origin", "design")``.
+* ``voice`` from a sample (0.3.0): instead of a design sheet the order carries ``sample`` (``audio``, ``text``,
+  ``source``, ``license``) and a required ``locale``; it has no test text and no seed. `submit` validates the WAV,
+  copies it to ``attempts/<id>/audio.wav`` and records one take with ``source: "sample"``, the transcript as
+  ``text``, the ``locale``, ``audioMs``, ``seed: null``, ``sha256`` of the audio and no ``instruction``; the order
+  keeps ``sample`` as ``{source, license, text, sha256}`` (never the original path). The same audio (same sha256)
+  again adds no take; another one adds a take. Choosing a take fixes the voice as for any voice; such a voice makes
+  no design takes (`attempt_specs`: ``order.sample_no_takes``) and an order never changes between design sheet and
+  sample (``order.origin_changed``).
 * ``line``: a voice (a ``voice`` order of the same project with a chosen reference) and a text. Each attempt records
   the voice (``voice``) and the reference take (``reference``) it was made with. A chosen line is *stale*
   (`is_stale`) when its voice changed or that take is not the voice's current reference; it is computed, never stored, and nothing regenerates it by itself.
@@ -27,21 +35,25 @@ This module neither enqueues nor runs the engine (queue and worker, F1.5): `add_
 the worker calls with an `EngineResult`. `choose` and `undo` return the old and new chosen ids.
 Every read-modify-write holds `fsutil.lock` of ``order.json``. All raise `GvoiceError` with codes ``order.*``.
 
-Public API: `submit`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
+Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
 `pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `mark`, `note`, `choose`, `undo`, `reference`,
 `is_stale`, `stale_lines`, `get`, `list_orders`."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
 import io
 import os
 import random
+import tempfile
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import fsutil, paths, projects, schema, sheet
+from grun import fsutil
+
+from . import checks, listening, paths, projects, sampling, schema, sheet
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -50,6 +62,7 @@ TYPES = ("voice", "line")
 CLIP_MIN_SECONDS = 3
 CLIP_MAX_SECONDS = 30
 ORIGINS = ("design", "clip", "print")
+SAMPLE_MAX_MB = 64
 _ORDER_FILE = "order.json"
 _MARK = "@"
 _rng = random.SystemRandom()
@@ -187,7 +200,9 @@ def _read_print(project: str, print_: dict) -> tuple:
 
 
 def _voice_class(record: dict) -> set:
-    """The classes (``design``, ``clip``, ``print``) a stored voice order shows."""
+    """The classes (``design``, ``clip``, ``print``, ``sample``) a stored voice order shows."""
+    if is_sample(record):  # its takes have ``source: "sample"`` and no ``origin``
+        return {"sample"}
     found = set()
     for name in ("clip", "print"):
         if name in record:
@@ -243,6 +258,7 @@ def submit(project: str, order: dict) -> dict:
     projects.get(project)
     key = order["key"]
     kind = order["type"]
+    sample = None
     if kind == "line":
         _fixed_voice(project, order["voice"])
         fields = {"voice": order["voice"], "text": order["text"]}
@@ -261,12 +277,18 @@ def submit(project: str, order: dict) -> dict:
         fields = {"print": print_}
         if order.get("locale") is not None:
             fields["locale"] = order["locale"]
+    elif "sample" in order:
+        sample = _read_sample(order["sample"]["audio"])
+        fields = {"locale": order["locale"],
+                  "sample": {"source": order["sample"]["source"], "license": order["sample"]["license"],
+                             "text": order["sample"]["text"], "sha256": sample["sha256"]}}
     else:
         clip_data = None
         fields = {"testText": order["testText"], "designSheet": copy.deepcopy(order["designSheet"])}
         if order.get("locale") is not None:
             fields["locale"] = order["locale"]
     fields["seed"] = order.get("seed")
+    fields["sampling"] = copy.deepcopy(order["sampling"]) if "sampling" in order else None  # None: none stored
     path = _order_file(project, key)
     with fsutil.lock(path):
         now = _now()
@@ -280,18 +302,26 @@ def submit(project: str, order: dict) -> dict:
         if record["type"] != kind:
             raise GvoiceError("order.type_changed", order=key, type=record["type"], new=kind)
         if kind == "voice":
-            new_class = "clip" if "clip" in fields else "print" if "print" in fields else "design"
+            new_class = ("sample" if sample is not None else "clip" if "clip" in fields
+                         else "print" if "print" in fields else "design")
             before = _voice_class(record)
             if before and before != {new_class}:
+                if before | {new_class} == {"sample", "design"}:
+                    was, new = ("sample", "sheet") if new_class == "design" else ("sheet", "sample")
+                    raise GvoiceError("order.origin_changed", order=key, was=was, new=new)
                 raise GvoiceError("order.clip_kind_changed", order=key, type=" + ".join(sorted(before)))
             for gone in ("clip", "print", "designSheet", "testText"):
                 if gone not in fields:
                     record.pop(gone, None)
+        if sample is not None:
+            _check_sample_unchanged(key, record, sample, order["sample"]["text"], order["locale"])
         if kind == "line":  # a resubmit replaces say and split: a missing one is cleared
             for gone in ("say", "split"):
                 if gone not in fields:
                     record.pop(gone, None)
         record.update(fields)
+        if record["sampling"] is None:
+            del record["sampling"]
         if kind == "voice" and "clip" in fields:
             data, sha, ms = clip_data
             same = [a for a in record["attempts"] if a.get("origin") == "clip" and a.get("sourceSha256") == sha]
@@ -304,9 +334,7 @@ def submit(project: str, order: dict) -> dict:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), folder + "/audio.wav")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with fsutil.atomic_output(target) as tmp:
-                    tmp.write_bytes(data)
+                _write_bytes(target, data)
                 take = {"id": new_id, "origin": "clip", "state": "new", "seed": None, "text": fields["clip"]["text"],
                         "sourceSha256": sha, "audioMs": ms, "dir": folder, "audio": folder + "/audio.wav",
                         "note": "", "createdAt": now, "prints": {}}
@@ -327,9 +355,7 @@ def submit(project: str, order: dict) -> dict:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), "%s/prints/%s.spk" % (folder, model))
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with fsutil.atomic_output(target) as tmp:
-                    tmp.write_bytes(data)
+                _write_bytes(target, data)
                 take = {"id": new_id, "origin": "print", "state": "new", "seed": None, "text": "",
                         "sourceSha256": sha, "dir": folder, "note": "", "createdAt": now,
                         "prints": {model: {"madeAt": now, "spkOnly": True}}}
@@ -339,11 +365,95 @@ def submit(project: str, order: dict) -> dict:
                 record["chosenHistory"].append(record["chosen"])  # importing a print is choosing it: nothing to audition
                 record["chosen"] = new_id
         record["updatedAt"] = now
+        if sample is not None:
+            _add_sample_take(project, key, record, sample, order["sample"]["text"], now)
         fsutil.write_json(path, record)
     result = copy.deepcopy(record)
     if kind == "voice" and "designSheet" in order:
         result["warnings"] = [{"code": w.code, "params": dict(w.params)} for w in sheet.warnings(order["designSheet"])]
+    elif sample is not None:
+        result["warnings"] = []
     return result
+
+
+def is_sample(order: dict) -> bool:
+    """Whether a ``voice`` order record comes from a human sample (it has ``sample``) and not from a design sheet."""
+    return order.get("type") == "voice" and "sample" in order
+
+
+def _read_sample(audio: str) -> dict:
+    """The sample file read whole: ``{"data", "sha256", "audioMs"}``. ``order.sample_unreadable`` (cannot be read),
+    ``order.sample_too_big``, ``order.sample_not_wav`` (not a PCM WAV that `wave` reads) or ``order.sample_empty``."""
+    limit = SAMPLE_MAX_MB * 1024 * 1024
+    try:
+        with open(audio, "rb") as fh:
+            data = fh.read(limit + 1)
+    except OSError as exc:
+        raise GvoiceError("order.sample_unreadable", path=audio, reason=exc.strerror or str(exc))
+    if len(data) > limit:
+        raise GvoiceError("order.sample_too_big", path=audio, max=SAMPLE_MAX_MB)
+    try:
+        with wave.open(io.BytesIO(data), "rb") as w:
+            rate, frames = w.getframerate(), w.getnframes()
+            if rate < 1 or w.getnchannels() < 1:
+                raise wave.Error("bad format")
+    except (wave.Error, EOFError) as exc:
+        raise GvoiceError("order.sample_not_wav", path=audio, reason=str(exc))
+    if frames == 0:
+        raise GvoiceError("order.sample_empty", path=audio)
+    return {"data": data, "sha256": hashlib.sha256(data).hexdigest(), "audioMs": frames * 1000 // rate}
+
+
+def _check_sample_unchanged(key: str, record: dict, sample: dict, text: str, locale: str) -> None:
+    """``order.sample_changed`` when `record` has the take of this audio (same sha256) with another transcript or
+    locale: those are not corrected without changing the audio. Runs before anything is written."""
+    for a in record["attempts"]:
+        if a.get("source") == "sample" and a.get("sha256") == sample["sha256"] \
+                and (a.get("text") != text or a.get("locale") != locale):
+            raise GvoiceError("order.sample_changed", order=key)
+
+
+def _sample_checks(data: bytes, text: str, project: str) -> dict:
+    """The checks of a sample take; any failure of the analysis is stored as an error, the take is saved anyway
+    (as `worker._take` does)."""
+    try:
+        return checks.checks_of(io.BytesIO(data), text, checks.thresholds(project))
+    except Exception:
+        return {"error": "take.analysis_failed"}
+
+
+def _write_bytes(path, data: bytes) -> None:
+    """Write bytes via temp file + `os.replace` (the file is whole or absent). Here and not in `grun.fsutil`, which is
+    vendored as it is (R3)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        fsutil.honour_umask(fd)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
+def _add_sample_take(project: str, key: str, record: dict, sample: dict, text: str, now: str) -> None:
+    """Append the take of a sample to `record` (under the order lock) and write its audio, unless a take with the same
+    sha256 is there already. The audio goes first: a crash leaves a file no take refers to, never the reverse."""
+    if any(a.get("source") == "sample" and a.get("sha256") == sample["sha256"] for a in record["attempts"]):
+        return
+    new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
+    folder = _attempt_folder(new_id, None)
+    take = {"id": new_id, "state": "new", "seed": None, "text": text, "dir": folder, "audio": folder + "/audio.wav",
+            "note": "", "createdAt": now, "source": "sample", "locale": record["locale"], "audioMs": sample["audioMs"],
+            "prints": {}, "sha256": sample["sha256"],
+            "checks": _sample_checks(sample["data"], text, project)}
+    _write_bytes(paths.inside(_order_dir(project, key), take["audio"]), sample["data"])
+    record["attempts"].append(take)
 
 
 def check_count(count, base=None) -> None:
@@ -362,10 +472,14 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
     ``line``, ``"voice"`` (the line's current voice) and ``"reference"`` (that voice's current reference attempt id;
     ``order.voice_not_fixed`` without one).
     Seed: `seed` if given, else the order's, then ``seed + i`` for attempt i (0-based); with neither, a random
-    integer in ``[0, 2**32)`` per attempt."""
+    integer in ``[0, 2**32)`` per attempt.
+    Every spec also has ``"sampling"``: the effective values (`sampling.effective`: the order's over the project's
+    over the catalog's; a line never takes its voice's), a copy per spec."""
     if seed is not None:
         _check_fields_of({"key": "x", "type": "line", "voice": "x", "text": "x", "seed": seed})
     order = get(project, key)
+    if is_sample(order):
+        raise GvoiceError("order.sample_no_takes", order=key)
     base = order.get("seed") if seed is None else seed
     check_count(count, base)
     if order["type"] == "voice":
@@ -382,7 +496,9 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
             extra["said"] = order["say"]
         if order.get("split"):
             extra["split"] = True
-    return [dict(extra, seed=_rng.randrange(SEED_LIMIT) if base is None else base + i) for i in range(count)]
+    effective = sampling.effective(project, order)
+    return [dict(extra, seed=_rng.randrange(SEED_LIMIT) if base is None else base + i,
+                 sampling=copy.deepcopy(effective)) for i in range(count)]
 
 
 def attempt_for_entry(project: str, key: str, entry_id: int):
@@ -453,7 +569,7 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     the attempt records ``queueEntry`` and the call is idempotent per entry (an existing one's id is returned).
     ``result``, an `EngineResult` (or its dict), is stored as the D16 metadata: ``device``, ``engineVersion``,
     ``engineCommit``, ``model``, ``durationMs``, ``audioMs``, ``loadMs`` and ``command``; the seed stored is the
-    spec's. Nothing is read or written on disk: the audio is the caller's job."""
+    spec's, and so are ``sampling`` (the effective values), ``checks`` and ``sha256`` (0.4.2, `checks.for_take`), when the spec has them. Nothing is read or written on disk: the audio is the caller's job."""
     if entry_id is not None and (type(entry_id) is not int or entry_id < 1):
         raise GvoiceError("order.spec_invalid", missing="entry_id")
     current = get(project, key)
@@ -498,6 +614,12 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
                 record["said"] = spec["said"]
             if spec.get("split"):
                 record["split"] = True
+        if isinstance(spec.get("sampling"), dict):  # the effective values (a sample take has none)
+            record["sampling"] = copy.deepcopy(spec["sampling"])
+        if isinstance(spec.get("checks"), dict):  # 0.4.2: metrics and warnings of the audio (or its error)
+            record["checks"] = copy.deepcopy(spec["checks"])
+        if isinstance(spec.get("sha256"), str):
+            record["sha256"] = spec["sha256"]
         if spec.get("locale"):  # the language the take was spoken in (a line: its reference take's)
             record["locale"] = spec["locale"]
         if entry_id is not None:
@@ -544,6 +666,51 @@ def set_prints(project: str, key: str, attempt_id: int, model: str, result=None,
     return _modify(project, key, change)
 
 
+def set_replay(project: str, key: str, attempt_id: int, replay: dict) -> dict:
+    """Store ``replay`` (``{at, device, sha256, same}``, the last one) on take `attempt_id`; returns the take (a copy)."""
+    def change(order):
+        item = _attempt(order, attempt_id)
+        item["replay"] = copy.deepcopy(replay)
+        return copy.deepcopy(item)
+
+    return _modify(project, key, change)
+
+
+def rate(project: str, key: str, attempt_id: int, *, yes=(), no=(), clear=(), note=None, clear_note=False) -> dict:
+    """Fill the listening sheet of take `attempt_id` (a sample take too): mark criteria ``yes``/``no``, ``clear``
+    marks (back to "not heard"), set the ``note`` or drop it (`clear_note`). Every ``yes``/``no`` id must be an
+    effective criterion of the project (``listening.criterion_unknown``); a ``clear`` id may also be one the take
+    has a mark for (a criterion dropped from the configuration). An id in both ``yes`` and ``no`` is
+    ``listening.mark_conflict``. An emptied sheet is removed. Returns the take (a copy)."""
+    yes, no, clear = list(yes), list(no), list(clear)
+    listening.check_ids(project, yes + no)
+    both = [i for i in yes if i in no]
+    if both:
+        raise GvoiceError("listening.mark_conflict", ids=", ".join(dict.fromkeys(both)))
+    if note is not None and not isinstance(note, str):
+        raise GvoiceError("order.note_invalid")
+
+    def change(order):
+        item = _attempt(order, attempt_id)
+        card = item.get("listening") or {}
+        old = card.get("marks") or {}
+        listening.check_ids(project, [i for i in clear if i not in old])
+        marks = dict(card.get("marks") or {})
+        for ids, value in ((yes, "yes"), (no, "no")):
+            for i in ids:
+                marks[i] = value
+        for i in clear:
+            marks.pop(i, None)
+        text = "" if clear_note else card.get("note", "") if note is None else note
+        if marks or text:
+            item["listening"] = {"marks": marks, "note": text, "at": _now()}
+        else:
+            item.pop("listening", None)
+        return copy.deepcopy(item)
+
+    return _modify(project, key, change)
+
+
 def mark(project: str, key: str, attempt_id: int, state: str) -> dict:
     """Set an attempt's state (new|candidate|discarded); the chosen one cannot be discarded."""
     if state not in STATES:
@@ -583,7 +750,8 @@ def check_choosable(attempt: dict) -> None:
 
 def choose(project: str, key: str, attempt_id: int) -> dict:
     """Choose an attempt; returns ``{"old": id|None, "new": id}``. For a voice it makes the take the reference
-    (the worker then makes its prints: F1.5).
+    (the worker then makes its prints: F1.5). When the take has a "no" on an eliminatory criterion of its listening
+    sheet, the result also has ``warnings`` (``[{code: "listening.eliminatory_failed", params: {ids}}]``; absent else).
 
     The previous chosen (even ``None``) is pushed to ``chosenHistory``. A discarded attempt and one without audio
     (print-only takes apart) cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``,
@@ -595,7 +763,11 @@ def choose(project: str, key: str, attempt_id: int) -> dict:
         if old != attempt_id:
             order["chosenHistory"].append(old)
             order["chosen"] = attempt_id
-        return {"old": old, "new": attempt_id}
+        result = {"old": old, "new": attempt_id}
+        warned = listening.warnings(project, item)  # a "no" on an eliminatory criterion warns, never blocks
+        if warned:
+            result["warnings"] = warned
+        return result
 
     return _modify(project, key, change)
 

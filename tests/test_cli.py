@@ -14,6 +14,7 @@ from unittest import mock
 
 from gvoice import __version__, cli, models, queue
 from gvoice.errors import GvoiceError
+from tests.test_queue import closed_url
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = (ROOT / "examples" / "galivelop-voices.json").read_text()
@@ -29,7 +30,8 @@ class CliBase(unittest.TestCase):
         self.tmp = Path(tmp.name).resolve()
         env = mock.patch.dict(os.environ, {
             "GVOICE_CONFIG_HOME": str(self.tmp / "cfg"), "GVOICE_DATA_HOME": str(self.tmp / "data"),
-            "GVOICE_STATE_HOME": str(self.tmp / "state"), "GVOICE_ENGINE": "fake", "GVOICE_LANG": "en"})
+            "GALIVELOP_STATE_HOME": str(self.tmp / "state"), "GVOICE_ENGINE": "fake", "GVOICE_LANG": "en",
+            "GRUN_OLLAMA_URL": closed_url()})
         env.start()
         self.addCleanup(env.stop)
         for name in ("GVOICE_MACHINE_PROFILE", "GVOICE_DEBUG", "GVOICE_FAKE_FAIL", "GVOICE_FAKE_DELAY"):
@@ -87,6 +89,70 @@ class ProjectTests(CliBase):
         self.fails("order", "list", "nope", message='no registered project is named "nope"')
         self.fails("order", "list", "nope", message="nope", lang="es")
         self.fails("project", "remove", "nope", message="nope")
+
+
+class SampleOrderTests(CliBase):
+    def sample_file(self, folder="orders", audio="s.wav"):
+        from tests.test_orders import make_wav
+        (self.tmp / folder).mkdir(exist_ok=True)
+        make_wav(self.tmp / folder / "s.wav")
+        order = {"type": "voice", "key": "narrator", "locale": "es-ES", "sample": {
+            "audio": audio, "text": "Amanece en la Hondonada.", "source": "own recording", "license": "CC0-1.0"}}
+        path = self.tmp / folder / "order.json"
+        path.write_text(json.dumps(order))
+        return str(path)
+
+    def test_relative_audio_is_relative_to_the_order_file(self):
+        self.add_project()
+        path = self.sample_file()
+        cwd = os.getcwd()
+        os.chdir(self.tmp)  # not the order file's folder
+        self.addCleanup(os.chdir, cwd)
+        data = self.js("order", "submit", PROJECT, path)
+        self.assertEqual((data["entries"], len(data["order"]["attempts"])), ([], 1))
+        self.assertEqual(data["order"]["attempts"][0]["source"], "sample")
+
+    def test_tilde_in_audio_is_expanded_before_the_order_file_folder(self):
+        self.add_project()
+        path = self.sample_file()
+        home = self.tmp / "home"
+        home.mkdir()
+        from tests.test_orders import make_wav
+        make_wav(home / "voice.wav")
+        data = json.loads(Path(path).read_text())
+        data["sample"]["audio"] = "~/voice.wav"
+        Path(path).write_text(json.dumps(data))
+        with mock.patch.dict(os.environ, {"HOME": str(home)}):
+            result = self.js("order", "submit", PROJECT, path)
+        self.assertEqual(len(result["order"]["attempts"]), 1)
+
+    def test_submit_of_a_sample_voice_says_the_take_is_ready_not_zero_queued(self):
+        self.add_project()
+        path = self.sample_file()
+        text = self.ok("order", "submit", PROJECT, path)
+        self.assertEqual(text.strip(), 'Sample voice "narrator" sent: its take 1 is the sample and nothing is queued.')
+        es = self.ok("--lang", "es", "order", "submit", PROJECT, path)
+        self.assertIn("su toma 1 es la muestra y no hay nada en cola", es)
+        self.assertNotIn("Encoladas", es)
+
+    def test_missing_audio_says_so(self):
+        self.add_project()
+        self.fails("order", "submit", PROJECT, self.sample_file(audio="nope.wav"), message="cannot read the sample audio")
+        self.fails("order", "submit", PROJECT, self.sample_file(audio="nope.wav"), lang="es",
+                   message="no se puede leer el audio de la muestra")
+
+    def test_show_prints_source_and_license_and_no_instruction(self):
+        self.add_project()
+        self.ok("order", "submit", PROJECT, self.sample_file())
+        text = self.ok("order", "show", PROJECT, "narrator")
+        self.assertIn("Sample: own recording (license: CC0-1.0)", text)
+        self.assertIn("Locale: es-ES", text)
+        self.assertNotIn("Instruction:", text)
+        self.assertIn("seed", text)
+        es = self.ok("--lang", "es", "order", "show", PROJECT, "narrator")
+        self.assertIn("Muestra: own recording (licencia: CC0-1.0)", es)
+        self.assertEqual(self.js("order", "show", PROJECT, "narrator")["sample"]["license"], "CC0-1.0")
+        self.fails("attempt", "new", PROJECT, "narrator", message="makes no design takes")
 
 
 class OrderTests(CliBase):
@@ -220,6 +286,15 @@ class QueueTests(CliBase):
         self.assertEqual(self.js("work", "--once"), {"processed": 1})
         self.assertEqual(self.js("work"), {"processed": 1})
         self.assertEqual(self.js("work"), {"processed": 0})
+
+    def test_work_corrupt_queue_fails(self):
+        path = queue.queue_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{not json")
+        code, out, err = self.run_cli("work", "--once")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("Processed", out)
+        self.assertIn(str(path), err)  # the `queue.corrupt` text names the file
 
     def test_worker_already_running(self):
         import fcntl

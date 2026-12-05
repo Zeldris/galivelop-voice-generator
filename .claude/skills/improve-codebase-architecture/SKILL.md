@@ -4,7 +4,7 @@ description: Scan a codebase for deepening opportunities, present them as a visu
 disable-model-invocation: true
 license: MIT (see LICENSE-mattpocock-skills)
 metadata:
-  version: "0.8.2"
+  version: "0.10.1"
   source: "mattpocock/skills@5beb35b"
 ---
 

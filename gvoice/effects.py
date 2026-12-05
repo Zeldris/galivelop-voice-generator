@@ -16,13 +16,13 @@ import subprocess
 import struct
 from pathlib import Path
 
-from . import fsutil, schema
+from . import outputs, schema
 from .errors import GvoiceError
 
 DEFAULT_TRUE_PEAK = -1.5
 DEFAULT_LRA = 11.0
 PRESETS = Path(__file__).resolve().parent / "effect_presets"
-_PRESET_NAME = re.compile(r"[a-z0-9_-]+")
+_PRESET_NAME = re.compile(r"[A-Za-z0-9_-]+")
 _SUPPORTED = ("highpass", "lowpass", "equalizer", "gain", "denoise", "dereverb", "trimSilence", "loudnorm")
 
 
@@ -43,7 +43,7 @@ def _finite(measured: dict) -> bool:
 def _step(step: dict, measured: dict | None) -> str:
     kind = step["type"]
     if kind not in _SUPPORTED:
-        raise GvoiceError("effects.unsupported", type=kind)
+        raise GvoiceError("effects.unsupported", type=kind)  # the only check: `compile_chain` and `apply` go through here
     if kind in ("highpass", "lowpass"):
         return "%s=f=%s" % (kind, _n(step["freqHz"]))
     if kind == "equalizer":
@@ -88,7 +88,11 @@ def compile_chain(chain: dict, measured: dict | None = None, upto: int | None = 
 
 
 def load_chain(source: str) -> dict:
-    """A preset name (`lectura`) or a path to a chain JSON file."""
+    """A preset name (`lectura`) or a path to a chain JSON file. Only a bare name made of `[A-Za-z0-9_-]` can be a
+    preset (no separators, `..` or empty names reach the presets folder), and an existing file of that name wins over
+    it."""
+    if not source:
+        raise GvoiceError("effects.unreadable", path=source, reason="empty name")
     path = Path(source).expanduser()
     if not path.is_file() and _PRESET_NAME.fullmatch(source):  # an existing file wins over a preset
         preset = PRESETS / (source + ".json")
@@ -178,6 +182,9 @@ def apply(chain: dict, src, dst) -> str:
     rate = _rate(src)
     if rate:  # always the source rate: loudnorm resamples to 192 kHz and the output must not depend on it
         filters += ",aresample=%d" % rate
-    with fsutil.atomic_output(dst) as tmp:
-        _run(["-i", str(src), "-af", filters, "-c:a", "pcm_s16le", "-f", "wav", str(tmp)])
+    try:
+        with outputs.atomic_output(dst) as tmp:
+            _run(["-i", str(src), "-af", filters, "-c:a", "pcm_s16le", "-f", "wav", str(tmp)])
+    except OSError as exc:
+        raise GvoiceError("effects.failed", reason=str(exc))
     return filters

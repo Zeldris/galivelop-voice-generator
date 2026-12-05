@@ -57,6 +57,35 @@
   "testMap": {
     "rules": [
       {
+        "paths": "^gvoice/locales/",
+        "tests": [
+          "tests/test_i18n.py",
+          "tests/test_effects.py",
+          "tests/test_cli.py",
+          "tests/test_worker.py",
+          "tests/test_checks.py",
+          "tests/test_ui.py",
+          "tests/test_ui_js.py"
+        ]
+      },
+      {
+        "paths": "^gvoice/ui/",
+        "tests": [
+          "tests/test_ui.py",
+          "tests/test_ui_js.py",
+          "tests/test_ui_browser.py"
+        ]
+      },
+      {
+        "paths": "^gvoice/schemas/",
+        "tests": [
+          "tests/test_orders.py",
+          "tests/test_sheet.py",
+          "tests/test_projects.py",
+          "tests/test_checks.py"
+        ]
+      },
+      {
         "paths": "^gvoice/(?P<mod>\\w+)\\.py$",
         "tests": [
           "tests/test_{mod}.py"

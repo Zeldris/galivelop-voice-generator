@@ -4,6 +4,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
+  `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
+  `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.
 - **Pedido del Portal del 2026-12-05** (visto el 2026-12-05; en su repo, `docs/records/pedido-voces-2026-12-05.md`,
   commits `06de9ca` y `0a15a8e`, este último sin subir): 12 audios sin generar, 4 trozos en es, gl y en:
   `galivelop-terminal` `02-vistazo`, `05-tecnica` y `06-avance`, e `inicio/02-proyectos` (texto en su

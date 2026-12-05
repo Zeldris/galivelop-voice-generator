@@ -13,10 +13,14 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   aceptó conservar las dos en la fusión y unificarlas aparte).
 - Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.
 - **Pedido del Portal del 2026-11-24** ([`pedido-portal-2026-11-24.md`](pedido-portal-2026-11-24.md)): regrabar 7 trozos con `lectora-es` en la Deck (motor real) y, al entregar, decir cuáles están aprobados para pasarlos a MP3.
-- **Barrido de los leves de las voces por huella** (retro 2026-12-05 P4), en la versión siguiente y después de la tarea
-  de Q-15: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir, `take-card.js` sin rehacer
-  huellas, textos `order.clip_*` (es/en), `worker.py` `.spk` perdido, `orders.py` `--locale` al reenviar el audio y
-  `README.en.md` sin `voice import-print`.
+- **B5: un solo barrido de leves, en la versión siguiente a 0.3.0** (retro 2026-12-05 0.3.0 a `main`, P2; en dos
+  commits). Voces por huella: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir,
+  `take-card.js` sin rehacer huellas, textos `order.clip_*` (es/en), `worker.py` `.spk` perdido, `orders.py`
+  `--locale` al reenviar el audio, `README.en.md` sin `voice import-print`, `same_file` distinto en es y en.
+  `worker.py` y la cola (detalle en las entradas de las revisiones, abajo): `checks.for_take` con `OSError` deja la
+  toma sin `sha256`; `_wait_for_memory` no se puede cancelar; carrera de `clean_workdirs` con `take replay`;
+  `recover_orphans` antes de `clean_workdirs` deja carpetas vacías; `queue.clean_pending` no borra los `.partN.wav`
+  ni el temporal de `wavjoin`.
 - Hallazgos leves de la revisión de los arreglos de 0.3.0 (commit `60b2d15`, 2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
   - `api-mock.js:343` y `take-model.js:18` rechazan elegir una toma `print`, y `take-card.js:159` no deja rehacer huellas desde la interfaz.
   - `README.en.md:35` no tiene `voice import-print` ni el aviso de las huellas al corregir el texto.

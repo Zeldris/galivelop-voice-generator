@@ -66,6 +66,11 @@ las crea una vez; desde entonces son del proyecto.
   se usa ya (retro 2026-12-03, P3).
 - Arranque fijo del sistema ~81k por llamada (64 % del contexto medio): solo la persona lo baja, desconectando con
   `/context` los conectores sin uso (Artifact, Claude_Docs, Browser). Pendiente de la persona (retro 2026-12-03, P2).
+- `pending.md` no se lee entero (21k caracteres; con la bitácora arrastró 327k al empezar Q-15): se lista con
+  `grep -n '^- ' docs/records/pending.md | cut -c1-160` y se abre solo la entrada que toca (retro 2026-12-05
+  0.3.0 a `main`, P3).
+- Arranque fijo del sistema: ~22k por llamada (19 %) el 2026-12-05, frente a ~81k el 2026-12-03; queda cerrado el
+  P2 de aquella retro.
 
 ## Ajustes en vigor
 

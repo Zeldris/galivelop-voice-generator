@@ -3,7 +3,7 @@
    GET /api/projects/{p} (config: voces) y GET /api/projects/{p}/orders?type=&chosen=. Sin pestañas: las piezas y la marca
    son de imágenes. La lógica pura (filtros, resumen de fila) está en ../order-model.js. */
 
-import { h, replace } from '../dom.js';
+import { h, loading, replace } from '../dom.js';
 import { t } from '../i18n.js';
 import { api, describeError } from '../api.js';
 import { to, replaceHash } from '../router.js';
@@ -11,8 +11,6 @@ import { filtersFromQuery, filtersToQuery, orderSummary, ordersOf } from '../ord
 import { openNewOrder } from './new-order.js';
 import { openSheetDialog } from './sheet-dialog.js';
 import { busy, latest, lifetime, STALE } from '../async-guard.js';
-import { loading } from './shortcuts.js';
-
 
 export function projectView(route) {
   const { project } = route;
@@ -121,12 +119,14 @@ function row(project, o, openSheet) {
         h('span.chip', {}, t(o.type === 'line' ? 'ui.project.type.line' : 'ui.project.type.voice')),
         o.sample ? h('span.chip', {}, t('ui.order.sample')) : null,
         o.voice ? h('span', {}, t('ui.project.voice', { voice: o.voice })) : null,
+        o.cloned ? h('span.chip', {}, t(o.source ? 'ui.order.clonedFrom' : 'ui.order.cloned', { source: o.source })) : null,
         h('span', {}, t('ui.project.takes', { n: o.takes }))),
       text),
     o.chosen
       ? h('span.chip.chip-ok', {}, '✓ ', t('ui.project.chosen'), o.chosenId !== null ? ` · ${t('ui.project.takeN', { id: o.chosenId })}` : '')
       : h('span.chip', {}, t('ui.project.unchosen')));
-  if (o.type !== 'voice' || o.sample) return link;   // una voz de muestra no tiene ficha
+  if (o.type !== 'voice' || o.cloned) return link;   // una voz clonada no tiene ficha
+  if (o.sample) return link;                         // ni una de muestra
   // el botón no puede ir dentro del enlace: va al lado, en su propia línea
   const sheetBtn = h('button.btn', { type: 'button', aria: { label: `${t('ui.sheet.open')}: ${o.key}` }, onclick: () => openSheet(o.key, sheetBtn) }, t('ui.sheet.open'));
   return h('div.order-item', {}, link, h('div.row.order-actions', {}, sheetBtn));

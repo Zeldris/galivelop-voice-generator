@@ -6,11 +6,12 @@ import sys
 import threading
 import time
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
 from grun import queue as grun_queue
-from gvoice import engine, limits, log, machine_lock, orders, paths, queue, worker
+from gvoice import engine, limits, log, machine_lock, orders, paths, queue, replay, wavjoin, worker
 from gvoice.errors import GvoiceError
 from tests.test_machine_lock import HOLDER, ROOT
 from tests.test_orders import make_wav
@@ -378,6 +379,75 @@ class PrintsTests(WorkerBase):
         self.assertIn(queue.error_text(queue.make_error(boom.code, **boom.params), "en"), line["app.error"])
 
 
+class CorrectedClipTests(WorkerBase):
+    def clip(self, text):
+        path = self.tmp / "world" / "voz.wav"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x10\x00" * 8000 * 4)
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+
+    def test_text_corrected_while_the_prints_job_runs_redoes_them(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        made, again = [], []
+        test = self
+
+        class Spy(engine.FakeEngine):
+            def voiceprint(self, job, should_cancel):
+                made.append((job.model, job.text))
+                if len(made) == 1:
+                    test.clip("nuevo")
+                    again.extend(queue.choose(test.p, "narrator", 1)["entries"])
+                return super().voiceprint(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        self.assertEqual(len(again), 1)  # the running job does not stand for the new text
+        first, second = queue.list_entries()
+        self.assertEqual((first["state"], first["error"]["code"]), ("failed", "order.print_text_changed"))
+        self.assertEqual(second["state"], "done")
+        self.assertEqual(made[1:], [("0.6b-base", "nuevo"), ("1.7b-base", "nuevo")])
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+
+    def test_text_corrected_while_the_job_runs_leaves_no_old_print(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        test = self
+
+        class Spy(engine.FakeEngine):
+            def voiceprint(self, job, should_cancel):
+                test.clip("nuevo")
+                return super().voiceprint(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), ["0.6b-base", "1.7b-base"])
+        self.assertEqual(self.attempt("narrator", 1)["prints"], {})
+
+    def make_line(self):
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        orders.choose(self.p, "narrator/intro-01", orders.get(self.p, "narrator/intro-01")["attempts"][-1]["id"])
+
+    def test_lines_made_before_a_corrected_text_are_stale(self):
+        self.clip("viejo")
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
+        orders.submit(self.p, self.line())
+        self.make_line()
+        self.clip("viejo")
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
+        self.clip("nuevo")
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
+        self.assertTrue(orders.is_stale(self.p, "narrator/intro-01"))
+        self.assertEqual(orders.stale_lines(self.p, "narrator"), ["narrator/intro-01"])
+        self.make_line()
+        self.assertFalse(orders.is_stale(self.p, "narrator/intro-01"))
+
+
 class LineTests(WorkerBase):
     def test_line_take_uses_the_print_of_the_production_model(self):
         self.voice_done()
@@ -407,6 +477,40 @@ class LineTests(WorkerBase):
         self.assertEqual([j.reference_text for j in seen], [self.attempt("narrator", take)["text"]])
         self.assertTrue(seen[0].reference_text)
 
+    def test_line_of_a_print_only_voice_runs_without_rvq_or_text(self):
+        spk = self.tmp / "world" / "lectora.spk"
+        spk.parent.mkdir(parents=True, exist_ok=True)
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        seen = []
+
+        class Spy(engine.FakeEngine):
+            def line(self, job, should_cancel):
+                seen.append(job)
+                return super().line(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        self.assertEqual([(j.rvq, j.reference_text) for j in seen], [(None, "")])
+        self.assertEqual(queue.list_entries()[-1]["state"], "done")
+        self.assertEqual(orders.get(self.p, "narrator/intro-01")["attempts"][0]["reference"], 1)
+
+    def test_line_of_a_print_of_another_model_fails_naming_it(self):
+        spk = self.tmp / "world" / "lectora.spk"
+        spk.parent.mkdir(parents=True, exist_ok=True)
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": "1.7b-base"}})
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "worker.print_other_model"))
+        self.assertEqual((entry["error"]["params"]["printed"], entry["error"]["params"]["model"]),
+                         ("1.7b-base", "0.6b-base"))
+        self.assertIn("1.7b-base", queue.error_text(entry["error"], "en"))
+        self.assertIn("1.7b-base", queue.error_text(entry["error"], "es"))
+
     def test_line_uses_the_voice_it_was_queued_for(self):
         self.voice_done()
         orders.submit(self.p, self.voice(key="orc"))
@@ -418,6 +522,57 @@ class LineTests(WorkerBase):
         self.assertEqual(queue.get(entry["id"])["state"], "done")
         attempt = orders.get(self.p, "narrator/intro-01")["attempts"][0]
         self.assertEqual((attempt["voice"], attempt["reference"]), ("narrator", 1))
+
+    def _spy_line(self, **changes):
+        self.voice_done()
+        orders.submit(self.p, self.line(**changes))
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        seen = []
+
+        class Spy(engine.FakeEngine):
+            def line(self, job, should_cancel):
+                seen.append(job.text)
+                return super().line(job, should_cancel)
+
+        self.run_worker(engine=Spy())
+        return seen, orders.get(self.p, "narrator/intro-01")["attempts"][0]
+
+    def test_say_is_what_the_engine_gets_and_text_stays_on_the_attempt(self):
+        seen, attempt = self._spy_line(text="Dr. Gómez", say="Doctor Gómez")
+        self.assertEqual(seen, ["Doctor Gómez"])
+        self.assertEqual((attempt["text"], attempt["said"]), ("Dr. Gómez", "Doctor Gómez"))
+        self.assertNotIn("split", attempt)
+
+    def test_the_checks_of_a_line_with_say_count_what_was_spoken(self):
+        said = "mil novecientos noventa y nueve"
+        _, attempt = self._spy_line(text="1999", say=said)
+        self.assertEqual(attempt["checks"]["chars"], len(said))
+
+    def test_split_line_speaks_each_sentence_and_joins_them(self):
+        seen, attempt = self._spy_line(text="Uno. Dos tres. Cuatro", split=True)
+        self.assertEqual(seen, ["Uno.", "Dos tres.", "Cuatro"])
+        self.assertTrue(attempt["split"])
+        ms = sum(engine._audio_ms(t) for t in seen) + 2 * wavjoin.GAP_MS
+        self.assertEqual(attempt["audioMs"], ms)
+        folder = orders.attempt_dir(self.p, "narrator/intro-01", attempt)
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["audio.wav"])
+
+    def test_replay_of_a_split_line_with_say_gives_the_same_audio(self):
+        _, attempt = self._spy_line(text="Dr. Uno. Dos", say="Doctor Uno. Dos tres.", split=True)
+        self.assertTrue(attempt["split"])
+        self.assertTrue(replay.replay(self.p, "narrator/intro-01", attempt["id"])["same"])
+
+    def test_an_imported_take_cannot_be_replayed(self):
+        make_wav(self.tmp / "world" / "voz.wav", ms=5000)
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": "Hola."}})
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(self.p, "narrator", 1)
+        self.assertEqual(ctx.exception.code, "take.replay_imported")
+
+    def test_split_of_one_sentence_is_a_plain_line(self):
+        seen, attempt = self._spy_line(text="Una sola frase", split=True)
+        self.assertEqual(seen, ["Una sola frase"])
+        self.assertNotIn("split", attempt)
 
     def test_line_fails_with_its_reason_without_the_print(self):
         orders.submit(self.p, self.voice())

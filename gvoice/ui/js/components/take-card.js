@@ -211,7 +211,8 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     const origin = (order && order.sample) || {};
     replace(meta, [sample && origin.source ? t('ui.take.sampleSource', { source: origin.source }) : null,
       sample && origin.license ? t('ui.take.sampleLicense', { license: origin.license }) : null,
-      !sample && take.seed !== undefined && take.seed !== null ? t('ui.take.seed', { seed: take.seed }) : null,
+      !sample && take.seed !== undefined && take.seed !== null ? t('ui.take.seed', { seed: take.seed })
+        : (take.origin === 'clip' ? t('ui.take.noSeed') : null),
       hasAudio(take) ? mmss(take.audioMs) : null, take.device || null].filter(Boolean).join(' · '));
     const audible = hasAudio(take);
     play.hidden = !audible; time.hidden = !audible; wave.node.hidden = !audible; noAudio.hidden = audible;

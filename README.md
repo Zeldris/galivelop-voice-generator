@@ -32,6 +32,8 @@ Deja `qwen-tts` y `qwen-codec` en `<datos>/engine/bin-cpu/` y `bin-vulkan/`.
 ```sh
 python3 -m gvoice project add <carpeta>              # carpeta con galivelop-voices.json
 python3 -m gvoice order submit <proyecto> examples/order-voice.json   # muestra los avisos de la ficha
+python3 -m gvoice voice clone <proyecto> lector clips/voz.wav --text clips/voz.txt   # voz desde un clip (toma 1; `--locale`, `--source`)
+python3 -m gvoice voice import-print <proyecto> lectora lectora.spk --model 0.6b-base   # voz desde una huella sola; sus frases solo se hacen con ese modelo
 python3 -m gvoice work                               # procesa la cola hasta vaciarla
 python3 -m gvoice order show <proyecto> narrator     # tomas, huellas y frases desfasadas
 python3 -m gvoice choose <proyecto> narrator 1       # fija la voz y encola sus huellas
@@ -43,6 +45,8 @@ python3 -m gvoice bench --devices Vulkan0,cpu       # mide diseñar, fijar y pro
 python3 -m gvoice fx apply lectura voz.wav limpia.wav   # limpia una voz de lectura (denoise, dereverb, recorte de silencios, -16 LUFS) con ffmpeg; el primer argumento es un preset o la ruta a una cadena `.json`; `--json` da el filtro usado
 ```
 
+Corregir el texto de un clip (`voice clone` otra vez con el mismo audio) borra las huellas de su toma: `choose` las
+vuelve a hacer.
 **Voz desde muestra:** un pedido `voice` puede llevar `sample` (`audio`, `text`, `source`, `license`) en vez de `designSheet`, con `locale` obligatorio y sin `testText` ni `seed` (`examples/order-voice-sample-es.json`; una ruta relativa de `audio` es relativa al JSON). El pedido copia el WAV y lo guarda como una toma `source: "sample"`; reenviar el mismo audio no la duplica y otro audio añade una toma. Elegirla fija la voz con las huellas Base y las frases la usan igual; no hay tomas de diseño (`attempt new` se rechaza): para comparar se piden frases. `order show` muestra origen y licencia.
 
 `order list` y `order show` marcan las frases elegidas con una referencia que ya no es la vigente (desfasadas, D10).

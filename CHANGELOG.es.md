@@ -9,8 +9,29 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+
+- Las frases (`line`) aceptan `say` (lo que se le da al motor cuando debe diferir de `text`; el intento guarda ambos) y
+  `split` (decir frase a frase y unir las partes con 450 ms de silencio).
+- `gvoice voice clone <proyecto> <clave> <clip.wav> --text <archivo> [--locale] [--source]`: una voz desde un clip de
+  una voz humana (un WAV de 3 a 30 s dentro del proyecto); el clip es su toma 1 y no se genera nada. Un clip fuera del
+  proyecto se rechaza (`order.clip_outside`).
+- `gvoice voice import-print <proyecto> <clave> <huella.spk> --model <modelo base> [--locale] [--source]`: modo
+  huella sola. Una voz desde una huella de hablante sin audio, sin `.rvq` y sin texto de referencia, como la
+  `lectora-es` mezclada; la huella es su toma 1, elegida al importar, y sus líneas se hacen solo con `--ref-spk`.
+  Solo vale con el modelo que hizo la huella.
+- Interfaz: las voces clonadas llevan el distintivo «clonada» (y su origen) y muestran el texto del clip; no tienen
+  ficha ni «más tomas», y sus tomas dicen «sin semilla». El simulador (`?mock=1`) trae una voz clonada.
+
 ### Corregido
 
+- Interfaz: los errores sin texto de la API enseñan `ui.error.code` (también en la barra de cola) en vez de una
+  cadena fija en inglés.
+- `gvoice fx apply` da un error claro si la salida es un directorio, no tiene nombre o no es un `.wav`, escribe a
+  través de un enlace simbólico en vez de sustituirlo y usa un temporal no adivinable creado en exclusiva.
+- `gvoice fx apply` rechaza el mismo archivo como entrada y salida, escribe a un temporal y solo sustituye la
+  salida si ffmpeg acaba bien; un archivo de cadena local gana a un preset del mismo nombre, y los nombres de preset
+  se limitan a `[a-z0-9_-]`.
 - Interfaz: la ayuda de atajos solo enseña los de la vista abierta (la A/B ya no lista U/C/D/G).
 - Barra de cola: un estado o tipo desconocido se muestra tal cual, una fallida sin texto enseña su código y cada
   entrada es un grupo accesible.

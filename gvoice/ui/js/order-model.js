@@ -55,14 +55,24 @@ export function ordersOf(res) {
 
 /* ---- fila de la lista ---- */
 
+/** ¿Voz clonada de un clip (`clip` en vez de ficha)? No tiene ficha ni se le generan tomas nuevas. */
+export const isCloned = (o) => Boolean(o) && o.type === 'voice' && Boolean(o.clip) && typeof o.clip === 'object';
+
 /** ¿Ruta absoluta (POSIX o de unidad de Windows)? */
 const isAbsolutePath = (v) => v.startsWith('/') || /^[A-Za-z]:[\\/]/.test(v);
 
 /** ¿Es una voz que sale de una muestra (lleva `sample`) y no de una ficha de diseño? */
 export const isSampleOrder = (o) => !!o && o.type === 'voice' && !!o.sample && typeof o.sample === 'object';
 
-/** Lo que muestra una fila: clave, tipo, voz (solo `line`), texto de prueba o texto (en una voz de muestra, su
-    transcripción), nº de tomas, toma elegida y `sample` (la voz sale de una muestra). */
+/** El texto de un pedido: el de la frase, la transcripción de la muestra, el del clip o el texto de prueba. */
+export function orderText(o) {
+  if (!o) return '';
+  if (o.type === 'line') return o.text || '';
+  return (isSampleOrder(o) ? o.sample.text : isCloned(o) ? o.clip.text : o.testText) || '';
+}
+
+/** Lo que muestra una fila: clave, tipo, voz (solo `line`), texto de prueba o texto, nº de tomas, toma elegida,
+    `cloned`/`source` (voz clonada de un clip) y `sample` (la voz sale de una muestra). */
 export function orderSummary(o) {
   const takes = Array.isArray(o.attempts) ? o.attempts.length : (Number.isFinite(o.attempts) ? o.attempts : (o.attemptCount || 0));
   const chosen = o.chosen !== null && o.chosen !== undefined;
@@ -70,7 +80,9 @@ export function orderSummary(o) {
     key: o.key,
     type: o.type,
     voice: o.type === 'line' ? (o.voice || '') : '',
-    text: (o.type === 'line' ? o.text : isSampleOrder(o) ? o.sample.text : o.testText) || '',
+    text: orderText(o),
+    cloned: isCloned(o),
+    source: isCloned(o) ? (o.clip.source || '') : '',
     sample: isSampleOrder(o),
     takes,
     chosen,

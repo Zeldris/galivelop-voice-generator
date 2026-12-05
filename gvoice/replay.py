@@ -4,7 +4,8 @@ The job is built with `worker.build_job` from the take's own record (seed, text,
 sampling, locale, model, and the device it ran on with ``no_fallback``), run with the same engine under the machine
 lock the worker uses, written to a temporary folder next to the take (always removed) and hashed. The expected hash is
 the take's ``sha256``, or, for an older take without one, the hash of its stored audio. The take keeps the last
-``replay``: ``{at, device, sha256, same}``. A sample take cannot be replayed (``take.replay_sample``)."""
+``replay``: ``{at, device, sha256, same}``. A sample take cannot be replayed (``take.replay_sample``), nor a clip or print take
+(``take.replay_imported``)."""
 from __future__ import annotations
 
 import shutil
@@ -25,7 +26,7 @@ def _params(project: str, order: dict, take: dict) -> dict:
     if order["type"] == "voice":
         p.update(instruction=take["instruction"], locale=take.get("locale"))
     else:
-        p.update(voice=take["voice"], reference=take["reference"])
+        p.update(voice=take["voice"], reference=take["reference"], said=take.get("said"), split=take.get("split"))
     return p
 
 
@@ -40,6 +41,8 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None) -> dict
         raise GvoiceError("order.attempt_unknown", attempt=take_id, order=key)
     if take.get("source") == "sample":
         raise GvoiceError("take.replay_sample", take=take_id, order=key)
+    if order["type"] == "voice" and take.get("origin", "design") != "design":  # a clip or an imported print
+        raise GvoiceError("take.replay_imported", take=take_id, order=key)
     expected = take.get("sha256")
     if expected is None:
         audio = orders.attempt_audio(project, key, take)
@@ -56,9 +59,9 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None) -> dict
             if model is not None:
                 limits.check_model("design" if order["type"] == "voice" else "produce", model, machine)
             output = folder + "/replay.wav"
-            job, _extra = worker.build_job(project, _params(project, order, take), output, machine, model,
+            job, extra = worker.build_job(project, _params(project, order, take), output, machine, model,
                                            device=take.get("device"), no_fallback=True)
-            result = worker.run_job(eng, job, lambda: False)
+            result = worker.run_job(eng, job, lambda: False, extra.get("split", False))
             found = checks.sha256_of(output)
         finally:
             shutil.rmtree(folder, ignore_errors=True)

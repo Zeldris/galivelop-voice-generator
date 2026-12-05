@@ -92,7 +92,11 @@ class UiBase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        chrome = chrome_or_stop()
+        # Without Chrome each test skips (or fails, in the CI) in setUp, not here: a class-level skip runs 0 tests and
+        # the related-tests runner of the workflow (tests-for.py) takes the missing count for an unmatched -k pattern.
+        chrome = browser.find_chrome()
+        if not chrome:
+            return
         try:
             cls.srv = server.make_server(0)
             cls.port = cls.srv.port
@@ -111,6 +115,8 @@ class UiBase(unittest.TestCase):
             cls.srv.server_close()
 
     def setUp(self):
+        if not getattr(self, "browser", None):
+            chrome_or_stop()
         self.page = self.browser.new_page()
         self.browser.take_problems()
         self.addCleanup(self.close_page)

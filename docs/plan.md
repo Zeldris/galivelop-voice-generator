@@ -62,16 +62,74 @@ release al día; solo la última menor recibe parches. El historial anterior se 
 | Versión | Qué trae | Estado |
 |---|---|---|
 | 0.1.0 | F0, F1, F2.1-F2.5 y F5.1-F5.7 (todo lo de `main` en `2236444`) | Etiqueta `v0.1.0` y release (2026-11-17) |
-| 0.2.0 | Rama `claude/lectora-es`: `locale` en los pedidos, pasos `denoise`/`dereverb`/`trimSilence`/`loudnorm`, preset `lectura`, `gvoice fx apply`; herramientas de versión | `__version__` 0.2.0 y CHANGELOG en `971a8dd`; falta revisión, PR y etiqueta |
-| 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1** (hecho): barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2** (hecho): barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3); **B3** (hecho 2026-12-01): barrido de los leves de R3 (`worker.py`: `kind` desconocido falla como `queue.corrupt`; el perfil se lee al reclamar la entrada, antes del candado, y el docstring lo dice; `GVOICE_MEMINFO` y `GVOICE_PROC_STATUS` pasaron a `GRUN_MEMINFO` y `GRUN_PROC_STATUS` **sin alias**: eran ganchos de test, nadie fuera de `tests/` los usa; retro R3, P3-P4) | — |
+| 0.2.0 | Rama `claude/lectora-es`: `locale` en los pedidos, pasos `denoise`/`dereverb`/`trimSilence`/`loudnorm`, preset `lectura`, `gvoice fx apply`; herramientas de versión | PR #7 fusionado (`17b4255`); etiqueta `v0.2.0` y release (2026-11-17) |
+| 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1** (hecho): barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2** (hecho): barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3); **B3** (hecho 2026-12-01): barrido de los leves de R3 (`worker.py`: `kind` desconocido falla como `queue.corrupt`; el perfil se lee al reclamar la entrada, antes del candado, y el docstring lo dice; `GVOICE_MEMINFO` y `GVOICE_PROC_STATUS` pasaron a `GRUN_MEMINFO` y `GRUN_PROC_STATUS` **sin alias**: eran ganchos de test, nadie fuera de `tests/` los usa; retro R3, P3-P4). **Cierre decidido (2026-11-24):** B1 con sus 6 leves de la revisión de bloque, B2, y llevar a `gvoice` el clonado desde clip de referencia y el filtro automático de tomas (hoy scripts a mano en `<datos>/engine/verif/` y `proyectos/portal/escucha/via1/run/`); la generación de audio del Portal queda en pausa | En curso |
 | 0.4.0 | D19 vía 2 determinista: semilla y muestreo por toma, pruebas sin oído, ficha de escucha; cierre de F2.6 | — |
-| 0.5.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
-| 0.6.0 | D19 vía 1, capa 2: conversión de voz (OpenVoice V2) y voces como receta (muestra, destino, cadena) | — |
-| 0.7.0 | F4: API HTTP y arranque bajo demanda | — |
-| 0.8.0 | F5.6, F5.9 y F5.8 | — |
-| 0.9.0 | F6 piloto WMF | — |
-| 0.10.0 | F7 fauna | — |
+| 0.5.0 | **Auditoría fonética** (pedido de la persona, 2026-12-01): reglas fonéticas por idioma desde fuentes de referencia (`docs/investigacion/`), reglas como datos (`gvoice/phonetics/<idioma>.json`), un script que compara el guion pasado a fonemas con un reconocedor de fonemas sobre el audio y da un informe por trozo con la regla y el segundo, y la skill `gvg-audit-voice` (pregunta qué idiomas auditar y audita todo `final/` del proyecto). Gallego primero, luego inglés y castellano. Solo avisa (no bloquea) hasta calibrarla con el oído de la persona. Necesita el filtro en el repo (C4-C6 de 0.3.0). Investigación hecha: `docs/investigacion/2026-12-01-auditoria-fonetica-gl.md` (rama `claude/audit-fonetica`, `9713757`): esperado con Cotovía (Epitran de reserva; espeak-ng sin gallego), oído con wav2vec2 xlsr-espeak. **Decisiones de la persona (2026-12-01):** 1) primer paso, instalar Cotovía y medir el reconocedor en la Deck (tras la generación de voces); 2) é/è y ó/ò una sola clase por defecto, modo estricto opcional; 3) /θ/ por norma, /θ/→/s/ solo aviso; 4) castellanismos (lista de palabras) y números (filtro de texto) aparte; 5) venv externo con torch y Cotovía (GPL) fuera del repo | — |
+| 0.6.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
+| 0.7.0 | D19 vía 1, capa 2: conversión de voz (OpenVoice V2) y voces como receta (muestra, destino, cadena) | — |
+| 0.8.0 | F4: API HTTP y arranque bajo demanda | — |
+| 0.9.0 | F5.6, F5.9 y F5.8 | — |
+| 0.10.0 | F6 piloto WMF | — |
+| 0.11.0 | Interfaz: activar y conectar en el front todo lo que gane el motor de 0.3.0 a 0.10.0 (crear voces clonadas subiendo el clip, filtro y veredictos, efectos y presets, paquete de voces, conversión y recetas, API HTTP); pedido de la persona (2026-11-24) | — |
+| 0.12.0 | F7 fauna | — |
+| 0.13.0 | **Instalador de la app** (pedido de la persona, 2026-12-05): instalar, actualizar y desinstalar `gvoice` y su interfaz sin clonar el repo ni usar la terminal (lanzador con icono; motor y modelos con `instalar.sh`, D17, sin root, primero en la Deck/SteamOS). **Escrito con Freya, como `galivelop-ade`** (la persona, 2026-12-05): toolkit de UI en Rust (marc2332/freya, MIT; allí fijado a `=0.5.4`, su ADR 0006). Es un programa aparte, con Rust y sus dependencias: D1 sigue valiendo para el paquete `gvoice`. `galivelop-ade` aún no tiene instalador (su T32, pendiente): mirar entonces qué se puede compartir. Formato del paquete y sistemas: por decidir al diseñarlo | — |
 | 1.0.0 | Contrato (configuración, pedido, API) estable tras el piloto WMF | Por decidir |
+
+## 0.3.0 en detalle: clonado desde clip y filtro de tomas (2026-11-24)
+
+Diseño de un subagente revisado con la persona. Una voz clonada es una toma más de un pedido `voice`: el clip es la
+toma 1, se elige y el trabajo `prints` existente (`gvoice/worker.py`) saca `.spk`/`.rvq` con `qwen-codec`; las
+líneas siguen con `--ref-spk/--ref-rvq/--ref-text`. El filtro es **otro motor externo** (D1, D18): proceso con venv
+propio y contrato JSON; `gvoice` no importa nada suyo.
+
+**Decisiones de la persona (2026-11-24):**
+- Una toma que no pasa el filtro se rechaza en `choose`, salvo `--force`, que guarda `forced: true` y el motivo.
+- `lectora-es` (huella mezclada, sin `rvq` ni `ref-text`) se carga con un modo **huella sola** que entra en 0.3.0 (C8).
+- `instalar.sh --verif` baja los pesos de NISQA (CC BY-NC-SA) avisando de la licencia.
+- Inglés sin calibrar: pasa con WER, cortes y nivel, con aviso `locale_uncalibrated`; se calibra en 0.4.0.
+
+**Contrato:**
+- `order.schema.json`: `voice` lleva `designSheet`+`testText` **o** `clip: {audio, text, source?}` (ruta dentro del
+  proyecto, D25; WAV PCM de 3 a 30 s leído con `wave`). `line` acepta `say` (texto para el motor; si falta, `text`) y
+  `split` (frase a frase con 450 ms de silencio, `gvoice/wavjoin.py`).
+- Intento: `origin: design|clip|print`, `sourceSha256`, `said`, `forced`, y `check: {verdict: pass|fail|error|off,
+  reasons:[{code, detail}], warnings, metrics, verifier, at}`. Las tomas `clip` (voz humana) no pasan por la puerta.
+- Perfil de máquina: `check: required|off` (`off` para tests y máquinas sin filtro; la interfaz lo avisa).
+- Filtro: `<datos>/engine/verif/venv/bin/python verif/gvoice_check.py`, todo el lote por stdin
+  (`{"version":1,"items":[{id, audio, text, locale}]}`) y veredictos por stdout, validados con
+  `gvoice/schemas/check-result.schema.json`. Motivos: `level`, `wer`, `omission`, `duration`, `pronunciation`, `cuts`,
+  `clicks`, `rhythm`, `nisqa`, `dnsmos`, `locale_uncalibrated`. `es-ES`: whisper.cpp, WER ≤ 8 %, sin omisiones de 3+
+  palabras, nivel, cortes, chasquidos y NISQA; `gl`: `filtro.py` completo.
+- Órdenes: `gvoice voice clone <proyecto> <clave> <clip.wav> --text <archivo> [--locale] [--source]`,
+  `gvoice voice import-print …` (C8), `gvoice check <proyecto> [<clave>…]`, `order show` con veredicto, `choose --force`.
+- Errores nuevos (es/en): `order.clip_*`, `order.choose_unchecked`, `order.choose_failed`, `verifier.missing|failed|
+  timeout|bad_output`, `engine.split_format`.
+- Las tomas no se mueven: el veredicto vive en el intento y «lo que pasa» es una vista. La interfaz no reproduce lo
+  que no pasó.
+
+### Pasos de 0.3.0
+
+| Paso | Qué | Estado |
+|---|---|---|
+| B1 | 5 leves de `effects.py` + 6 de su revisión de bloque (`fsutil.atomic_output`, enlaces resueltos) | Hecho (`5964f6b`; en `main`, `8d7521e`) |
+| B2 | Leves de `api.js`/`queue-model.js` (blob, `ui.error.code`, código muerto, `loading` a `dom.js`) | Hecho (`e4976fe`; en `main`, `11c6376`) |
+| C1 | Esquema y `orders`: `clip` en `voice`, toma 1, `origin`, errores | Hecho (`2403b91`) |
+| C2 | `gvoice voice clone` y la interfaz con voces sin ficha | Hecho (`403f044`) |
+| C3 | `say` y `split` en `line` (`wavjoin.py`) | Hecho (`8998492`) |
+| C4 | `verif/` en el repo (copias con origen), `gvoice_check.py`, `requirements.txt` fijo, `instalar.sh --verif` | — |
+| C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | — |
+| C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | — |
+| C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | — |
+| C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (`5340d80`) |
+
+**A 0.4.0:** reintento automático (semillas y luego `split`), diccionario de pronunciación desde las `notas`,
+importar guiones del Portal, mezcla de huellas, `gvoice check` sobre archivos sueltos, prosodia, `attempt mark` →
+`corpus/juicios.csv`, calibrar inglés, registro del filtro en `log.jsonl`.
+
+**Riesgos:** el venv del filtro (torch CPU, whisper-medium-gl ~3 GB, ~64 s de CPU por minuto de audio) bloquea la
+cola mientras corre; umbrales calibrados con pocos casos (un falso NO se salva con `--force`); los scripts de
+`verif/` solo se prueban por sintaxis y contrato fuera del venv real.
 
 ## F1 en detalle
 

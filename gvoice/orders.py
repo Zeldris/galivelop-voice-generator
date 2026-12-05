@@ -12,6 +12,13 @@ key ``a`` (a key segment cannot hold ``@``). Beside ``order.json``, one folder p
 * ``voice``: each attempt is a take with a seed, the test text and the instruction built from the design sheet
   (`sheet.instruction`). Choosing a take makes it the voice's *reference* (it fixes the voice); `submit` also returns
   the `sheet.warnings` (never stored, never blocking).
+  A voice is *designed* (takes with ``origin: "design"``) or *cloned*: its order holds ``clip`` (``audio``, ``text``,
+  ``source``) instead of a sheet, and its takes are clips of a human voice (``origin: "clip"``, ``sourceSha256``,
+  ``seed: None``, no ``instruction``; take 1 is the clip). A voice never changes class (``order.clip_kind_changed``).
+  A third class is the *print-only* voice: its order holds ``print`` (``spk``, ``model``, ``source``) and its one take
+  (``origin: "print"``, ``sourceSha256``, no audio, no ``audioMs``, ``prints[model]`` with ``spkOnly``) is chosen on
+  import; the lines of such a voice are made with ``--ref-spk`` alone (no ``.rvq`` or reference text).
+  An attempt without ``origin`` (older data) is a ``design`` one; read it with ``attempt.get("origin", "design")``.
 * ``voice`` from a sample (0.3.0): instead of a design sheet the order carries ``sample`` (``audio``, ``text``,
   ``source``, ``license``) and a required ``locale``; it has no test text and no seed. `submit` validates the WAV,
   copies it to ``attempts/<id>/audio.wav`` and records one take with ``source: "sample"``, the transcript as
@@ -52,6 +59,9 @@ from .errors import GvoiceError
 STATES = ("new", "candidate", "discarded")
 SEED_LIMIT = schema.load_schema("common")["$defs"]["seed"]["maximum"] + 1  # one place: common.schema.json
 TYPES = ("voice", "line")
+CLIP_MIN_SECONDS = 3
+CLIP_MAX_SECONDS = 30
+ORIGINS = ("design", "clip", "print")
 SAMPLE_MAX_MB = 64
 _ORDER_FILE = "order.json"
 _MARK = "@"
@@ -149,6 +159,80 @@ def _fixed_voice(project: str, voice: str) -> tuple:
     return record, record["chosen"]
 
 
+def _read_clip(project: str, clip: dict) -> tuple:
+    """``(wav bytes, sha256 hex, duration ms)`` of ``clip["audio"]``, a path relative to the project root (D25).
+    Raises ``order.clip_missing``, ``order.clip_not_wav`` or ``order.clip_duration``."""
+    root = projects.get(project)["root"]
+    path = paths.inside(root, clip["audio"])
+    if not path.is_file():
+        raise GvoiceError("order.clip_missing", path=clip["audio"])
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise GvoiceError("order.clip_missing", path=clip["audio"])
+    try:
+        with wave.open(io.BytesIO(data), "rb") as w:
+            frames, rate = w.getnframes(), w.getframerate()
+            w.readframes(min(frames, 1))
+    except (wave.Error, EOFError, ValueError, OSError):
+        raise GvoiceError("order.clip_not_wav", path=clip["audio"])
+    if rate <= 0:
+        raise GvoiceError("order.clip_not_wav", path=clip["audio"])
+    seconds = frames / rate
+    if not CLIP_MIN_SECONDS <= seconds <= CLIP_MAX_SECONDS:
+        raise GvoiceError("order.clip_duration", path=clip["audio"], seconds="%.1f" % seconds,
+                          min=CLIP_MIN_SECONDS, max=CLIP_MAX_SECONDS)
+    return data, hashlib.sha256(data).hexdigest(), int(round(seconds * 1000))
+
+
+def _read_print(project: str, print_: dict) -> tuple:
+    """``(spk bytes, sha256 hex)`` of ``print_["spk"]``, a path relative to the project root (D25).
+    Raises ``order.print_missing`` (no such file or empty)."""
+    root = projects.get(project)["root"]
+    path = paths.inside(root, print_["spk"])
+    try:
+        data = path.read_bytes()
+    except OSError:
+        data = b""
+    if not data:
+        raise GvoiceError("order.print_file_missing", path=print_["spk"])
+    return data, hashlib.sha256(data).hexdigest()
+
+
+def _voice_class(record: dict) -> set:
+    """The classes (``design``, ``clip``, ``print``, ``sample``) a stored voice order shows."""
+    if is_sample(record):  # its takes have ``source: "sample"`` and no ``origin``
+        return {"sample"}
+    found = set()
+    for name in ("clip", "print"):
+        if name in record:
+            found.add(name)
+    for a in record["attempts"]:
+        found.add(a.get("origin", "design"))
+    if "designSheet" in record:
+        found.add("design")
+    return found
+
+
+def _drop_prints(order_dir: Path, take: dict) -> None:
+    """Forget the voice prints of `take` and delete their files (`missing_prints` looks at the files)."""
+    for model in schema.load_schema("common")["$defs"]["baseModel"]["enum"]:
+        for ext in ("spk", "rvq"):
+            paths.inside(order_dir, "%s/prints/%s.%s" % (take["dir"], model, ext)).unlink(missing_ok=True)
+    take["prints"] = {}
+
+
+def clip_relative(project: str, source) -> str:
+    """The path of a clip file of the system (relative to the cwd, or absolute) as a POSIX path relative to the root
+    of the project, links resolved. Outside the root: ``order.clip_outside``."""
+    root = Path(projects.get(project)["root"]).resolve()
+    try:
+        target = Path(source).expanduser().resolve()
+        return target.relative_to(root).as_posix()
+    except (ValueError, OSError, RuntimeError):
+        raise GvoiceError("order.clip_outside", path=str(source), root=str(root))
+
+
 def submit(project: str, order: dict) -> dict:
     """Create or update an order; returns the stored record (a copy).
 
@@ -157,6 +241,15 @@ def submit(project: str, order: dict) -> dict:
     clears it), testText and designSheet (voice) or voice and text (line), and keeps attempts, chosen and history;
     its type cannot change (``order.type_changed``). Does not enqueue. A voice resubmitted without ``locale`` keeps
     the one it has (the UI form has no such field, so a resubmit must not wipe it); a new ``locale`` replaces it.
+
+    A ``voice`` carries a ``designSheet`` + ``testText`` or a ``clip`` (``{audio, text, source?}``, ``audio`` relative
+    to the project root: a PCM WAV of 3 to 30 s). A clip becomes take 1 (``origin: "clip"``, the audio copied to
+    ``attempts/<id>/audio.wav``, ``sourceSha256``, ``audioMs``, no seed); resubmitting a clip with the same sha256 as
+    an existing clip take adds nothing, another one adds a take. With the same audio and a corrected ``text`` the take
+    gets the new text and loses its voice prints (made with the old one): choosing it again makes them. A voice keeps
+    its class (``order.clip_kind_changed``). Each such correction raises the take's ``revision`` (absent: 0). A
+    ``print`` adds a take, chosen at once; if a take already has the same sha256 for the same base model, that one is
+    chosen instead (``order.choose_discarded`` if it is discarded, and nothing is stored).
 
     A ``voice`` also gets ``warnings``, a list of ``{"code", "params"}`` from `sheet.warnings` (D11): it is in the
     returned copy only, never stored, and does not block."""
@@ -169,12 +262,28 @@ def submit(project: str, order: dict) -> dict:
     if kind == "line":
         _fixed_voice(project, order["voice"])
         fields = {"voice": order["voice"], "text": order["text"]}
+        for name in ("say", "split"):
+            if name in order:
+                fields[name] = order[name]
+    elif "clip" in order:
+        clip = copy.deepcopy(order["clip"])
+        clip_data = _read_clip(project, clip)
+        fields = {"clip": clip}
+        if order.get("locale") is not None:
+            fields["locale"] = order["locale"]
+    elif "print" in order:
+        print_ = copy.deepcopy(order["print"])
+        clip_data = _read_print(project, print_)
+        fields = {"print": print_}
+        if order.get("locale") is not None:
+            fields["locale"] = order["locale"]
     elif "sample" in order:
         sample = _read_sample(order["sample"]["audio"])
         fields = {"locale": order["locale"],
                   "sample": {"source": order["sample"]["source"], "license": order["sample"]["license"],
                              "text": order["sample"]["text"], "sha256": sample["sha256"]}}
     else:
+        clip_data = None
         fields = {"testText": order["testText"], "designSheet": copy.deepcopy(order["designSheet"])}
         if order.get("locale") is not None:
             fields["locale"] = order["locale"]
@@ -192,23 +301,78 @@ def submit(project: str, order: dict) -> dict:
                       "chosenHistory": []}
         if record["type"] != kind:
             raise GvoiceError("order.type_changed", order=key, type=record["type"], new=kind)
-        if kind == "voice" and (is_sample(record) or "designSheet" in record) \
-                and is_sample(record) != (sample is not None):
-            was, new = ("sample", "sheet") if is_sample(record) else ("sheet", "sample")
-            raise GvoiceError("order.origin_changed", order=key, was=was, new=new)
+        if kind == "voice":
+            new_class = ("sample" if sample is not None else "clip" if "clip" in fields
+                         else "print" if "print" in fields else "design")
+            before = _voice_class(record)
+            if before and before != {new_class}:
+                if before | {new_class} == {"sample", "design"}:
+                    was, new = ("sample", "sheet") if new_class == "design" else ("sheet", "sample")
+                    raise GvoiceError("order.origin_changed", order=key, was=was, new=new)
+                raise GvoiceError("order.clip_kind_changed", order=key, type=" + ".join(sorted(before)))
+            for gone in ("clip", "print", "designSheet", "testText"):
+                if gone not in fields:
+                    record.pop(gone, None)
         if sample is not None:
             _check_sample_unchanged(key, record, sample, order["sample"]["text"], order["locale"])
+        if kind == "line":  # a resubmit replaces say and split: a missing one is cleared
+            for gone in ("say", "split"):
+                if gone not in fields:
+                    record.pop(gone, None)
         record.update(fields)
         if record["sampling"] is None:
             del record["sampling"]
+        if kind == "voice" and "clip" in fields:
+            data, sha, ms = clip_data
+            same = [a for a in record["attempts"] if a.get("origin") == "clip" and a.get("sourceSha256") == sha]
+            for take in same:
+                if take["text"] != fields["clip"]["text"]:
+                    _drop_prints(_order_dir(project, key), take)
+                    take["text"] = fields["clip"]["text"]
+                    take["revision"] = take.get("revision", 0) + 1  # lines made before this are stale
+            if not same:
+                new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
+                folder = _attempt_folder(new_id, None)
+                target = paths.inside(_order_dir(project, key), folder + "/audio.wav")
+                _write_bytes(target, data)
+                take = {"id": new_id, "origin": "clip", "state": "new", "seed": None, "text": fields["clip"]["text"],
+                        "sourceSha256": sha, "audioMs": ms, "dir": folder, "audio": folder + "/audio.wav",
+                        "note": "", "createdAt": now, "prints": {}}
+                if record.get("locale"):
+                    take["locale"] = record["locale"]
+                record["attempts"].append(take)
+        if kind == "voice" and "print" in fields:
+            data, sha = clip_data
+            model = fields["print"]["model"]
+            known = next((a for a in record["attempts"]
+                          if a.get("origin") == "print" and a.get("sourceSha256") == sha and model in a["prints"]), None)
+            if known is not None:
+                check_choosable(known)  # a discarded one is refused, and nothing is stored
+                if record["chosen"] != known["id"]:
+                    record["chosenHistory"].append(record["chosen"])
+                    record["chosen"] = known["id"]
+            else:
+                new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
+                folder = _attempt_folder(new_id, None)
+                target = paths.inside(_order_dir(project, key), "%s/prints/%s.spk" % (folder, model))
+                _write_bytes(target, data)
+                take = {"id": new_id, "origin": "print", "state": "new", "seed": None, "text": "",
+                        "sourceSha256": sha, "dir": folder, "note": "", "createdAt": now,
+                        "prints": {model: {"madeAt": now, "spkOnly": True}}}
+                if record.get("locale"):
+                    take["locale"] = record["locale"]
+                record["attempts"].append(take)
+                record["chosenHistory"].append(record["chosen"])  # importing a print is choosing it: nothing to audition
+                record["chosen"] = new_id
         record["updatedAt"] = now
         if sample is not None:
             _add_sample_take(project, key, record, sample, order["sample"]["text"], now)
         fsutil.write_json(path, record)
     result = copy.deepcopy(record)
-    if kind == "voice":
-        result["warnings"] = ([] if sample is not None else
-                              [{"code": w.code, "params": dict(w.params)} for w in sheet.warnings(order["designSheet"])])
+    if kind == "voice" and "designSheet" in order:
+        result["warnings"] = [{"code": w.code, "params": dict(w.params)} for w in sheet.warnings(order["designSheet"])]
+    elif sample is not None:
+        result["warnings"] = []
     return result
 
 
@@ -319,6 +483,8 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
     base = order.get("seed") if seed is None else seed
     check_count(count, base)
     if order["type"] == "voice":
+        if "clip" in order or "print" in order:
+            raise GvoiceError("order.clip_no_design", order=key)
         locale = order.get("locale")
         extra = {"instruction": sheet.instruction(order["designSheet"], locale), "text": order["testText"]}
         if locale is not None:
@@ -326,6 +492,10 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
     else:
         extra = {"voice": order["voice"], "reference": _fixed_voice(project, order["voice"])[1],
                  "text": order["text"]}
+        if order.get("say"):
+            extra["said"] = order["say"]
+        if order.get("split"):
+            extra["split"] = True
     effective = sampling.effective(project, order)
     return [dict(extra, seed=_rng.randrange(SEED_LIMIT) if base is None else base + i,
                  sampling=copy.deepcopy(effective)) for i in range(count)]
@@ -345,7 +515,10 @@ def attempt_dir(project: str, key: str, attempt: dict) -> Path:
 
 
 def attempt_audio(project: str, key: str, attempt: dict) -> Path:
-    """Where the audio of an attempt record lives: its ``audio`` field (D25). Path only; nothing is read."""
+    """Where the audio of an attempt record lives: its ``audio`` field (D25). Path only; nothing is read.
+    A print-only take has none (``worker.take_without_audio``)."""
+    if "audio" not in attempt:
+        raise GvoiceError("worker.take_without_audio", take=attempt["id"], voice=key)
     return paths.inside(_order_dir(project, key), attempt["audio"])
 
 
@@ -381,6 +554,8 @@ def missing_prints(project: str, key: str, attempt_id: int) -> list:
     _is_type(order, "voice")
     attempt = _attempt(order, attempt_id)
     models = projects.get(project)["config"]["printModels"]
+    if attempt.get("origin") == "print":  # imported as it is: there is no audio to make another print from
+        return []
     return [m for m in models if not all(p.is_file() for p in print_paths(project, key, attempt, m))]
 
 
@@ -427,11 +602,18 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
         record = {"id": new_id, "state": "new", "seed": spec["seed"], "text": spec["text"], "dir": folder,
                   "audio": folder + "/audio.wav", "note": "", "createdAt": _now()}
         if kind == "voice":
+            record["origin"] = "design"
             record["instruction"] = spec["instruction"]
             record["prints"] = {}
         else:
             record["voice"] = line_voice
             record["reference"] = spec["reference"]
+            if spec.get("referenceRevision"):  # the reference take's revision when the line was made
+                record["referenceRevision"] = spec["referenceRevision"]
+            if spec.get("said"):  # what the engine was given, when it is not the text
+                record["said"] = spec["said"]
+            if spec.get("split"):
+                record["split"] = True
         if isinstance(spec.get("sampling"), dict):  # the effective values (a sample take has none)
             record["sampling"] = copy.deepcopy(spec["sampling"])
         if isinstance(spec.get("checks"), dict):  # 0.4.2: metrics and warnings of the audio (or its error)
@@ -456,10 +638,12 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     return _modify(project, key, change)
 
 
-def set_prints(project: str, key: str, attempt_id: int, model: str, result=None) -> dict:
+def set_prints(project: str, key: str, attempt_id: int, model: str, result=None, *, text=None) -> dict:
     """Record that the voice print of take `attempt_id` for base model `model` was made (the worker, F1.5): stores
     ``prints[model]`` with the D16 metadata of `result` (an `EngineResult` or its dict). Returns the attempt (a copy).
-    Nothing is read or written on disk: the ``.spk`` and ``.rvq`` files are the caller's job. A voice order only."""
+    The ``.spk`` and ``.rvq`` files are the caller's job. With `text` (the one the print was made with): if the take
+    has another one by now, the files of `model` are deleted and ``order.print_text_changed`` is raised. A voice order
+    only."""
     _base_model(model)
     if result is not None and not isinstance(result, dict):
         result = dict(vars(result))
@@ -467,6 +651,10 @@ def set_prints(project: str, key: str, attempt_id: int, model: str, result=None)
     def change(order):
         _is_type(order, "voice")
         item = _attempt(order, attempt_id)
+        if text is not None and item["text"] != text:
+            for path in print_paths(project, key, item, model):
+                path.unlink(missing_ok=True)
+            raise GvoiceError("order.print_text_changed", take=attempt_id, voice=key)
         meta = {"madeAt": _now()}
         for name, field in (("device", "device"), ("engine_version", "engineVersion"),
                             ("engine_commit", "engineCommit"), ("duration_ms", "durationMs")):
@@ -553,10 +741,10 @@ def note(project: str, key: str, attempt_id: int, text: str) -> dict:
 
 def check_choosable(attempt: dict) -> None:
     """The one eligibility rule: a discarded attempt and one without audio yet (no ``audioMs`` from the engine)
-    cannot be chosen (raises, else returns)."""
+    cannot be chosen (raises, else returns). A print-only take never has audio and can be chosen."""
     if attempt["state"] == "discarded":
         raise GvoiceError("order.choose_discarded", attempt=attempt["id"])
-    if "audioMs" not in attempt:
+    if "audioMs" not in attempt and attempt.get("origin") != "print":
         raise GvoiceError("order.choose_no_audio", attempt=attempt["id"])
 
 
@@ -566,7 +754,8 @@ def choose(project: str, key: str, attempt_id: int) -> dict:
     sheet, the result also has ``warnings`` (``[{code: "listening.eliminatory_failed", params: {ids}}]``; absent else).
 
     The previous chosen (even ``None``) is pushed to ``chosenHistory``. A discarded attempt and one without audio
-    cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``, no push)."""
+    (print-only takes apart) cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``,
+    no push)."""
     def change(order):
         item = _attempt(order, attempt_id)
         check_choosable(item)
@@ -616,8 +805,8 @@ def reference(project: str, voice: str):
 
 def is_stale(project: str, key: str) -> bool:
     """Whether the chosen attempt of line `key` is stale (D10): it was made for another voice than the line's
-    current one, with a reference take that is not that voice's current reference, or in another locale than that
-    take's. Calculated each time, never stored. ``False`` when the line has no chosen attempt."""
+    current one, with a reference take that is not that voice's current reference, in another locale than that
+    take's, or before its text was last corrected (``revision``). Calculated each time, never stored. ``False`` when the line has no chosen attempt."""
     order = get(project, key)
     _is_type(order, "line")
     if order["chosen"] is None:
@@ -626,31 +815,34 @@ def is_stale(project: str, key: str) -> bool:
 
 
 def _reference_and_locale(project: str, voice: str) -> tuple:
-    """``(current reference id, locale of that take)`` of voice `voice` (locale ``None`` if the take is not among its
-    attempts: its lines then come out stale, no error). The locale is the take's, not the voice
+    """``(current reference id, locale of that take, its revision)`` of voice `voice` (locale ``None`` if the take is
+    not among its attempts: its lines then come out stale, no error). The locale is the take's, not the voice
     order's now: a line is spoken with its reference's locale, so a voice resubmitted with another locale but the
     same take leaves its lines current (they would come out the same if regenerated)."""
     record = _voice_order(project, voice)
     current = record["chosen"]
     found = next((a for a in record["attempts"] if a["id"] == current), None) if current is not None else None
-    return current, (found.get("locale") if found else None)
+    if found is None:
+        return current, None, 0
+    return current, found.get("locale"), found.get("revision", 0)
 
 
-def _stale(order: dict, current, locale=None) -> bool:
+def _stale(order: dict, current, locale=None, revision=0) -> bool:
     """`order` (a line with a chosen attempt) against the current reference `current` of its voice and that take's
     ``locale``:
     stale if the attempt was made for another voice (an old attempt without ``voice`` counts as the line's), with
-    another take or in another locale (an attempt without ``locale`` was made with none)."""
+    another take, in another locale (an attempt without ``locale`` was made with none) or with an older text of that
+    take (an attempt without ``referenceRevision`` was made with revision 0)."""
     attempt = _attempt(order, order["chosen"])
     return (attempt.get("voice", order["voice"]) != order["voice"] or attempt.get("reference") != current
-            or attempt.get("locale") != locale)
+            or attempt.get("locale") != locale or attempt.get("referenceRevision", 0) != revision)
 
 
 def stale_lines(project: str, voice: str) -> list:
     """Keys (sorted) of the lines whose current voice is `voice` and whose chosen attempt is stale."""
-    current, locale = _reference_and_locale(project, voice)
+    reference_now = _reference_and_locale(project, voice)
     return [r["key"] for r in list_orders(project, type="line")
-            if r["voice"] == voice and r["chosen"] is not None and _stale(r, current, locale)]
+            if r["voice"] == voice and r["chosen"] is not None and _stale(r, *reference_now)]
 
 
 def list_orders(project: str, type: str | None = None, chosen: bool | None = None) -> list:

@@ -16,7 +16,7 @@ import subprocess
 import struct
 from pathlib import Path
 
-from . import schema
+from . import outputs, schema
 from .errors import GvoiceError
 
 DEFAULT_TRUE_PEAK = -1.5
@@ -88,16 +88,16 @@ def compile_chain(chain: dict, measured: dict | None = None, upto: int | None = 
 
 
 def load_chain(source: str) -> dict:
-    """A preset name (`lectura`) or a path to a chain JSON file. A bare name made only of `[A-Za-z0-9_-]` is a
-    preset (never a path: no separators, `..` or empty names reach the presets folder); anything else, such as
-    `./lectura`, `lectura.json` or `dir/c.json`, is an explicit file and is never shadowed by a preset."""
+    """A preset name (`lectura`) or a path to a chain JSON file. Only a bare name made of `[A-Za-z0-9_-]` can be a
+    preset (no separators, `..` or empty names reach the presets folder), and an existing file of that name wins over
+    it."""
     if not source:
         raise GvoiceError("effects.unreadable", path=source, reason="empty name")
-    path = PRESETS / (source + ".json")
-    if _PRESET_NAME.fullmatch(source) and path.is_file():
-        pass
-    else:
-        path = Path(source).expanduser()
+    path = Path(source).expanduser()
+    if not path.is_file() and _PRESET_NAME.fullmatch(source):  # an existing file wins over a preset
+        preset = PRESETS / (source + ".json")
+        if preset.is_file():
+            path = preset
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
@@ -161,9 +161,16 @@ def apply(chain: dict, src, dst) -> str:
     passes (measure, then linear) so the result lands on the target loudness."""
     validate(chain)
     src, dst = Path(src), Path(dst)
-    compile_chain(chain)  # fails with effects.unsupported before anything runs
+    compile_chain(chain)  # raises effects.unsupported (the only check of the supported types) before any ffmpeg run
     if not src.is_file():
         raise GvoiceError("effects.unreadable", path=str(src), reason="not a file")
+    if dst.name in ("", ".", "..") or dst.is_dir():
+        raise GvoiceError("effects.bad_output", path=str(dst))
+    if dst.suffix.lower() != ".wav":
+        raise GvoiceError("effects.bad_extension", path=str(dst))
+    dst = Path(os.path.realpath(dst))  # a symlink as output: write to its target, so the link and its mode stay
+    if src.resolve() == dst.resolve() or (dst.exists() and os.path.samefile(src, dst)):
+        raise GvoiceError("effects.same_file", path=str(src))
     kinds = [s["type"] for s in chain["steps"]]
     if kinds.count("loudnorm") > 1:
         raise GvoiceError("effects.many_loudnorm")
@@ -176,17 +183,8 @@ def apply(chain: dict, src, dst) -> str:
     if rate:  # always the source rate: loudnorm resamples to 192 kHz and the output must not depend on it
         filters += ",aresample=%d" % rate
     try:
-        if dst.exists() and os.path.samefile(src, dst) or src.resolve() == dst.resolve():
-            raise GvoiceError("effects.same_file", path=str(dst))
-    except OSError:
-        pass
-    tmp = dst.with_name(".%s.%d.tmp" % (dst.name, os.getpid()))
-    try:
-        _run(["-i", str(src), "-af", filters, "-c:a", "pcm_s16le", "-f", "wav", str(tmp)])
-        try:
-            os.replace(tmp, dst)
-        except OSError as exc:
-            raise GvoiceError("effects.failed", reason=str(exc))
-    finally:
-        tmp.unlink(missing_ok=True)
+        with outputs.atomic_output(dst) as tmp:
+            _run(["-i", str(src), "-af", filters, "-c:a", "pcm_s16le", "-f", "wav", str(tmp)])
+    except OSError as exc:
+        raise GvoiceError("effects.failed", reason=str(exc))
     return filters

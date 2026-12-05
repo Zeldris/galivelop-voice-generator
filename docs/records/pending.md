@@ -4,6 +4,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
+  actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
+  todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.
 - **Tarea: diccionario de pronunciación por idioma** (pedida por la persona, 2026-12-05; base de la 0.5.0). Reunir en el
   repo, como datos por idioma (es, gl, en), las reescrituras para el motor y las equivalencias del filtro que hoy están
   sueltas en `<datos>/proyectos/portal/escucha/tandas/lote.py`, `lote_gl.py` y `lote_en.py` (`SUST`, `INGLES*`, `REF*`,

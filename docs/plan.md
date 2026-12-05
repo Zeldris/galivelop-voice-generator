@@ -73,6 +73,7 @@ release al día; solo la última menor recibe parches. El historial anterior se 
 | 0.10.0 | F6 piloto WMF | — |
 | 0.11.0 | Interfaz: activar y conectar en el front todo lo que gane el motor de 0.3.0 a 0.10.0 (crear voces clonadas subiendo el clip, filtro y veredictos, efectos y presets, paquete de voces, conversión y recetas, API HTTP); pedido de la persona (2026-11-24) | — |
 | 0.12.0 | F7 fauna | — |
+| 0.13.0 | **Instalador de la app** (pedido de la persona, 2026-12-05): instalar, actualizar y desinstalar `gvoice` y su interfaz sin clonar el repo ni usar la terminal (lanzador con icono; motor y modelos con `instalar.sh`, D17, sin root, primero en la Deck/SteamOS). Formato (Flatpak, AppImage o script con acceso de escritorio) y otros sistemas: por decidir al diseñarlo, sin romper D1 | — |
 | 1.0.0 | Contrato (configuración, pedido, API) estable tras el piloto WMF | Por decidir |
 
 ## 0.3.0 en detalle: clonado desde clip y filtro de tomas (2026-11-24)

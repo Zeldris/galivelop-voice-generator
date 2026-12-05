@@ -239,6 +239,9 @@ def _order(args, sub, out: _Out) -> None:
         if o["type"] == "voice":
             if "clip" in o:
                 out.line("cli.out.order_test_text", text=o["clip"]["text"])
+            elif "print" in o:  # print only: no test text and no instruction
+                out.line("cli.out.order_print", spk=o["print"]["spk"], model=o["print"]["model"],
+                         source=out.none(o["print"].get("source")))
             else:
                 out.line("cli.out.order_test_text", text=o["testText"])
                 out.line("cli.out.order_instruction", text=sheet.instruction(o["designSheet"], o.get("locale")))

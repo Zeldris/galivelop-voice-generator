@@ -199,6 +199,14 @@ def _voice_class(record: dict) -> set:
     return found
 
 
+def _drop_prints(order_dir: Path, take: dict) -> None:
+    """Forget the voice prints of `take` and delete their files (`missing_prints` looks at the files)."""
+    for model in schema.load_schema("common")["$defs"]["baseModel"]["enum"]:
+        for ext in ("spk", "rvq"):
+            paths.inside(order_dir, "%s/prints/%s.%s" % (take["dir"], model, ext)).unlink(missing_ok=True)
+    take["prints"] = {}
+
+
 def clip_relative(project: str, source) -> str:
     """The path of a clip file of the system (relative to the cwd, or absolute) as a POSIX path relative to the root
     of the project, links resolved. Outside the root: ``order.clip_outside``."""
@@ -222,7 +230,10 @@ def submit(project: str, order: dict) -> dict:
     A ``voice`` carries a ``designSheet`` + ``testText`` or a ``clip`` (``{audio, text, source?}``, ``audio`` relative
     to the project root: a PCM WAV of 3 to 30 s). A clip becomes take 1 (``origin: "clip"``, the audio copied to
     ``attempts/<id>/audio.wav``, ``sourceSha256``, ``audioMs``, no seed); resubmitting a clip with the same sha256 as
-    an existing clip take adds nothing, another one adds a take. A voice keeps its class (``order.clip_kind_changed``).
+    an existing clip take adds nothing, another one adds a take. With the same audio and a corrected ``text`` the take
+    gets the new text and loses its voice prints (made with the old one): choosing it again makes them. A voice keeps
+    its class (``order.clip_kind_changed``). A ``print`` adds a take, chosen at once, unless a take already has the
+    same sha256 for the same base model.
 
     A ``voice`` also gets ``warnings``, a list of ``{"code", "params"}`` from `sheet.warnings` (D11): it is in the
     returned copy only, never stored, and does not block."""
@@ -282,7 +293,12 @@ def submit(project: str, order: dict) -> dict:
         record.update(fields)
         if kind == "voice" and "clip" in fields:
             data, sha, ms = clip_data
-            if not any(a.get("origin") == "clip" and a.get("sourceSha256") == sha for a in record["attempts"]):
+            same = [a for a in record["attempts"] if a.get("origin") == "clip" and a.get("sourceSha256") == sha]
+            for take in same:
+                if take["text"] != fields["clip"]["text"]:
+                    _drop_prints(_order_dir(project, key), take)
+                    take["text"] = fields["clip"]["text"]
+            if not same:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), folder + "/audio.wav")
@@ -297,10 +313,11 @@ def submit(project: str, order: dict) -> dict:
                 record["attempts"].append(take)
         if kind == "voice" and "print" in fields:
             data, sha = clip_data
-            if not any(a.get("origin") == "print" and a.get("sourceSha256") == sha for a in record["attempts"]):
+            model = fields["print"]["model"]
+            if not any(a.get("origin") == "print" and a.get("sourceSha256") == sha and model in a["prints"]
+                       for a in record["attempts"]):
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
-                model = fields["print"]["model"]
                 target = paths.inside(_order_dir(project, key), "%s/prints/%s.spk" % (folder, model))
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with fsutil.atomic_output(target) as tmp:
@@ -541,10 +558,10 @@ def note(project: str, key: str, attempt_id: int, text: str) -> dict:
 
 def check_choosable(attempt: dict) -> None:
     """The one eligibility rule: a discarded attempt and one without audio yet (no ``audioMs`` from the engine)
-    cannot be chosen (raises, else returns)."""
+    cannot be chosen (raises, else returns). A print-only take never has audio and can be chosen."""
     if attempt["state"] == "discarded":
         raise GvoiceError("order.choose_discarded", attempt=attempt["id"])
-    if "audioMs" not in attempt:
+    if "audioMs" not in attempt and attempt.get("origin") != "print":
         raise GvoiceError("order.choose_no_audio", attempt=attempt["id"])
 
 
@@ -553,7 +570,8 @@ def choose(project: str, key: str, attempt_id: int) -> dict:
     (the worker then makes its prints: F1.5).
 
     The previous chosen (even ``None``) is pushed to ``chosenHistory``. A discarded attempt and one without audio
-    cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``, no push)."""
+    (print-only takes apart) cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``,
+    no push)."""
     def change(order):
         item = _attempt(order, attempt_id)
         check_choosable(item)

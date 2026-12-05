@@ -412,6 +412,21 @@ class LineTests(WorkerBase):
         self.assertEqual(queue.list_entries()[-1]["state"], "done")
         self.assertEqual(orders.get(self.p, "narrator/intro-01")["attempts"][0]["reference"], 1)
 
+    def test_line_of_a_print_of_another_model_fails_naming_it(self):
+        spk = self.tmp / "world" / "lectora.spk"
+        spk.parent.mkdir(parents=True, exist_ok=True)
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": "1.7b-base"}})
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "worker.print_other_model"))
+        self.assertEqual((entry["error"]["params"]["printed"], entry["error"]["params"]["model"]),
+                         ("1.7b-base", "0.6b-base"))
+        self.assertIn("1.7b-base", queue.error_text(entry["error"], "en"))
+        self.assertIn("1.7b-base", queue.error_text(entry["error"], "es"))
+
     def test_line_uses_the_voice_it_was_queued_for(self):
         self.voice_done()
         orders.submit(self.p, self.voice(key="orc"))

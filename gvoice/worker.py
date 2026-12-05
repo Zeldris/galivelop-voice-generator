@@ -14,8 +14,9 @@ lock is held for the whole job, so another generator (the image one) never runs 
 * ``voice``: machine profile again (it may have changed since enqueue) -> engine ``design`` (instruction of the
   entry, the test text, the design model of the profile) -> ``orders.add_attempt``.
 * ``line``: the voice print of the reference take the entry was made with, for the production model
-  (`queue.production_model`; ``worker.print_missing`` with its model, voice and take if the files are not there)
-  -> engine ``line`` -> ``orders.add_attempt``.
+  (`queue.production_model`; ``worker.print_missing`` with its model, voice and take if the files are not there,
+  ``worker.print_other_model`` if the take is an imported print of another model) -> engine ``line`` ->
+  ``orders.add_attempt``.
 * ``prints``: for each model `orders.missing_prints` says the take lacks: engine ``voiceprint`` on the take's audio
   -> ``orders.set_prints``. A model that fails stops the job (the ones already made stay).
 
@@ -215,6 +216,9 @@ def _take(entry: dict, eng, machine: dict, state: dict, should_cancel):
             raise GvoiceError("order.reference_unknown", reference=str(entry["reference"]), voice=voice)
         spk, rvq = orders.print_paths(project, voice, reference, model)
         print_only = reference.get("origin") == "print"  # no codes and no reference text: --ref-spk alone
+        if print_only and model not in reference["prints"]:  # an imported print: no job can make another model's
+            raise GvoiceError("worker.print_other_model", model=model, voice=voice, take=reference["id"],
+                              printed=", ".join(reference["prints"]))
         if not (spk.is_file() and (print_only or rvq.is_file())):
             raise GvoiceError("worker.print_missing", model=model, voice=voice, take=reference["id"])
         said = entry.get("said") or entry["text"]  # what the engine is given; the attempt keeps the text

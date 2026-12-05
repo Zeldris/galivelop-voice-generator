@@ -33,6 +33,7 @@ Deja `qwen-tts` y `qwen-codec` en `<datos>/engine/bin-cpu/` y `bin-vulkan/`.
 python3 -m gvoice project add <carpeta>              # carpeta con galivelop-voices.json
 python3 -m gvoice order submit <proyecto> examples/order-voice.json   # muestra los avisos de la ficha
 python3 -m gvoice voice clone <proyecto> lector clips/voz.wav --text clips/voz.txt   # voz desde un clip (toma 1; `--locale`, `--source`)
+python3 -m gvoice voice import-print <proyecto> lectora lectora.spk --model 0.6b-base   # voz desde una huella sola; sus frases solo se hacen con ese modelo
 python3 -m gvoice work                               # procesa la cola hasta vaciarla
 python3 -m gvoice order show <proyecto> narrator     # tomas, huellas y frases desfasadas
 python3 -m gvoice choose <proyecto> narrator 1       # fija la voz y encola sus huellas
@@ -43,6 +44,9 @@ python3 -m gvoice models verify                       # también `list` y `fetch
 python3 -m gvoice bench --devices Vulkan0,cpu       # mide diseñar, fijar y producir con el motor y escribe `bench.md` (tabla del banco) en `<datos>/bench/<fecha>/`; también `--models`, `--steps`, `--seed`, `--out`
 python3 -m gvoice fx apply lectura voz.wav limpia.wav   # limpia una voz de lectura (denoise, dereverb, recorte de silencios, -16 LUFS) con ffmpeg; el primer argumento es un preset o la ruta a una cadena `.json`; `--json` da el filtro usado
 ```
+
+Corregir el texto de un clip (`voice clone` otra vez con el mismo audio) borra las huellas de su toma: `choose` las
+vuelve a hacer.
 
 `order list` y `order show` marcan las frases elegidas con una referencia que ya no es la vigente (desfasadas, D10).
 `--json` da la salida legible por máquina y `--lang es|en` el idioma; el resto con `--help`. Variables:

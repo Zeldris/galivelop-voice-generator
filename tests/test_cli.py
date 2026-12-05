@@ -417,6 +417,15 @@ class CloneTests(CliBase):
         self.fails("voice", "import-print", PROJECT, "x", str(self.root / "nope.spk"), "--model", "0.6b-base",
                    message="does not exist in the project or is empty")
 
+    def test_order_show_of_a_print_only_voice_shows_the_print(self):
+        spk = self.root / "lectora.spk"
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        self.ok("voice", "import-print", PROJECT, "lectora", str(spk), "--model", "0.6b-base", "--source", "mezcla")
+        out = self.ok("order", "show", PROJECT, "lectora")
+        self.assertIn("Print: lectora.spk (model 0.6b-base, source: mezcla)", out)
+        self.assertNotIn("Test text", out)
+        self.assertNotIn("Instruction", out)
+
     def test_relative_clip_resolves_from_the_cwd(self):
         old = os.getcwd()
         os.chdir(self.root)

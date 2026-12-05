@@ -411,6 +411,55 @@ class PrintTests(Base):
         self.assertEqual(orders.missing_prints(self.p, "narrator", a), [])
 
 
+class ClonedVoiceResubmitTests(Base):
+    def put(self, name, data):
+        path = self.tmp / "world" / name
+        path.write_bytes(data)
+        return name
+
+    def printed(self, model="0.6b-base", data=b"FAKE-SPK\nabc\n", name="lectora.spk"):
+        return orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                      "print": {"spk": self.put(name, data), "model": model}})
+
+    def clip(self, text):
+        with wave.open(str(self.tmp / "world" / "voz.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x10\x00" * 8000 * 4)
+        return orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+
+    def test_a_print_take_can_be_chosen_again(self):
+        self.printed()
+        orders.undo(self.p, "narrator")
+        self.assertEqual(orders.choose(self.p, "narrator", 1), {"old": None, "new": 1})
+
+    def test_corrected_clip_text_reaches_the_take_and_drops_its_prints(self):
+        self.clip("Ola a todos.")
+        att = orders.get(self.p, "narrator")["attempts"][0]
+        for model in ("0.6b-base", "1.7b-base"):
+            for path in orders.print_paths(self.p, "narrator", att, model):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x")
+            orders.set_prints(self.p, "narrator", 1, model)
+        self.clip("Ola a todos.")  # the same text: the prints stay
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+        record = self.clip("Hola a todos.")
+        take, = record["attempts"]
+        self.assertEqual((take["text"], take["prints"]), ("Hola a todos.", {}))
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"][0]["text"], "Hola a todos.")
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), ["0.6b-base", "1.7b-base"])
+
+    def test_the_same_print_for_another_model_is_a_new_chosen_take(self):
+        self.printed()
+        record = self.printed(model="1.7b-base")
+        self.assertEqual((len(record["attempts"]), record["chosen"], list(record["attempts"][1]["prints"])),
+                         (2, 2, ["1.7b-base"]))
+        spk, _rvq = orders.print_paths(self.p, "narrator", record["attempts"][1], "1.7b-base")
+        self.assertTrue(spk.is_file())
+        self.assertEqual(len(self.printed(model="1.7b-base")["attempts"]), 2)  # the same print and model: nothing new
+
+
 class StaleTests(Base):
     def setUp(self):
         super().setUp()

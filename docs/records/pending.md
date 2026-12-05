@@ -4,6 +4,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Leve de la revisión de B5 (2) (`4fcf6a7..ba1b92c`, 2026-12-05): `_LEFTOVER` (`gvoice/queue.py:57`) y `_QUEUE_FOLDER`
+  (`gvoice/worker.py:116`) repiten nombres que crean `orders.pending_audio_path`, `worker._split_line`,
+  `engine._write_atomic` y `outputs.atomic_output`; exponerlos desde donde se crean. Observación: una señal que llega
+  tras la última consulta de `should_cancel` en `take replay` se ignora (`gvoice/cli.py:~527`).
 - Observaciones de la revisión de la fusión de Q-15 (2026-12-05), sin arreglar:
   - En una frase partida, la pausa de 450 ms más los silencios de cada trozo pueden acercarse a `innerSilenceMaxMs` (1200): comprobarlo en la Deck.
   - `docs/api.md` no dice que `take replay` de una frase anterior a corregir el texto del clip de su voz siempre sale «distinto».

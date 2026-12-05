@@ -12,7 +12,8 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   (`cli.ui_host_not_local`). Con `::1` el servidor escucha en IPv6 y la URL es `http://[::1]:<puerto>/`.
 - Una voz importada (clonada, con `clip`, o de huella sola, con `print`, en vez de ficha) no tiene ficha ni se le piden
   tomas: `GET …/sheet` y `POST …/attempts` responden 409 `order.clip_no_design`. Sus tomas (importadas) no se regeneran con `take replay`
-  (`take.replay_imported`). En una voz clonada, la lista y el
+  (`take.replay_imported`). Un `take replay` cortado con Ctrl-C, SIGTERM o SIGHUP mientras
+  espera o genera termina con `take.replay_cancelled`. En una voz clonada, la lista y el
   detalle llevan `clip` en vez de `designSheet`/`testText`, y sus tomas `origin: "clip"` y `seed: null`; en una de
   huella sola llevan `print`, y sus tomas `origin: "print"` y `seed: null`, sin audio.
 - Reenviar una voz clonada con el mismo audio y el texto corregido actualiza el texto de la toma y borra sus huellas:

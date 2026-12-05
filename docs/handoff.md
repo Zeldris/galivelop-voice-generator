@@ -11,8 +11,8 @@
 | **Rama** | `claude/b5-leves`, desde `claude/via1-clonado` (`f9086d3`; contiene `main` `bc49fde`) |
 | **Fase / tarea** | **0.3.0** (`docs/plan.md` § Versiones): D19 vía 1, capa 1 (clonado desde referencia peninsular) + B1 (barrido de leves de `gvoice/effects.py`). Investigación de partida: `docs/investigacion/2026-11-17-motores-via1-deck.md` |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
-| **Tarea en curso (2026-12-05)** | **B5** (barrido de leves, `pending.md`) en dos commits repartidos a `gw-worker`: (1) voces por huella en interfaz, textos, `--locale`, `README.en.md` y `same_file`; (2) `worker.py` y la cola. Presupuesto de compactaciones: 1 |
-| **Siguiente paso** | B5 cerrado en la rama: revisión de B5 (2) y check completo; después C4-C7 |
+| **Tarea en curso (2026-12-05)** | **B5 hecho en `claude/b5-leves`** (`4fcf6a7`, `583bc82`, `ba1b92c`), revisado por bloques; los leves que quedan, en `pending.md`. Falta llevarlo a `main`. Presupuesto de compactaciones: 1 |
+| **Siguiente paso** | Check completo sobre B5 y decidir con la persona cuándo va a `main`. Después, C4-C7 en otro PR y entonces la release 0.3.0; unificar `sample` y `clip` es tarea aparte; C8 falta probarlo con el `.spk` real de `lectora-es`. De la persona: pasar `final-mp3/` y `TEXTOS-CORREGIDOS.md` al Portal; añadir a `.claude/gw.local.json` otros nombres privados si los hay |
 | **Check** | En la Deck sobre `f9086d3`: 981 tests, 11 saltados; solo falló `test_peaks…is_fast` con carga (1,05 s > 1,0 s; suelto pasa) |
 
 ## Para la próxima publicación

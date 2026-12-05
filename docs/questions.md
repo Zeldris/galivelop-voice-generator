@@ -137,3 +137,39 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: tarea propia con la cola ya acabada; hoy no se fusiona
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-16
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: La guarda 0.8.2 bloquea al subagente de la fusión: ¿a) traer antes el flujo de main, b) terminar en una sesión abierta en el worktree?
+- Recommendation: a: traer antes el flujo 0.10.1 a la rama
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-17
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: main tiene voces sample y la rama voces clip: ¿cómo se fusionan?
+- Recommendation: conservar las dos y unificar en tarea aparte
+- Answer: conservar las dos y unificar aparte
+- Answered: 2026-12-05
+
+## Q-18
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: Q-1 a Q-5 repetidas entre main y la rama: ¿renumerar?
+- Recommendation: renumerar las de la rama a Q-11 a Q-15
+- Answer: renumerar
+- Answered: 2026-12-05
+
+## Q-19
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: B1 y B2 hechos en los dos lados: ¿cómo quedan en el plan?
+- Recommendation: una fila por barrido citando ambos commits
+- Answer: una fila por barrido
+- Answered: 2026-12-05

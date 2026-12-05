@@ -4,6 +4,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Observaciones de la revisión de la fusión de Q-15 (2026-12-05), sin arreglar:
+  - Si el trabajador muere a mitad de una frase partida, `queue.clean_pending` no borra los `.partN.wav` ni el temporal de `wavjoin`, y queda `attempts/q<id>/`.
+  - En una frase partida, la pausa de 450 ms más los silencios de cada trozo pueden acercarse a `innerSilenceMaxMs` (1200): comprobarlo en la Deck.
+  - `docs/api.md` no dice que `take replay` de una frase anterior a corregir el texto del clip de su voz siempre sale «distinto».
+  - `same_file` tiene textos distintos en es y en: igualarlos en el barrido de leves.
 - **Tarea: unificar las voces `sample` y `clip`** (fusión de `main` en la rama de 0.3.0, 2026-12-05; la persona
   aceptó conservar las dos en la fusión y unificarlas aparte).
 - Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.

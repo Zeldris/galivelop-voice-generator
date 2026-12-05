@@ -4,6 +4,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Tarea siguiente (Q-5 = a, retro 2026-12-05 P3):** portar C2/C3 sobre la cola de R3 y traer `origin/main`, antes de
+  C4-C7. El audio del Portal no se mezcla con código en la misma rama.
+- **Barrido de los leves de las voces por huella** (retro 2026-12-05 P4), en la versión siguiente y después de la tarea
+  de Q-5: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir, `take-card.js` sin rehacer
+  huellas, textos `order.clip_*` (es/en), `worker.py` `.spk` perdido, `orders.py` `--locale` al reenviar el audio y
+  `README.en.md` sin `voice import-print`.
 - Hallazgos leves de la revisión de los arreglos de 0.3.0 (commit `60b2d15`, 2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
   - `api-mock.js:343` y `take-model.js:18` rechazan elegir una toma `print`, y `take-card.js:159` no deja rehacer huellas desde la interfaz.
   - `README.en.md:35` no tiene `voice import-print` ni el aviso de las huellas al corregir el texto.
@@ -45,7 +51,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Hallazgos leves de la revisión de bloque F5.4, sin arreglar en este PR: `peaks.py` toma la duración y las cubetas de la cabecera de un WAV truncado, no de los frames leídos.
 
 - Hallazgos leves de la revisión de bloque F5.3, sin arreglar en este PR: `sheetWarnings` de `sheet-warnings.js` solo lo usan los tests y el respaldo del icono está en dos sitios (`warningItems` y `warningIcon`); el botón que abre el diálogo de la ficha se pierde si la lista se rehace con el diálogo abierto, y el foco cae a `body`.
-- Hallazgo leve de la revisión de bloque F5.2, sin arreglar en este PR: los tests del JS pasaron de `test_ui.py` (estáticos) a `test_ui_js.py`, que se salta entero sin `node` ≥ 18; en la Deck (Flatpak) el check local no los corre: comprobar si hay `node` allí o dejar los estáticos como respaldo.
 - **F5, decisiones y recursos para la persona** (`docs/plan.md` § «F5 en detalle»): confirmar los pasos [P] y el orden F3 → F4+F5; encargar en GVIG el logo (símbolo + lockup) y decidir quién dibuja los iconos de interfaz.
 - `gvoice ui --host ::1` (IPv6) sin probar: el contenedor de la nube no tiene IPv6 y `test_ipv6_loopback_is_served` se salta; lo comprueba la persona en la Deck o su equipo.
 - Hallazgos leves de la revisión de bloque F5.1, sin arreglar en este PR: carrera en `i18n.load` con cambios rápidos de idioma; `api.bad_host` no hace caso de `?lang=`; `cli.py` importa `server` en cada orden; `server.main` repite el argparse de `gvoice ui`; `api_contract.match` parte los patrones y `i18n.available()` hace glob en cada petición.
@@ -109,6 +114,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   memoria). Además, rellenar `.claude/gw/gw-opt-ai.md` (banco de pruebas, tiempos aceptables, script de parada):
   el único registro (`portal`, 17-nov) es una prueba de humo y no vale como ronda.
 - Flujo (upstream, 2026-11-18): la fusión de settings.json de apply.py v0.8.0 añade PreToolUse ^(Read|Bash)$ → whole-read.py sin quitar el Read antiguo, y el gancho corre dos veces en cada Read; aquí se quitó a mano. Llevarlo a Galivelop-workflow.
-- 2026-11-24 — Tests JS de B2 (`tests/test_ui_js.py`) sin ejecutar: no hay `node` en la Deck ni en el anfitrión; correrlos donde haya node 18+ (CI de GitHub cuando tenga cuota).
 - Flujo (upstream, 2026-11-24): `tests-for.py` da por fallido un archivo cuya clase se salta en `setUpClass` (corre 0 tests y lo toma por un patrón `-k` sin tests), y bloquea el `pre-push` de la rama. Aquí se esquivó saltando por test en `tests/test_ui_js.py`; llevarlo a Galivelop-workflow.
 - 2026-12-01 — Regla de lentitud de `tandas/lote_gl.py` (`PPM_MIN` 133 palabras/min): rechaza tomas aprobadas de oído (`inicio/05` p1-s41 a 118, partes cortas de 109-130). Palabras por minuto no mide lo «deletreado»; en `image-generator/01-cabecera` la causa era la «shh» larga de la «x» (con `X_GL=sh` pasó). Medir otra cosa (pausas dentro de la frase, sílabas/s) o quitarla; candidata para la auditoría fonética 0.5.0.

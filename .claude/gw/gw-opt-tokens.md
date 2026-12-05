@@ -48,6 +48,9 @@ las crea una vez; desde entonces son del proyecto.
   persona (retro 2026-11-17 F5.9, P1): medir cada revisión pequeña; si se repite y pesa, se vuelve a proponer con
   las cifras.
 
+- `/code-review` anidado, medido otra vez (2026-12-05): 0,43M de 1,60M en una revisión de ~120 líneas, que dio dos
+  fallos reproducidos; la persona lo mantiene (retro 2026-12-05, P6).
+
 ## Ajustes en vigor
 
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.

@@ -4,6 +4,15 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Hallazgos leves de la revisión de bloque de 0.3.0 (2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
+  - `order-model.js` `isCloned` solo mira `clip`: una voz `print` muestra «más tomas» y «ficha» y el servidor da 409.
+  - Los textos `order.clip_kind_changed`, `order.clip_no_design` y `order.clip_outside` (es/en) salen también para voces por huella.
+  - Los límites de 3 a 30 s del clip están repetidos en `order.schema.json` y en `cli.arg.clip` (es/en).
+  - `wavjoin.py` rellena el silencio con `0x00`, que en PCM de 8 bits chasquea (debe ser `0x80`).
+  - `worker.py:184` `sum(...) or None` convierte una carga de 0 ms en «desconocida».
+  - `effects.py:167`: con un enlace, no se conserva el modo del destino y la extensión `.wav` se mira antes de `realpath`.
+  - Observación: `wavjoin` `split` parte la frase en abreviaturas («Sr. García», «p. ej.») y mete 450 ms de pausa.
+- Al traer `origin/main` (tarea de Q-5): `loading` está allí en `shortcuts.js` y en la rama en `dom.js`; dejar un solo sitio. El B2 de la rama (`e4976fe`) y el de `main` (`11c6376`) chocan en `api.js`, `queue-model.js` y `tests/test_ui_js.py`.
 - **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
   actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
   todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.

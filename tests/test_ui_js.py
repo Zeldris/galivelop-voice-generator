@@ -218,8 +218,8 @@ out({
   none: orderSummary({ key: 'y', type: 'line', voice: 'v' }),
 });
 """)
-        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "takes": 2, "chosen": False, "chosenId": None})
-        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "takes": 1, "chosen": True, "chosenId": 1})
+        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "cloned": False, "source": "", "takes": 2, "chosen": False, "chosenId": None})
+        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "cloned": False, "source": "", "takes": 1, "chosen": True, "chosenId": 1})
         self.assertEqual((got["count"]["takes"], got["count"]["chosen"]), (4, False))
         self.assertEqual((got["none"]["takes"], got["none"]["text"]), (0, ""))
 
@@ -388,12 +388,12 @@ out({
   badType: await keys('?type=sound'), badChosen: await keys('?chosen=maybe'),
 });
 """))
-        self.assertEqual(got["all"]["keys"], ["narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
-        self.assertEqual(got["voice"]["keys"], ["narrator", "orc"])
+        self.assertEqual(got["all"]["keys"], ["lector", "narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
+        self.assertEqual(got["voice"]["keys"], ["lector", "narrator", "orc"])
         self.assertEqual(got["line"]["keys"], ["narrator/intro-01", "narrator/intro-02"])
         self.assertEqual(got["chosen"]["keys"], ["narrator", "narrator/intro-01", "narrator/intro-02"])
-        self.assertEqual(got["unchosen"]["keys"], ["orc"])
-        self.assertEqual(got["both"]["keys"], ["orc"])
+        self.assertEqual(got["unchosen"]["keys"], ["lector", "orc"])
+        self.assertEqual(got["both"]["keys"], ["lector", "orc"])
         self.assertEqual((got["badType"]["status"], got["badType"]["code"]), (400, "api.bad_param"))
         self.assertEqual((got["badChosen"]["status"], got["badChosen"]["code"]), (400, "api.bad_param"))
 
@@ -411,7 +411,7 @@ out({ voice, line, orphan, unchosen: list.json.map((o) => o.key) });
         self.assertEqual(got["line"], {"status": 200, "entries": 1})
         # a line of a voice with no chosen take is refused by the API, with its reason
         self.assertEqual((got["orphan"]["status"], got["orphan"]["code"]), (409, "order.voice_not_fixed"))
-        self.assertEqual(got["unchosen"], ["narrator/outro", "orc", "wizard"])
+        self.assertEqual(got["unchosen"], ["lector", "narrator/outro", "orc", "wizard"])
 
     def test_order_model_constants_match_python_sources(self):
         """The limits copied into order-model.js equal their sources (common/order schemas, orders.py)."""
@@ -850,7 +850,7 @@ out(peaksOf(Int16Array.from({json.dumps(samples)}), {n}));
     def test_api_mock_peaks_route_validates_n_like_python(self):
         got = self.run_js(self.mock_script("""
 const list = (await call('GET', '/api/projects/example-world/orders')).json;
-const o = (list.orders || list)[0];
+const o = (list.orders || list).find((x) => !x.clip);   // a cloned voice gets no new takes
 const key = o.key;
 const take = (await call('POST', `/api/projects/example-world/orders/${key}/attempts`, { count: 1 })).json;
 const id = (take.attempts || take)[0].id;
@@ -1783,7 +1783,7 @@ out({ roles: ents.map((e) => e.attrs.role), text: ents.map((e) => e.textContent)
         got = self.run_js(self.ORDER_ENV + """
 const sh = await mod('js/components/shortcuts.js');
 const texts = () => doc.body.find((e) => e.tag === 'dialog')[0].find((e) => e.tag === 'dd').map((e) => e.textContent);
-const r = { loading: sh.loading().textContent.trim().length > 0 };
+const r = { loading: (await mod('js/dom.js')).loading().textContent.trim().length > 0 };
 const seenA = [];
 const stop = sh.bindShortcuts((a) => seenA.push(a), { actions: ['toggle', 'swap'] });
 press('p'); press('x'); press('u'); press('ArrowRight');   // u and the arrow are not this view's

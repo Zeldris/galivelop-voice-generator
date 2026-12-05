@@ -173,3 +173,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: una fila por barrido citando ambos commits
 - Answer: una fila por barrido
 - Answered: 2026-12-05
+
+## Q-20
+- Refs:
+- Status: open
+- Asked: 2026-12-05
+- Question: Retro antes de main, P1: proponer al flujo que el pre-commit rechace un commit que quita líneas del ledger. ¿a) aprobar, b) rechazar?
+- Recommendation: a: aprobar
+
+## Q-21
+- Refs:
+- Status: open
+- Asked: 2026-12-05
+- Question: Retro, P2: un solo barrido de leves B5 (voces por huella + worker.py) en la versión siguiente a 0.3.0. ¿a) aprobar, b) solo el de huella, c) rechazar?
+- Recommendation: a: aprobar
+
+## Q-22
+- Refs:
+- Status: open
+- Asked: 2026-12-05
+- Question: Retro, P3: nota en gw-opt-tokens.md para no leer pending.md entero. ¿a) aprobar, b) rechazar?
+- Recommendation: a: aprobar

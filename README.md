@@ -46,7 +46,8 @@ python3 -m gvoice fx apply lectura voz.wav limpia.wav   # limpia una voz de lect
 ```
 
 Corregir el texto de un clip (`voice clone` otra vez con el mismo audio) borra las huellas de su toma: `choose` las
-vuelve a hacer.
+vuelve a hacer. Repetir `voice clone` o `voice import-print` con el mismo archivo y otro `--locale` cambia el idioma de
+su toma (sus frases salen desfasadas); `voice import-print` con el mismo archivo repone una huella perdida.
 **Voz desde muestra:** un pedido `voice` puede llevar `sample` (`audio`, `text`, `source`, `license`) en vez de `designSheet`, con `locale` obligatorio y sin `testText` ni `seed` (`examples/order-voice-sample-es.json`; una ruta relativa de `audio` es relativa al JSON). El pedido copia el WAV y lo guarda como una toma `source: "sample"`; reenviar el mismo audio no la duplica y otro audio añade una toma. Elegirla fija la voz con las huellas Base y las frases la usan igual; no hay tomas de diseño (`attempt new` se rechaza): para comparar se piden frases. `order show` muestra origen y licencia.
 
 `order list` y `order show` marcan las frases elegidas con una referencia que ya no es la vigente (desfasadas, D10).

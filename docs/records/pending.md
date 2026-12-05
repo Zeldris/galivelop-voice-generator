@@ -8,27 +8,16 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - Si el trabajador muere a mitad de una frase partida, `queue.clean_pending` no borra los `.partN.wav` ni el temporal de `wavjoin`, y queda `attempts/q<id>/`.
   - En una frase partida, la pausa de 450 ms más los silencios de cada trozo pueden acercarse a `innerSilenceMaxMs` (1200): comprobarlo en la Deck.
   - `docs/api.md` no dice que `take replay` de una frase anterior a corregir el texto del clip de su voz siempre sale «distinto».
-  - `same_file` tiene textos distintos en es y en: igualarlos en el barrido de leves.
 - **Tarea: unificar las voces `sample` y `clip`** (fusión de `main` en la rama de 0.3.0, 2026-12-05; la persona
   aceptó conservar las dos en la fusión y unificarlas aparte).
 - Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.
 - **Pedido del Portal del 2026-11-24** ([`pedido-portal-2026-11-24.md`](pedido-portal-2026-11-24.md)): regrabar 7 trozos con `lectora-es` en la Deck (motor real) y, al entregar, decir cuáles están aprobados para pasarlos a MP3.
 - **B5: un solo barrido de leves, en la versión siguiente a 0.3.0** (retro 2026-12-05 0.3.0 a `main`, P2; en dos
-  commits). Voces por huella: `order-model.js` `isCloned`, `take-model.js` `canChoose`, `api-mock.js` al elegir,
-  `take-card.js` sin rehacer huellas, textos `order.clip_*` (es/en), `worker.py` `.spk` perdido, `orders.py`
-  `--locale` al reenviar el audio, `README.en.md` sin `voice import-print`, `same_file` distinto en es y en.
-  `worker.py` y la cola (detalle en las entradas de las revisiones, abajo): `checks.for_take` con `OSError` deja la
-  toma sin `sha256`; `_wait_for_memory` no se puede cancelar; carrera de `clean_workdirs` con `take replay`;
-  `recover_orphans` antes de `clean_workdirs` deja carpetas vacías; `queue.clean_pending` no borra los `.partN.wav`
-  ni el temporal de `wavjoin`.
-- Hallazgos leves de la revisión de los arreglos de 0.3.0 (commit `60b2d15`, 2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
-  - `api-mock.js:343` y `take-model.js:18` rechazan elegir una toma `print`, y `take-card.js:159` no deja rehacer huellas desde la interfaz.
-  - `README.en.md:35` no tiene `voice import-print` ni el aviso de las huellas al corregir el texto.
-  - `worker.py:223`: un `.spk` perdido de una voz `print` no se recupera.
-  - `orders.py:314`: reenviar el audio con otro `--locale` no cambia la toma.
+  commits; hecho el primero, las voces por huella). Queda `worker.py` y la cola (detalle en las entradas de las
+  revisiones, abajo): `checks.for_take` con `OSError` deja la toma sin `sha256`; `_wait_for_memory` no se puede
+  cancelar; carrera de `clean_workdirs` con `take replay`; `recover_orphans` antes de `clean_workdirs` deja carpetas
+  vacías; `queue.clean_pending` no borra los `.partN.wav` ni el temporal de `wavjoin`.
 - Hallazgos leves de la revisión de bloque de 0.3.0 (2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
-  - `order-model.js` `isCloned` solo mira `clip`: una voz `print` muestra «más tomas» y «ficha» y el servidor da 409.
-  - Los textos `order.clip_kind_changed`, `order.clip_no_design` y `order.clip_outside` (es/en) salen también para voces por huella.
   - Los límites de 3 a 30 s del clip están repetidos en `order.schema.json` y en `cli.arg.clip` (es/en).
   - `wavjoin.py` rellena el silencio con `0x00`, que en PCM de 8 bits chasquea (debe ser `0x80`).
   - `worker.py:184` `sum(...) or None` convierte una carga de 0 ms en «desconocida».

@@ -219,8 +219,8 @@ out({
   sample: orderSummary({ key: 'ana', type: 'voice', sample: { text: 'Hola, soy Ana.', source: 'own', license: 'CC0-1.0', sha256: 'x' }, attempts: [{ id: 1 }], chosen: null }),
 });
 """)
-        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "cloned": False, "source": "", "takes": 2, "chosen": False, "chosenId": None, "sample": False})
-        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "cloned": False, "source": "", "takes": 1, "chosen": True, "chosenId": 1, "sample": False})
+        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "cloned": False, "printed": False, "source": "", "takes": 2, "chosen": False, "chosenId": None, "sample": False})
+        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "cloned": False, "printed": False, "source": "", "takes": 1, "chosen": True, "chosenId": 1, "sample": False})
         self.assertEqual((got["count"]["takes"], got["count"]["chosen"]), (4, False))
         self.assertEqual((got["none"]["takes"], got["none"]["text"]), (0, ""))
         self.assertEqual((got["sample"]["sample"], got["sample"]["text"]), (True, "Hola, soy Ana."))  # the transcript stands for the test text
@@ -240,6 +240,43 @@ out({ clone: orderSummary(clone), bare: orderSummary(bare), design: orderSummary
         self.assertEqual((got["design"]["text"], got["design"]["cloned"], got["design"]["source"]), ("Blood.", False, ""))
         self.assertEqual(got["flags"], [True, False, False, False])
         self.assertEqual(got["texts"], ["Hola.", "Blood.", "x", ""])
+
+    def test_print_voices_are_imported_and_their_take_can_be_chosen(self):
+        got = self.run_js("""
+const o = await mod('js/order-model.js');
+const m = await mod('js/take-model.js');
+const voice = { key: 'lectora', type: 'voice', print: { spk: 'l.spk', model: 'a', source: 'mezcla' }, attempts: [], chosen: null };
+const clone = { key: 'c', type: 'voice', clip: { audio: 'a.wav', text: 'x' }, chosen: 1 };
+const print = { id: 1, origin: 'print', state: 'new', prints: { a: {} } };
+const heard = { id: 1, state: 'new', audioMs: 5, prints: {} };
+const s = o.orderSummary(voice);
+out({ imported: [o.isImported(voice), o.isImported(clone), o.isImported({ type: 'voice', testText: 'x' })], row: [s.printed, s.cloned, s.source],
+  choose: [m.canChoose(voice, print), m.canChoose(voice, { ...print, state: 'discarded' }), m.canChoose({ ...voice, chosen: 1 }, print)],
+  models: m.printStates(print, ['a', 'b'], []).map((p) => p.model),
+  redo: [m.canMakePrints(clone, heard, ['a'], []), m.canMakePrints(clone, { ...heard, prints: { a: {} } }, ['a'], []),
+    m.canMakePrints(clone, heard, ['a'], [{ kind: 'prints', take: 1, state: 'queued' }]), m.canMakePrints({ ...clone, chosen: null }, heard, ['a'], []),
+    m.canMakePrints({ ...voice, chosen: 1 }, print, ['a', 'b'], []), m.canMakePrints({ type: 'line', chosen: 1 }, heard, ['a'], [])] });
+""")
+        self.assertEqual(got["imported"], [True, True, False])
+        self.assertEqual(got["row"], [True, False, "mezcla"])
+        self.assertEqual(got["choose"], [True, False, False])
+        self.assertEqual(got["models"], ["a"])
+        self.assertEqual(got["redo"], [True, False, False, False, False, False])
+
+    def test_api_mock_chooses_a_print_take_without_audio_or_prints_job(self):
+        got = self.run_js(self.mock_script("""
+const names = (await call('GET', '/api/projects')).json;
+const first = (Array.isArray(names) ? names : names.projects)[0].name;
+const url = '/api/projects/' + first + '/orders/lectora';
+await call('POST', url + '/undo', {});
+const r = await call('POST', url + '/choose', { attempt: 1 });
+const more = await call('POST', url + '/attempts', { count: 1 });
+const sheet = await call('GET', url + '/sheet');
+out({ choose: [r.status, r.code || null, r.json.entries], more: more.code, sheet: sheet.code });
+process.exit(0);
+"""))
+        self.assertEqual(got["choose"], [200, None, []])
+        self.assertEqual((got["more"], got["sheet"]), ("order.clip_no_design",) * 2)
 
     def build(self, fields):
         """Run the real buildOrder on ``fields`` (a dict of form values) and return {body, errors}."""
@@ -434,10 +471,10 @@ out({
   badType: await keys('?type=sound'), badChosen: await keys('?chosen=maybe'),
 });
 """))
-        self.assertEqual(got["all"]["keys"], ["lector", "narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
-        self.assertEqual(got["voice"]["keys"], ["lector", "narrator", "orc"])
+        self.assertEqual(got["all"]["keys"], ["lector", "lectora", "narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
+        self.assertEqual(got["voice"]["keys"], ["lector", "lectora", "narrator", "orc"])
         self.assertEqual(got["line"]["keys"], ["narrator/intro-01", "narrator/intro-02"])
-        self.assertEqual(got["chosen"]["keys"], ["narrator", "narrator/intro-01", "narrator/intro-02"])
+        self.assertEqual(got["chosen"]["keys"], ["lectora", "narrator", "narrator/intro-01", "narrator/intro-02"])
         self.assertEqual(got["unchosen"]["keys"], ["lector", "orc"])
         self.assertEqual(got["both"]["keys"], ["lector", "orc"])
         self.assertEqual((got["badType"]["status"], got["badType"]["code"]), (400, "api.bad_param"))
@@ -1240,7 +1277,7 @@ out(peaksOf(Int16Array.from({json.dumps(samples)}), {n}));
     def test_api_mock_peaks_route_validates_n_like_python(self):
         got = self.run_js(self.mock_script("""
 const list = (await call('GET', '/api/projects/example-world/orders')).json;
-const o = (list.orders || list).find((x) => !x.clip);   // a cloned voice gets no new takes
+const o = (list.orders || list).find((x) => !x.clip && !x.print);   // an imported voice gets no new takes
 const key = o.key;
 const take = (await call('POST', `/api/projects/example-world/orders/${key}/attempts`, { count: 1 })).json;
 const id = (take.attempts || take)[0].id;

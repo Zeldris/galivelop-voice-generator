@@ -33,6 +33,7 @@ It leaves `qwen-tts` and `qwen-codec` in `<data>/engine/bin-cpu/` and `bin-vulka
 python3 -m gvoice project add <folder>               # folder with galivelop-voices.json
 python3 -m gvoice order submit <project> examples/order-voice.json   # shows the design sheet warnings
 python3 -m gvoice voice clone <project> reader clips/voice.wav --text clips/voice.txt   # voice from a clip (take 1; `--locale`, `--source`)
+python3 -m gvoice voice import-print <project> storyteller storyteller.spk --model 0.6b-base   # voice from a bare speaker print; its lines are only made with that model
 python3 -m gvoice work                               # process the queue until it is empty
 python3 -m gvoice order show <project> narrator      # takes, voice prints and stale lines
 python3 -m gvoice choose <project> narrator 1        # fixes the voice and queues its prints
@@ -43,6 +44,10 @@ python3 -m gvoice models verify                       # also `list` and `fetch` 
 python3 -m gvoice bench --devices Vulkan0,cpu       # times design, print and produce with the engine and writes `bench.md` (the bench table) in `<data>/bench/<date>/`; also `--models`, `--steps`, `--seed`, `--out`
 python3 -m gvoice fx apply lectura voice.wav clean.wav   # cleans a reading voice (denoise, dereverb, silence trim, -16 LUFS) with ffmpeg; the first argument is a preset or a path to a `.json` chain; `--json` prints the filter used
 ```
+
+Correcting the text of a clip (`voice clone` again with the same audio) deletes the voice prints of its take: `choose`
+makes them again. Running `voice clone` or `voice import-print` again with the same file and another `--locale` changes
+the language of its take (its lines come out stale); `voice import-print` with the same file restores a lost print.
 
 **Voice from a sample:** a `voice` order can carry `sample` (`audio`, `text`, `source`, `license`) instead of `designSheet`, with a required `locale` and no `testText` or `seed` (`examples/order-voice-sample-es.json`; a relative `audio` path is relative to the JSON file). The order copies the WAV and keeps it as a take with `source: "sample"`; resubmitting the same audio does not duplicate it and another audio adds a take. Choosing it fixes the voice with the Base prints and lines use it as any other; there are no design takes (`attempt new` is refused): ask for lines to compare. `order show` prints the source and license.
 

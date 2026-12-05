@@ -15,7 +15,7 @@ What stays here is the adapter, `VoiceRunner`, which is grun's engine (``run``) 
 * ``line``: the voice print of the reference take the entry was made with, for the production model
   (`queue.production_model`; ``worker.print_missing`` with its model, voice and take if the files are not there,
   ``worker.print_other_model`` if the take is an imported print of another model; a print take needs only its
-  ``.spk``) -> engine ``line``, with ``said`` instead of the text when the line has one and, with ``split``, one call
+  ``.spk``; ``worker.print_lost`` if that file is gone) -> engine ``line``, with ``said`` instead of the text when the line has one and, with ``split``, one call
   per sentence (`wavjoin`).
 * ``prints``: for each model `orders.missing_prints` says the take lacks: engine ``voiceprint`` on the take's audio ->
   ``orders.set_prints``. A model that fails stops the job (the ones already made stay); so does a take whose text was
@@ -179,6 +179,8 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     if print_only and model not in reference["prints"]:  # an imported print: no job can make another model's
         raise GvoiceError("worker.print_other_model", model=model, voice=voice, take=reference["id"],
                           printed=", ".join(reference["prints"]))
+    if print_only and not spk.is_file():  # nothing to make it from again: only importing the file restores it
+        raise GvoiceError("worker.print_lost", model=model, voice=voice, take=reference["id"])
     if not (spk.is_file() and (print_only or rvq.is_file())):
         raise GvoiceError("worker.print_missing", model=model, voice=voice, take=reference["id"])
     said = p.get("said") or p["text"]  # what the engine is given; the take keeps the text

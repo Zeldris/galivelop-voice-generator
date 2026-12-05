@@ -249,7 +249,8 @@ def submit(project: str, order: dict) -> dict:
     gets the new text and loses its voice prints (made with the old one): choosing it again makes them. A voice keeps
     its class (``order.clip_kind_changed``). Each such correction raises the take's ``revision`` (absent: 0). A
     ``print`` adds a take, chosen at once; if a take already has the same sha256 for the same base model, that one is
-    chosen instead (``order.choose_discarded`` if it is discarded, and nothing is stored).
+    chosen instead (``order.choose_discarded`` if it is discarded, and nothing is stored) and its ``.spk`` is written
+    again if it was lost. Resubmitting the same clip or print with an explicit ``locale`` sets it on that take too.
 
     A ``voice`` also gets ``warnings``, a list of ``{"code", "params"}`` from `sheet.warnings` (D11): it is in the
     returned copy only, never stored, and does not block."""
@@ -326,6 +327,8 @@ def submit(project: str, order: dict) -> dict:
             data, sha, ms = clip_data
             same = [a for a in record["attempts"] if a.get("origin") == "clip" and a.get("sourceSha256") == sha]
             for take in same:
+                if "locale" in fields:  # a resubmit with a new locale corrects the take's: its lines come out stale
+                    take["locale"] = fields["locale"]
                 if take["text"] != fields["clip"]["text"]:
                     _drop_prints(_order_dir(project, key), take)
                     take["text"] = fields["clip"]["text"]
@@ -348,6 +351,11 @@ def submit(project: str, order: dict) -> dict:
                           if a.get("origin") == "print" and a.get("sourceSha256") == sha and model in a["prints"]), None)
             if known is not None:
                 check_choosable(known)  # a discarded one is refused, and nothing is stored
+                if "locale" in fields:
+                    known["locale"] = fields["locale"]
+                spk = print_paths(project, key, known, model)[0]
+                if not spk.is_file():  # lost: the same file (same sha256) puts it back
+                    _write_bytes(spk, data)
                 if record["chosen"] != known["id"]:
                     record["chosenHistory"].append(record["chosen"])
                     record["chosen"] = known["id"]
@@ -817,8 +825,8 @@ def is_stale(project: str, key: str) -> bool:
 def _reference_and_locale(project: str, voice: str) -> tuple:
     """``(current reference id, locale of that take, its revision)`` of voice `voice` (locale ``None`` if the take is
     not among its attempts: its lines then come out stale, no error). The locale is the take's, not the voice
-    order's now: a line is spoken with its reference's locale, so a voice resubmitted with another locale but the
-    same take leaves its lines current (they would come out the same if regenerated)."""
+    order's now: a line is spoken with its reference's locale, so a design voice resubmitted with another locale
+    but the same take leaves its lines current (they would come out the same if regenerated)."""
     record = _voice_order(project, voice)
     current = record["chosen"]
     found = next((a for a in record["attempts"] if a["id"] == current), None) if current is not None else None

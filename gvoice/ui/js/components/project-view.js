@@ -120,12 +120,13 @@ function row(project, o, openSheet) {
         o.sample ? h('span.chip', {}, t('ui.order.sample')) : null,
         o.voice ? h('span', {}, t('ui.project.voice', { voice: o.voice })) : null,
         o.cloned ? h('span.chip', {}, t(o.source ? 'ui.order.clonedFrom' : 'ui.order.cloned', { source: o.source })) : null,
+        o.printed ? h('span.chip', {}, t(o.source ? 'ui.order.printFrom' : 'ui.order.print', { source: o.source })) : null,
         h('span', {}, t('ui.project.takes', { n: o.takes }))),
       text),
     o.chosen
       ? h('span.chip.chip-ok', {}, '✓ ', t('ui.project.chosen'), o.chosenId !== null ? ` · ${t('ui.project.takeN', { id: o.chosenId })}` : '')
       : h('span.chip', {}, t('ui.project.unchosen')));
-  if (o.type !== 'voice' || o.cloned) return link;   // una voz clonada no tiene ficha
+  if (o.type !== 'voice' || o.printed || o.cloned) return link;   // una voz importada (clip o huella) no tiene ficha
   if (o.sample) return link;                         // ni una de muestra
   // el botón no puede ir dentro del enlace: va al lado, en su propia línea
   const sheetBtn = h('button.btn', { type: 'button', aria: { label: `${t('ui.sheet.open')}: ${o.key}` }, onclick: () => openSheet(o.key, sheetBtn) }, t('ui.sheet.open'));

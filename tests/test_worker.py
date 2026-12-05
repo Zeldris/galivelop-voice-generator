@@ -511,6 +511,21 @@ class LineTests(WorkerBase):
         self.assertIn("1.7b-base", queue.error_text(entry["error"], "en"))
         self.assertIn("1.7b-base", queue.error_text(entry["error"], "es"))
 
+    def test_line_of_a_print_whose_file_is_lost_says_to_import_it_again(self):
+        spk = self.tmp / "world" / "lectora.spk"
+        spk.parent.mkdir(parents=True, exist_ok=True)
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        record = orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                        "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        orders.print_paths(self.p, "narrator", record["attempts"][0], "0.6b-base")[0].unlink()
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "worker.print_lost"))
+        for lang in ("en", "es"):
+            self.assertIn("voice import-print", queue.error_text(entry["error"], lang))
+
     def test_line_uses_the_voice_it_was_queued_for(self):
         self.voice_done()
         orders.submit(self.p, self.voice(key="orc"))

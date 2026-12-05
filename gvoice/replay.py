@@ -31,11 +31,13 @@ def _params(project: str, order: dict, take: dict) -> dict:
     return p
 
 
-def replay(project: str, key: str, take_id: int, engine=None, lang=None) -> dict:
+def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_cancel=None) -> dict:
     """Replay take `take_id` of order `key`; returns ``{at, device, sha256, same, expected}`` (what is stored on the
     take is the same without ``expected``). Raises ``take.replay_sample`` for a sample take and
     ``take.replay_no_audio`` when there is nothing to compare with. It writes no line in the D16 log on purpose: a
-    replay is a check of a take, not the generation of an order."""
+    replay is a check of a take, not the generation of an order. `should_cancel` is asked while waiting for the lock
+    and for memory and while the engine runs: true raises ``take.replay_cancelled`` and stores nothing."""
+    should_cancel = should_cancel or (lambda: False)
     order = orders.get(project, key)
     take = next((a for a in order["attempts"] if a["id"] == take_id), None)
     if take is None:
@@ -51,21 +53,27 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None) -> dict
             raise GvoiceError("take.replay_no_audio", take=take_id, order=key)
         expected = checks.sha256_of(audio)
     eng = engine or engine_mod.get_engine()
-    with machine_lock.hold():  # the folder only exists under the lock: `worker.clean_workdirs` skips a busy machine
-        folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(orders.attempt_dir(project, key, take)))
-        try:
-            machine = limits.load_machine()
-            worker._wait_for_memory({"id": "replay"}, eng, machine, lambda: False, lang)
-            model = take.get("model") or (queue.production_model(project, machine) if order["type"] == "line" else None)
-            if model is not None:
-                limits.check_model("design" if order["type"] == "voice" else "produce", model, machine)
-            output = folder + "/replay.wav"
-            job, extra = worker.build_job(project, _params(project, order, take), output, machine, model,
-                                           device=take.get("device"), no_fallback=True)
-            result = worker.run_job(eng, job, lambda: False, extra.get("split", False))
-            found = checks.sha256_of(output)
-        finally:
-            shutil.rmtree(folder, ignore_errors=True)
+    try:
+        # the folder only exists under the lock, and `worker.clean_workdirs` only runs while holding it
+        with machine_lock.hold(should_cancel):
+            folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(orders.attempt_dir(project, key, take)))
+            try:
+                machine = limits.load_machine()
+                worker._wait_for_memory({"id": "replay"}, eng, machine, should_cancel, lang)
+                model = take.get("model")
+                if not model and order["type"] == "line":
+                    model = queue.production_model(project, machine)
+                if model is not None:
+                    limits.check_model("design" if order["type"] == "voice" else "produce", model, machine)
+                output = folder + "/replay.wav"
+                job, extra = worker.build_job(project, _params(project, order, take), output, machine, model,
+                                              device=take.get("device"), no_fallback=True)
+                result = worker.run_job(eng, job, should_cancel, extra.get("split", False))
+                found = checks.sha256_of(output)
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)
+    except (machine_lock.WaitCancelled, engine_mod.Cancelled):
+        raise GvoiceError("take.replay_cancelled", take=take_id, order=key) from None
     stored = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "device": result.device,
               "sha256": found, "same": found == expected}
     orders.set_replay(project, key, take_id, stored)

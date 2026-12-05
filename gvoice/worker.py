@@ -32,7 +32,7 @@ entry: a crash at any point leaves either no attempt or one with its audio, and 
 already stored is found by ``attempt_for_entry`` and never made twice). The pending file is removed on every failure
 or cancel (`VoiceRunner.run` and `_WorkerQueue.finish`; after a kill, `queue.clean_pending` at the next recovery);
 if `add_attempt` fails the moved audio is removed too. On start the worker also deletes the ``.qwentts-*`` folders a
-killed run left (`clean_workdirs`, only with no holder of the machine lock).
+killed run left (`clean_workdirs`, holding the machine lock; skipped if another holds it).
 
 Memory (D15, F2.3): only an engine that watches memory (`Engine.watches_memory`, the real one) makes the job wait for
 ``minFreeMemoryMb`` (`VoiceRunner.min_free_memory_mb`); the fake one never waits. During the run the engine's watchdog
@@ -48,6 +48,7 @@ import contextlib
 import dataclasses
 import functools
 import os
+import re
 import shutil
 import sys
 import time
@@ -112,18 +113,27 @@ def _log_line(entry: dict, machine: dict, provider: str, result=None, error=None
         pass
 
 
+_QUEUE_FOLDER = re.compile(r"q\d+")  # ``attempts/q<entry>``, see `orders.pending_audio_path`
+
+
 def clean_workdirs() -> int:
     """Delete the ``.qwentts-*`` and ``.replay-*`` (inside a take's folder) folders under the projects' data that a
-    killed run left; returns how many. Only safe with the worker lock held (no engine is alive)."""
+    killed run left, and an ``attempts/q<entry>`` folder that this leaves empty; returns how many workdirs. Only safe
+    with the worker lock and the machine lock held (no engine nor replay is alive)."""
     from . import engine_qwentts, replay
     prefixes = (engine_qwentts.WORKDIR_PREFIX, replay.REPLAY_PREFIX)
     removed = 0
     for root, dirs, _files in os.walk(paths.data_dir() / "projects"):
+        before = removed
         for name in list(dirs):
             if name.startswith(prefixes):
                 shutil.rmtree(os.path.join(root, name), ignore_errors=True)
                 dirs.remove(name)
                 removed += 1
+        if removed > before and _QUEUE_FOLDER.fullmatch(os.path.basename(root)) \
+                and os.path.basename(os.path.dirname(root)) == "attempts":
+            with contextlib.suppress(OSError):
+                os.rmdir(root)  # only if it is empty
     return removed
 
 
@@ -295,6 +305,8 @@ class VoiceRunner:
             take.update(checks.for_take(entry["project"], final, take.get("said") or entry["text"]))  # what was spoken
         except Exception:
             take["checks"] = {"error": "take.analysis_failed"}
+            with contextlib.suppress(OSError):  # the analysis failing must not cost `replay` its expected hash
+                take["sha256"] = checks.sha256_of(final)
         try:
             return orders.add_attempt(entry["project"], entry["key"], take, entry_id=entry["id"])
         except BaseException:  # nothing refers to the audio
@@ -429,8 +441,11 @@ class _WorkerQueue(grun_queue.Queue):
 
     def recover_orphans(self) -> None:
         super().recover_orphans()
-        if not machine_lock.busy():  # an engine orphaned by a killed worker still holds the lock (and its folder)
-            clean_workdirs()
+        # held while cleaning, without waiting: an engine orphaned by a killed worker still has it (and its folder),
+        # and a `replay` cannot create its folder meanwhile
+        with contextlib.suppress(machine_lock.WaitCancelled, GvoiceError):
+            with machine_lock.hold(lambda: True):
+                clean_workdirs()
 
     def finish(self, entry_id, state, error=None, attempt_id=None):
         if self.runner is not None:

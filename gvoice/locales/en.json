@@ -606,6 +606,7 @@
   "error.take.replay_sample": "take {take} of \"{order}\" comes from a human sample: it was not generated, so it cannot be replayed",
   "error.take.replay_imported": "take {take} of \"{order}\" was imported (clip or speaker print): it was not generated, so it cannot be replayed",
   "error.take.replay_no_audio": "take {take} of \"{order}\" has no stored audio to compare with",
+  "error.take.replay_cancelled": "the replay of take {take} of \"{order}\" was cancelled; nothing was stored",
   "cli.cmd.take": "checks on a take",
   "cli.cmd.take_replay": "regenerate a take with the parameters it stored and compare the audio hash (exit 0 if equal, 1 if not)",
   "cli.out.attempt_checks": "      checks: {metrics}",

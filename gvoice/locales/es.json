@@ -606,6 +606,7 @@
   "error.take.replay_sample": "la toma {take} de «{order}» viene de una muestra humana: no se generó, así que no se puede regenerar",
   "error.take.replay_imported": "la toma {take} de «{order}» es importada (clip o huella): no se generó, así que no se puede regenerar",
   "error.take.replay_no_audio": "la toma {take} de «{order}» no tiene audio guardado con el que comparar",
+  "error.take.replay_cancelled": "el replay de la toma {take} de «{order}» se canceló; no se ha guardado nada",
   "cli.cmd.take": "comprobaciones de una toma",
   "cli.cmd.take_replay": "regenerar una toma con los parámetros que guardó y comparar el hash del audio (sale 0 si coincide, 1 si no)",
   "cli.out.attempt_checks": "      pruebas: {metrics}",

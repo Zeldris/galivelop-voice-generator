@@ -826,6 +826,90 @@ class MemoryTests(WorkerBase):
         self.assertTrue(stale.is_dir())
 
 
+class ReplayCancelTests(WorkerBase):
+    def setUp(self):
+        super().setUp()
+        orders.submit(self.p, self.voice())
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
+        self.run_worker()
+        self.folder = orders.attempt_dir(self.p, "narrator", self.attempt("narrator", 1))
+
+    def assert_cancelled(self, eng, should_cancel):
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(self.p, "narrator", 1, engine=eng, lang="en", should_cancel=should_cancel)
+        self.assertEqual(ctx.exception.code, "take.replay_cancelled")
+        self.assertEqual(ctx.exception.params, {"take": 1, "order": "narrator"})
+        self.assertEqual(list(self.folder.glob(".replay-*")), [])
+        self.assertTrue((self.folder / "audio.wav").is_file())
+        self.assertNotIn("replay", self.attempt("narrator", 1))
+
+    def after(self, calls):
+        """A ``should_cancel`` that turns true after `calls` questions."""
+        asked = []
+        return lambda: asked.append(1) or len(asked) > calls
+
+    def test_cancel_while_waiting_for_the_lock(self):
+        self.foreign_holder()
+        self.assert_cancelled(engine.FakeEngine(), self.after(2))
+
+    def test_cancel_while_waiting_for_memory(self):
+        eng = engine.FakeEngine()
+        eng.watches_memory = True
+        meminfo = self.folder.parent / "meminfo"
+        meminfo.write_text("MemAvailable: 1024 kB\n")
+        with mock.patch.dict(os.environ, {"GRUN_MEMINFO": str(meminfo)}), \
+                mock.patch.object(worker, "MEMORY_POLL_S", 0.01), mock.patch("sys.stderr", io.StringIO()):
+            self.assert_cancelled(eng, self.after(2))
+
+    def test_cancel_while_the_engine_runs(self):
+        self.assert_cancelled(engine.FakeEngine(delay_s=20), self.after(2))
+
+
+class CleanWorkdirsTests(WorkerBase):
+    def attempts_dir(self):
+        orders.submit(self.p, self.voice())
+        return orders.pending_audio_path(self.p, "narrator", 1).parent.parent
+
+    def test_the_q_folder_a_workdir_leaves_empty_goes(self):
+        attempts = self.attempts_dir()
+        for name in (".qwentts-a", ".replay-b"):
+            (attempts / "q1" / name).mkdir(parents=True)
+        self.assertEqual(worker.clean_workdirs(), 2)
+        self.assertFalse((attempts / "q1").exists())
+        self.assertTrue(attempts.is_dir())
+
+    def test_other_folders_stay(self):
+        attempts = self.attempts_dir()
+        kept = [attempts / "q2", attempts / "a1", attempts / "qx", attempts.parent / "q3"]
+        for folder in kept:
+            (folder / ".qwentts-a").mkdir(parents=True)
+        (attempts / "q2" / "audio.wav").write_bytes(b"done")
+        (attempts / "q4").mkdir()  # empty, but no workdir was removed from it
+        self.assertEqual(worker.clean_workdirs(), 4)
+        for folder in kept + [attempts / "q4"]:
+            self.assertTrue(folder.is_dir(), folder)
+        self.assertEqual((attempts / "q2" / "audio.wav").read_bytes(), b"done")
+
+    def test_recovery_cleans_while_holding_the_machine_lock(self):
+        seen = []
+        with mock.patch.object(worker, "clean_workdirs", lambda: seen.append(machine_lock.busy())):
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        self.assertEqual(seen, [True])
+        self.assertFalse(machine_lock.busy())
+
+    def test_recovery_does_not_clean_or_wait_while_the_machine_is_busy(self):
+        self.foreign_holder()
+        with mock.patch.object(worker, "clean_workdirs") as clean:
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        clean.assert_not_called()
+
+    def test_recovery_survives_a_lock_that_cannot_be_opened(self):
+        paths.machine_lock_path().mkdir(parents=True)
+        with mock.patch.object(worker, "clean_workdirs") as clean:
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        clean.assert_not_called()
+
+
 class SampleVoiceTests(WorkerBase):
     def sample_order(self, wav, key="narrator"):
         return {"type": "voice", "key": key, "locale": "es-ES", "sample": {

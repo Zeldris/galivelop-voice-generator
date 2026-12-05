@@ -105,6 +105,9 @@ const orders = {
     { key: 'lector', type: 'voice', seed: null, locale: 'es-ES', clip: { audio: 'clips/lector.wav', text: 'Hola a todos, esta es mi voz.', source: 'grabación propia' },
       attempts: [take(1, null, 'Hola a todos, esta es mi voz.', { origin: 'clip', sourceSha256: 'a'.repeat(64), prints: {}, durationMs: undefined, model: undefined, device: undefined, engineVersion: undefined, engineCommit: undefined, loadMs: undefined })],
       chosen: null, chosenHistory: [], createdAt: ago(1500), updatedAt: ago(1500) },
+    { key: 'lectora', type: 'voice', seed: null, locale: 'es-ES', print: { spk: 'prints/lectora.spk', model: '0.6b-base', source: 'mezcla' },
+      attempts: [{ id: 1, origin: 'print', state: 'new', seed: null, text: '', sourceSha256: 'b'.repeat(64), dir: 'attempts/1', note: '', createdAt: ago(1400), prints: { '0.6b-base': { madeAt: ago(1400), spkOnly: true } } }],
+      chosen: 1, chosenHistory: [null], createdAt: ago(1400), updatedAt: ago(1400) },
     { key: 'narrator/intro-01', type: 'line', voice: 'narrator', text: 'Long ago, the valley was silent.', seed: 7,
       attempts: [take(1, 7, 'Long ago, the valley was silent.', { state: 'candidate', voice: 'narrator', reference: 2 })],
       chosen: 1, chosenHistory: [null], createdAt: ago(2400), updatedAt: ago(2000) },
@@ -322,7 +325,7 @@ route('GET', '/api/projects/{p}/orders/{key}/sheet', async (c) => {
   const o = lookup(c);
   if (o.error) return o.error;
   if (o.type !== 'voice' || o.sample) return fail(c.lang, 409, 'order.wrong_type', { order: o.key, expected: 'voice' });
-  if (o.clip) return fail(c.lang, 409, 'order.clip_no_design', { order: o.key });   // a cloned voice has no sheet
+  if (o.clip || o.print) return fail(c.lang, 409, 'order.clip_no_design', { order: o.key });   // an imported voice has no sheet
   return ok({ instruction: instructionOf(o.designSheet), warnings: await warnView(c.lang, warningsOf(o.designSheet)) });
 });
 route('POST', '/api/sheet/check', async (c) => {
@@ -356,7 +359,7 @@ route('POST', '/api/projects/{p}/orders/{key}/attempts', (c) => {
   if (o.error) return o.error;
   const count = (c.body && c.body.count) ?? 1;
   if (!Number.isInteger(count) || count < 1 || count > 50) return fail(c.lang, 400, 'api.bad_param', { name: 'count' });
-  if (o.clip) return fail(c.lang, 409, 'order.clip_no_design', { order: o.key });   // a cloned voice gets no design takes
+  if (o.clip || o.print) return fail(c.lang, 409, 'order.clip_no_design', { order: o.key });   // an imported voice gets no design takes
   if (o.sample) return fail(c.lang, 409, 'order.sample_no_takes', { order: o.key });
   const seed = c.body && Number.isInteger(c.body.seed) ? c.body.seed : null;
   return ok(Array.from({ length: count }, (_, i) => ({ ...enqueueTake(c.params.p, o, seed === null ? null : seed + i) })));
@@ -417,7 +420,7 @@ route('POST', '/api/projects/{p}/orders/{key}/choose', async (c) => {
   const a = o.attempts.find((x) => x.id === id);
   if (!a) return fail(c.lang, 404, 'order.attempt_unknown', { attempt: id, order: o.key });
   if (a.state === 'discarded') return fail(c.lang, 409, 'order.choose_discarded', { attempt: id });
-  if (!('audioMs' in a)) return fail(c.lang, 409, 'order.choose_no_audio', { attempt: id });
+  if (!('audioMs' in a) && a.origin !== 'print') return fail(c.lang, 409, 'order.choose_no_audio', { attempt: id });
   const old = o.chosen;
   if (old !== id) { o.chosenHistory.push(old); o.chosen = id; }
   const failed = eliminatoryFailed(a);   // como orders.choose: `warnings` solo si hay un «no» eliminatorio; elige igual
@@ -439,6 +442,7 @@ route('POST', '/api/projects/{p}/orders/{key}/undo', async (c) => {
 function printsJob(p, order, id) {
   if (order.type !== 'voice' || id === null) return [];
   const a = order.attempts.find((x) => x.id === id);
+  if (a.origin === 'print') return [];   // an imported print: nothing to make another from
   if (PRINT_MODELS.every((m) => a.prints && a.prints[m])) return [];
   const open = queue.find((e) => e.kind === 'prints' && e.project === p && e.key === order.key && e.take === id && ['queued', 'running'].includes(e.state));
   if (open) return [];

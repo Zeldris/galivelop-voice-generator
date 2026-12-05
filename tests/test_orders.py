@@ -862,6 +862,12 @@ class ClipTests(Base):
         self.assertIn("clip", rec)
         self.assertNotIn("designSheet", rec)
 
+    def test_a_new_locale_reaches_the_take_of_the_same_clip(self):
+        orders.submit(self.p, self.clip_order(self.wav(), locale="es-ES"))
+        rec = orders.submit(self.p, self.clip_order(locale="es-419"))
+        self.assertEqual([a["locale"] for a in rec["attempts"]], ["es-419"])
+        self.assertEqual(orders.submit(self.p, self.clip_order())["attempts"][0]["locale"], "es-419")
+
     def test_clip_voice_has_no_design_takes(self):
         orders.submit(self.p, self.clip_order(self.wav()))
         self.assertEqual(self.code(orders.attempt_specs, self.p, "narrator").code, "order.clip_no_design")
@@ -910,6 +916,20 @@ class PrintOnlyTests(ClipTests):
         self.assertEqual(len(orders.submit(self.p, self.print_order("lectora.spk"))["attempts"]), 1)
         rec = orders.submit(self.p, self.print_order(self.spk("otra.spk", b"other")))
         self.assertEqual((len(rec["attempts"]), rec["chosen"], rec["chosenHistory"]), (2, 2, [None, 1]))
+
+    def test_a_new_locale_reaches_the_take_of_the_same_print(self):
+        orders.submit(self.p, self.print_order(self.spk()))
+        rec = orders.submit(self.p, self.print_order("lectora.spk", locale="es-419"))
+        self.assertEqual([a["locale"] for a in rec["attempts"]], ["es-419"])
+        again = orders.submit(self.p, self.print_order("lectora.spk"))  # a resubmit without locale keeps it
+        self.assertEqual(again["attempts"][0]["locale"], "es-419")
+
+    def test_importing_the_same_print_again_restores_a_lost_file(self):
+        take, = orders.submit(self.p, self.print_order(self.spk()))["attempts"]
+        spk = orders.print_paths(self.p, "lectora", take, "0.6b-base")[0]
+        spk.unlink()
+        self.assertEqual(len(orders.submit(self.p, self.print_order("lectora.spk"))["attempts"]), 1)
+        self.assertEqual(spk.read_bytes(), b"FAKE-SPK\nabc\n")
 
     def test_print_errors_and_class_is_kept(self):
         self.assertEqual(self.code(orders.submit, self.p, self.print_order("nope.spk")).code, "order.print_file_missing")

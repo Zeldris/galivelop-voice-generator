@@ -58,6 +58,12 @@ export function ordersOf(res) {
 /** ¿Voz clonada de un clip (`clip` en vez de ficha)? No tiene ficha ni se le generan tomas nuevas. */
 export const isCloned = (o) => Boolean(o) && o.type === 'voice' && Boolean(o.clip) && typeof o.clip === 'object';
 
+/** ¿Voz de huella sola (`print` en vez de ficha)? Sin ficha, sin audio y sin tomas nuevas. */
+export const isPrinted = (o) => Boolean(o) && o.type === 'voice' && Boolean(o.print) && typeof o.print === 'object';
+
+/** ¿Voz importada (de un clip o de una huella)? No tiene ficha ni se le generan tomas de diseño. */
+export const isImported = (o) => isCloned(o) || isPrinted(o);
+
 /** ¿Ruta absoluta (POSIX o de unidad de Windows)? */
 const isAbsolutePath = (v) => v.startsWith('/') || /^[A-Za-z]:[\\/]/.test(v);
 
@@ -72,7 +78,7 @@ export function orderText(o) {
 }
 
 /** Lo que muestra una fila: clave, tipo, voz (solo `line`), texto de prueba o texto, nº de tomas, toma elegida,
-    `cloned`/`source` (voz clonada de un clip) y `sample` (la voz sale de una muestra). */
+    `cloned`/`printed`/`source` (voz de un clip o de una huella) y `sample` (la voz sale de una muestra). */
 export function orderSummary(o) {
   const takes = Array.isArray(o.attempts) ? o.attempts.length : (Number.isFinite(o.attempts) ? o.attempts : (o.attemptCount || 0));
   const chosen = o.chosen !== null && o.chosen !== undefined;
@@ -82,7 +88,8 @@ export function orderSummary(o) {
     voice: o.type === 'line' ? (o.voice || '') : '',
     text: orderText(o),
     cloned: isCloned(o),
-    source: isCloned(o) ? (o.clip.source || '') : '',
+    printed: isPrinted(o),
+    source: isCloned(o) ? (o.clip.source || '') : isPrinted(o) ? (o.print.source || '') : '',
     sample: isSampleOrder(o),
     takes,
     chosen,

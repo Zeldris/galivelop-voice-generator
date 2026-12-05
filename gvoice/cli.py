@@ -8,8 +8,10 @@ interrupted; ``take replay`` is 0 for the same audio, 1 for different audio and 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import signal
 import sys
 import traceback
 from pathlib import Path
@@ -491,7 +493,8 @@ def _run(args, out: _Out) -> int:
         _rate(args, out)
     elif cmd == "take":
         try:
-            found = replay.replay(args.project, args.key, args.take, lang=out.lang)
+            with _cancel_on_signals() as cancelled:
+                found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled)
         except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
             print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
             return 2
@@ -519,6 +522,25 @@ def _run(args, out: _Out) -> int:
         handled = worker.run(once=args.once, lang=out.lang)
         out.data({"processed": handled}) if out.as_json else out.line("cli.out.processed", count=handled)
     return 0
+
+
+@contextlib.contextmanager
+def _cancel_on_signals():
+    """While the block runs, SIGINT, SIGTERM and SIGHUP only set a flag, so what is running ends through its own
+    cleanup; yields the ``should_cancel`` that reads it. A signal the caller ignores (``nohup``) stays ignored."""
+    flag, old = [], {}
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(sig) == signal.SIG_IGN:
+            continue
+        try:
+            old[sig] = signal.signal(sig, lambda *_: flag.append(True))
+        except ValueError:  # not the main thread: the caller owns the signals
+            break
+    try:
+        yield lambda: bool(flag)
+    finally:
+        for sig, previous in old.items():
+            signal.signal(sig, signal.SIG_DFL if previous is None else previous)
 
 
 def main(argv=None) -> int:

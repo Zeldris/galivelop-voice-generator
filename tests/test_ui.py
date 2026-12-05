@@ -111,8 +111,8 @@ class Static(unittest.TestCase):
         # (a node test cannot mount these views): the guards for a voice from a clip are in the source
         self.assertIn("o.cloned) return link", read("js/components/project-view.js"))
         order_view = read("js/components/order-view.js")
-        self.assertIn("moreCard.hidden = cloned", order_view)
-        self.assertIn("if (isCloned(order)) return;", order_view)
+        self.assertIn("moreCard.hidden = isImported(order)", order_view)
+        self.assertIn("if (isImported(order)) return;", order_view)
         for view in ("project-view", "order-view", "compare-view"):
             self.assertNotIn(".testText", read(f"js/components/{view}.js").replace("ui.order.testText", ""))
         mock = read("mock/api-mock.js")

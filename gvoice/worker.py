@@ -15,7 +15,7 @@ What stays here is the adapter, `VoiceRunner`, which is grun's engine (``run``) 
 * ``line``: the voice print of the reference take the entry was made with, for the production model
   (`queue.production_model`; ``worker.print_missing`` with its model, voice and take if the files are not there,
   ``worker.print_other_model`` if the take is an imported print of another model; a print take needs only its
-  ``.spk``) -> engine ``line``, with ``said`` instead of the text when the line has one and, with ``split``, one call
+  ``.spk``; ``worker.print_lost`` if that file is gone) -> engine ``line``, with ``said`` instead of the text when the line has one and, with ``split``, one call
   per sentence (`wavjoin`).
 * ``prints``: for each model `orders.missing_prints` says the take lacks: engine ``voiceprint`` on the take's audio ->
   ``orders.set_prints``. A model that fails stops the job (the ones already made stay); so does a take whose text was
@@ -32,7 +32,7 @@ entry: a crash at any point leaves either no attempt or one with its audio, and 
 already stored is found by ``attempt_for_entry`` and never made twice). The pending file is removed on every failure
 or cancel (`VoiceRunner.run` and `_WorkerQueue.finish`; after a kill, `queue.clean_pending` at the next recovery);
 if `add_attempt` fails the moved audio is removed too. On start the worker also deletes the ``.qwentts-*`` folders a
-killed run left (`clean_workdirs`, only with no holder of the machine lock).
+killed run left (`clean_workdirs`, holding the machine lock; skipped if another holds it).
 
 Memory (D15, F2.3): only an engine that watches memory (`Engine.watches_memory`, the real one) makes the job wait for
 ``minFreeMemoryMb`` (`VoiceRunner.min_free_memory_mb`); the fake one never waits. During the run the engine's watchdog
@@ -48,6 +48,7 @@ import contextlib
 import dataclasses
 import functools
 import os
+import re
 import shutil
 import sys
 import time
@@ -112,18 +113,27 @@ def _log_line(entry: dict, machine: dict, provider: str, result=None, error=None
         pass
 
 
+_QUEUE_FOLDER = re.compile(r"q\d+")  # ``attempts/q<entry>``, see `orders.pending_audio_path`
+
+
 def clean_workdirs() -> int:
     """Delete the ``.qwentts-*`` and ``.replay-*`` (inside a take's folder) folders under the projects' data that a
-    killed run left; returns how many. Only safe with the worker lock held (no engine is alive)."""
+    killed run left, and an ``attempts/q<entry>`` folder that this leaves empty; returns how many workdirs. Only safe
+    with the worker lock and the machine lock held (no engine nor replay is alive)."""
     from . import engine_qwentts, replay
     prefixes = (engine_qwentts.WORKDIR_PREFIX, replay.REPLAY_PREFIX)
     removed = 0
     for root, dirs, _files in os.walk(paths.data_dir() / "projects"):
+        before = removed
         for name in list(dirs):
             if name.startswith(prefixes):
                 shutil.rmtree(os.path.join(root, name), ignore_errors=True)
                 dirs.remove(name)
                 removed += 1
+        if removed > before and _QUEUE_FOLDER.fullmatch(os.path.basename(root)) \
+                and os.path.basename(os.path.dirname(root)) == "attempts":
+            with contextlib.suppress(OSError):
+                os.rmdir(root)  # only if it is empty
     return removed
 
 
@@ -159,7 +169,8 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     """The engine job of a take and the spec fields it adds: ``(job, extra)``. The one place a ``voice`` or ``line``
     job is built, for the worker (`_take`) and for `replay`. `p` has ``kind``, ``seed``, ``text``, ``sampling`` and,
     for a voice, ``instruction`` and ``locale``; for a line, ``voice`` and ``reference`` (the take id in that voice:
-    its locale and text are the ones used; ``worker.print_missing`` if its prints for `model` are not there)."""
+    its text is the one used, and its locale unless `p` has ``locale``, which `replay` takes from the line's take;
+    ``worker.print_missing`` if its prints for `model` are not there)."""
     common = dict(seed=p["seed"], text=p["text"], output=str(output), model=model, device=device, machine=machine,
                   timeout_s=limits.timeout_s(machine), sampling=p["sampling"], no_fallback=no_fallback)
     if p["kind"] == "voice":
@@ -179,19 +190,22 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     if print_only and model not in reference["prints"]:  # an imported print: no job can make another model's
         raise GvoiceError("worker.print_other_model", model=model, voice=voice, take=reference["id"],
                           printed=", ".join(reference["prints"]))
+    if print_only and not spk.is_file():  # nothing to make it from again: only importing the file restores it
+        raise GvoiceError("worker.print_lost", model=model, voice=voice, take=reference["id"])
     if not (spk.is_file() and (print_only or rvq.is_file())):
         raise GvoiceError("worker.print_missing", model=model, voice=voice, take=reference["id"])
+    locale = p["locale"] if "locale" in p else reference.get("locale")  # the take's, not the voice's now
     said = p.get("said") or p["text"]  # what the engine is given; the take keeps the text
     pieces = wavjoin.split_sentences(said) if p.get("split") else [said]
     common["text"] = pieces[0] if len(pieces) == 1 else said
     job = engine_mod.LineJob(
         spk=str(spk), rvq=None if print_only else str(rvq), reference_text=reference.get("text"),
-        language=speech_locale.language(reference.get("locale")),  # the take's, not the voice's now
+        language=speech_locale.language(locale),
         **common)
     extra = {"voice": voice, "reference": p["reference"],
              "referenceRevision": reference.get("revision", 0)}  # of the text read for this job
-    if reference.get("locale"):
-        extra["locale"] = reference["locale"]
+    if locale:
+        extra["locale"] = locale
     if p.get("said"):
         extra["said"] = p["said"]
     if len(pieces) > 1:
@@ -291,6 +305,8 @@ class VoiceRunner:
             take.update(checks.for_take(entry["project"], final, take.get("said") or entry["text"]))  # what was spoken
         except Exception:
             take["checks"] = {"error": "take.analysis_failed"}
+            with contextlib.suppress(OSError):  # the analysis failing must not cost `replay` its expected hash
+                take["sha256"] = checks.sha256_of(final)
         try:
             return orders.add_attempt(entry["project"], entry["key"], take, entry_id=entry["id"])
         except BaseException:  # nothing refers to the audio
@@ -425,8 +441,11 @@ class _WorkerQueue(grun_queue.Queue):
 
     def recover_orphans(self) -> None:
         super().recover_orphans()
-        if not machine_lock.busy():  # an engine orphaned by a killed worker still holds the lock (and its folder)
-            clean_workdirs()
+        # held while cleaning, without waiting: an engine orphaned by a killed worker still has it (and its folder),
+        # and a `replay` cannot create its folder meanwhile
+        with contextlib.suppress(machine_lock.WaitCancelled, GvoiceError):
+            with machine_lock.hold(lambda: True):
+                clean_workdirs()
 
     def finish(self, entry_id, state, error=None, attempt_id=None):
         if self.runner is not None:

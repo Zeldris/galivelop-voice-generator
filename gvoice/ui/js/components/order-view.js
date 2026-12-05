@@ -11,7 +11,7 @@ import { api, describeError } from '../api.js';
 import { to, navigate } from '../router.js';
 import { busy, latest, lifetime, STALE } from '../async-guard.js';
 import { noMoreTakesReason, openEntries, pendingTakes, undoTarget } from '../take-model.js';
-import { MAX_COUNT, isCloned, isSampleOrder, orderText } from '../order-model.js';
+import { MAX_COUNT, isCloned, isImported, isPrinted, isSampleOrder, orderText } from '../order-model.js';
 import { pickPair } from '../compare-model.js';
 import { takeCard } from './take-card.js';
 import { icon } from './icons.js';
@@ -119,11 +119,13 @@ export function orderView(route) {
   function paintHead() {
     const isLine = order.type === 'line';
     const cloned = isCloned(order);
-    moreCard.hidden = cloned;   // a voice from a clip gets no new takes (the server refuses them)
+    const printed = isPrinted(order);
+    moreCard.hidden = isImported(order);   // a voice from a clip or a print gets no new takes (the server refuses them)
     replace(head,
       h('div.page-head', {}, h('h1', {}, key),
         h('span.chip', {}, t(isLine ? 'ui.project.type.line' : 'ui.project.type.voice')),
         cloned ? h('span.chip', {}, t(order.clip.source ? 'ui.order.clonedFrom' : 'ui.order.cloned', { source: order.clip.source || '' })) : null,
+        printed ? h('span.chip', {}, t(order.print.source ? 'ui.order.printFrom' : 'ui.order.print', { source: order.print.source || '' })) : null,
         isLine && order.voice ? h('a.chip', { href: to.order(project, order.voice) }, t('ui.project.voice', { voice: order.voice })) : null,
         isLine && order.stale ? h('span.chip.chip-warn', {}, t('ui.order.stale')) : null),
       isLine
@@ -131,6 +133,7 @@ export function orderView(route) {
         : isSampleOrder(order)
           ? h('div', {}, h('p', {}, h('span.chip', {}, t('ui.order.sample')), ' ', order.locale || '', ' · ', order.sample.source, ' · ', order.sample.license),
             h('p.label', {}, t('ui.order.sampleTranscript')), h('blockquote.order-text', {}, orderText(order)))
+          : printed ? h('p.hint', {}, t('ui.order.printHint'))
           : h('div', {}, h('p.label', {}, t(cloned ? 'ui.order.clonedText' : 'ui.order.testText')), h('blockquote.order-text', {}, orderText(order))),
       isLine && order.stale ? h('p.notice.notice-warn', { role: 'status' }, warningIcon('default'), h('span', {}, t('ui.order.staleHint'))) : null,
       !isLine && (order.staleLines || []).length
@@ -148,7 +151,7 @@ export function orderView(route) {
     undoBtn.disabled = target === undefined;
     undoHint.textContent = target === undefined ? t('ui.order.undoEmpty') : target === null ? t('ui.order.undoToNone') : t('ui.order.undoTo', { id: target });
     printsNote.hidden = order.type !== 'voice';
-    replace(printsNote, t(isSampleOrder(order) ? 'ui.order.sampleNote' : 'ui.order.voiceNote'));
+    replace(printsNote, t(isSampleOrder(order) ? 'ui.order.sampleNote' : isPrinted(order) ? 'ui.order.printVoiceNote' : 'ui.order.voiceNote'));
     // una voz de muestra no hace tomas de diseño: «Pedir más tomas» queda apagado con su motivo
     const noTakes = noMoreTakesReason(order) !== null;
     moreBtn.disabled = noTakes; count.disabled = noTakes; noMore.hidden = !noTakes;
@@ -220,7 +223,7 @@ export function orderView(route) {
     await refresh();
   });
   const more = () => exclusive(async () => {
-    if (isCloned(order)) return;   // also the shortcut: a cloned voice has no more takes to ask for
+    if (isImported(order)) return;   // also the shortcut: an imported voice has no more takes to ask for
     if (noMoreTakesReason(order) !== null) return;   // la voz de muestra no hace tomas (atajo «otra»): el botón ya lo dice
     const n = Number(count.value);
     if (!Number.isInteger(n) || n < 1 || n > MAX_COUNT) { toastError(t('ui.newOrder.error.count', { max: MAX_COUNT })); count.focus(); return; }

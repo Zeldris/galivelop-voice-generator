@@ -52,10 +52,21 @@ export function noMoreTakesReason(order) {
 /** Una toma tiene audio cuando el motor ya midió su duración (`audioMs`); sin él no se puede ni oír ni elegir. */
 export function hasAudio(take) { return typeof take.audioMs === 'number' && take.audioMs > 0; }
 
-/** ¿Se puede elegir? No la descartada ni la que no tiene audio (el servidor lo vuelve a comprobar con un 409). */
+/** La toma de una huella importada (`origin: "print"`): sin audio, solo las huellas con que llegó. */
+export const isPrintTake = (take) => !!take && take.origin === 'print';
+
+/** ¿Se puede elegir? No la descartada ni la que no tiene audio, salvo la de huella (el servidor lo vuelve a comprobar
+    con un 409). */
 export function canChoose(order, take) {
   const s = takeState(order, take);
-  return s !== 'chosen' && s !== 'discarded' && hasAudio(take);
+  return s !== 'chosen' && s !== 'discarded' && (hasAudio(take) || isPrintTake(take));
+}
+
+/** ¿Hay que ofrecer «hacer las huellas»? La toma elegida de una voz a la que le falta alguna sin nada en cola (se
+    corrigió el texto del clip, o el trabajo falló): elegirla otra vez las encola. Una huella importada no hace otras. */
+export function canMakePrints(order, take, models, entries) {
+  return !!order && order.type === 'voice' && takeState(order, take) === 'chosen' && !isPrintTake(take) && hasAudio(take)
+    && printStates(take, models, entries).some((p) => p.status === 'pending');
 }
 
 /** Lo que hace «Deshacer»: la toma a la que vuelve la elección (`null` = sin elegida) o `undefined` si no hay historia. */
@@ -70,11 +81,12 @@ export function openEntries(queue, project, key) {
 }
 
 /** Huellas de una toma `voice`: una por modelo base del proyecto → [{model, status}] con status `done`, `running`,
-    `queued` o `pending` (pendiente: ni hecha ni en cola; se encola al elegir la toma). */
+    `queued` o `pending` (pendiente: ni hecha ni en cola; se encola al elegir la toma). Una toma de huella importada
+    solo muestra las que trae: no se le pueden hacer otras. */
 export function printStates(take, models, entries) {
   const prints = take.prints || {};
   const mine = (entries || []).filter((e) => e.kind === 'prints' && e.take === take.id);
-  return (models || []).map((model) => {
+  return (isPrintTake(take) ? Object.keys(prints) : models || []).map((model) => {
     if (prints[model]) return { model, status: 'done' };
     const e = mine[0];
     return { model, status: e ? (e.state === 'running' ? 'running' : 'queued') : 'pending' };

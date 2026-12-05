@@ -2,13 +2,19 @@ import array
 import io
 import json
 import math
+import os
+import signal
+import subprocess
+import sys
 import time
 import unittest
 import wave
+from unittest import mock
 
 from gvoice import checks, engine, orders, queue, replay, schema as S, worker
 from gvoice.errors import GvoiceError
 from tests.test_cli import CONFIG, PROJECT, VOICE as CLI_VOICE, CliBase
+from tests.test_machine_lock import ROOT
 from tests.test_orders import make_wav
 from tests.test_worker import WorkerBase
 
@@ -190,6 +196,21 @@ class TakeChecksTests(WorkerBase):
             take = self.make_voice()
         self.assertEqual(take["checks"], {"error": "take.analysis_failed"})
 
+    def test_an_unreadable_analysis_still_records_the_sha256(self):
+        from unittest import mock
+        with mock.patch.object(checks, "for_take", side_effect=OSError("boom")):
+            take = self.make_voice()
+        self.assertEqual(take["checks"], {"error": "take.analysis_failed"})
+        self.assertEqual(take.get("sha256"), checks.sha256_of(orders.attempt_audio(self.p, "narrator", take)))
+
+    def test_a_take_whose_audio_cannot_be_hashed_is_still_recorded(self):
+        from unittest import mock
+        with mock.patch.object(checks, "for_take", side_effect=OSError("boom")), \
+                mock.patch.object(checks, "sha256_of", side_effect=OSError("boom")):
+            take = self.make_voice()
+        self.assertEqual(take["checks"], {"error": "take.analysis_failed"})
+        self.assertNotIn("sha256", take)
+
     def test_a_sample_whose_analysis_blows_up_is_saved_with_the_error(self):
         from unittest import mock
         with mock.patch.object(checks, "checks_of", side_effect=RuntimeError("boom")):
@@ -295,6 +316,49 @@ class ReplayTests(CliBase):
         out = self.ok("order", "show", PROJECT, "narrator")
         self.assertIn("checks:", out)
         self.assertNotIn("msPerChar", out)
+
+    def test_a_signal_cancels_a_replay_and_cleans_up(self):
+        env = dict(os.environ, GVOICE_FAKE_DELAY="30")
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sig=sig.name):
+                proc = subprocess.Popen(
+                    [sys.executable, "-m", "gvoice", "take", "replay", PROJECT, "narrator", "1"], cwd=str(ROOT),
+                    env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                    preexec_fn=lambda sig=sig: signal.signal(sig, signal.SIG_DFL))
+                self.addCleanup(proc.wait)
+                self.addCleanup(proc.kill)
+                end = time.monotonic() + 20
+                while not self.leftovers() and time.monotonic() < end:
+                    time.sleep(0.02)
+                self.assertTrue(self.leftovers(), "the replay never started")
+                proc.send_signal(sig)
+                out, err = proc.communicate(timeout=20)
+                self.assertEqual((proc.returncode, out), (2, ""), err)
+                self.assertIn("was cancelled", err)
+                self.assertEqual(self.leftovers(), [])
+                self.assertNotIn("replay", orders.get(PROJECT, "narrator")["attempts"][0])
+
+    def test_replay_leaves_an_ignored_signal_alone_and_restores_the_others(self):
+        before = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        self.addCleanup(signal.signal, signal.SIGHUP, before[signal.SIGHUP])
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        before[signal.SIGHUP] = signal.SIG_IGN
+        seen = {}
+
+        def spy(*args, should_cancel=None, **kw):
+            seen.update({s: signal.getsignal(s) for s in before})
+            self.assertFalse(should_cancel())
+            seen[signal.SIGTERM](signal.SIGTERM, None)
+            self.assertTrue(should_cancel())
+            raise GvoiceError("take.replay_cancelled", take=1, order="narrator")
+
+        with mock.patch.object(replay, "replay", spy):
+            self.assertEqual(self.run_cli("take", "replay", PROJECT, "narrator", "1")[0], 2)
+        self.assertEqual(seen[signal.SIGHUP], signal.SIG_IGN)
+        self.assertNotEqual(seen[signal.SIGINT], before[signal.SIGINT])
+        self.assertEqual({s: signal.getsignal(s) for s in before}, before)
+        code, _, err = self.run_cli("--lang", "es", "take", "replay", PROJECT, "narrator", "9")
+        self.assertEqual(code, 2, err)
 
     def test_unknown_take(self):
         code, out, err = self.run_cli("take", "replay", PROJECT, "narrator", "9")

@@ -511,6 +511,21 @@ class LineTests(WorkerBase):
         self.assertIn("1.7b-base", queue.error_text(entry["error"], "en"))
         self.assertIn("1.7b-base", queue.error_text(entry["error"], "es"))
 
+    def test_line_of_a_print_whose_file_is_lost_says_to_import_it_again(self):
+        spk = self.tmp / "world" / "lectora.spk"
+        spk.parent.mkdir(parents=True, exist_ok=True)
+        spk.write_bytes(b"FAKE-SPK\nabc\n")
+        record = orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                        "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        orders.print_paths(self.p, "narrator", record["attempts"][0], "0.6b-base")[0].unlink()
+        self.run_worker()
+        entry = queue.get(1)
+        self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "worker.print_lost"))
+        for lang in ("en", "es"):
+            self.assertIn("voice import-print", queue.error_text(entry["error"], lang))
+
     def test_line_uses_the_voice_it_was_queued_for(self):
         self.voice_done()
         orders.submit(self.p, self.voice(key="orc"))
@@ -561,6 +576,20 @@ class LineTests(WorkerBase):
         _, attempt = self._spy_line(text="Dr. Uno. Dos", say="Doctor Uno. Dos tres.", split=True)
         self.assertTrue(attempt["split"])
         self.assertTrue(replay.replay(self.p, "narrator/intro-01", attempt["id"])["same"])
+
+    def test_replay_of_a_line_uses_the_locale_it_was_spoken_in(self):
+        make_wav(self.tmp / "world" / "voz.wav", ms=5000)
+        clip = {"key": "narrator", "type": "voice", "locale": "es-ES", "clip": {"audio": "voz.wav", "text": "Hola."}}
+        orders.submit(self.p, clip)
+        queue.choose(self.p, "narrator", 1)
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        orders.submit(self.p, dict(clip, locale="en-US"))  # the reference take is now in another language
+        spy = engine.FakeEngine()
+        with mock.patch.object(spy, "line", wraps=spy.line) as line:
+            replay.replay(self.p, "narrator/intro-01", 1, engine=spy)
+        self.assertEqual(line.call_args[0][0].language, "Spanish")
 
     def test_an_imported_take_cannot_be_replayed(self):
         make_wav(self.tmp / "world" / "voz.wav", ms=5000)
@@ -795,6 +824,90 @@ class MemoryTests(WorkerBase):
         self.foreign_holder()  # an orphaned engine (or the image generator) holds the machine
         self.assertEqual(self.run_worker(), 0)
         self.assertTrue(stale.is_dir())
+
+
+class ReplayCancelTests(WorkerBase):
+    def setUp(self):
+        super().setUp()
+        orders.submit(self.p, self.voice())
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
+        self.run_worker()
+        self.folder = orders.attempt_dir(self.p, "narrator", self.attempt("narrator", 1))
+
+    def assert_cancelled(self, eng, should_cancel):
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(self.p, "narrator", 1, engine=eng, lang="en", should_cancel=should_cancel)
+        self.assertEqual(ctx.exception.code, "take.replay_cancelled")
+        self.assertEqual(ctx.exception.params, {"take": 1, "order": "narrator"})
+        self.assertEqual(list(self.folder.glob(".replay-*")), [])
+        self.assertTrue((self.folder / "audio.wav").is_file())
+        self.assertNotIn("replay", self.attempt("narrator", 1))
+
+    def after(self, calls):
+        """A ``should_cancel`` that turns true after `calls` questions."""
+        asked = []
+        return lambda: asked.append(1) or len(asked) > calls
+
+    def test_cancel_while_waiting_for_the_lock(self):
+        self.foreign_holder()
+        self.assert_cancelled(engine.FakeEngine(), self.after(2))
+
+    def test_cancel_while_waiting_for_memory(self):
+        eng = engine.FakeEngine()
+        eng.watches_memory = True
+        meminfo = self.folder.parent / "meminfo"
+        meminfo.write_text("MemAvailable: 1024 kB\n")
+        with mock.patch.dict(os.environ, {"GRUN_MEMINFO": str(meminfo)}), \
+                mock.patch.object(worker, "MEMORY_POLL_S", 0.01), mock.patch("sys.stderr", io.StringIO()):
+            self.assert_cancelled(eng, self.after(2))
+
+    def test_cancel_while_the_engine_runs(self):
+        self.assert_cancelled(engine.FakeEngine(delay_s=20), self.after(2))
+
+
+class CleanWorkdirsTests(WorkerBase):
+    def attempts_dir(self):
+        orders.submit(self.p, self.voice())
+        return orders.pending_audio_path(self.p, "narrator", 1).parent.parent
+
+    def test_the_q_folder_a_workdir_leaves_empty_goes(self):
+        attempts = self.attempts_dir()
+        for name in (".qwentts-a", ".replay-b"):
+            (attempts / "q1" / name).mkdir(parents=True)
+        self.assertEqual(worker.clean_workdirs(), 2)
+        self.assertFalse((attempts / "q1").exists())
+        self.assertTrue(attempts.is_dir())
+
+    def test_other_folders_stay(self):
+        attempts = self.attempts_dir()
+        kept = [attempts / "q2", attempts / "a1", attempts / "qx", attempts.parent / "q3"]
+        for folder in kept:
+            (folder / ".qwentts-a").mkdir(parents=True)
+        (attempts / "q2" / "audio.wav").write_bytes(b"done")
+        (attempts / "q4").mkdir()  # empty, but no workdir was removed from it
+        self.assertEqual(worker.clean_workdirs(), 4)
+        for folder in kept + [attempts / "q4"]:
+            self.assertTrue(folder.is_dir(), folder)
+        self.assertEqual((attempts / "q2" / "audio.wav").read_bytes(), b"done")
+
+    def test_recovery_cleans_while_holding_the_machine_lock(self):
+        seen = []
+        with mock.patch.object(worker, "clean_workdirs", lambda: seen.append(machine_lock.busy())):
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        self.assertEqual(seen, [True])
+        self.assertFalse(machine_lock.busy())
+
+    def test_recovery_does_not_clean_or_wait_while_the_machine_is_busy(self):
+        self.foreign_holder()
+        with mock.patch.object(worker, "clean_workdirs") as clean:
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        clean.assert_not_called()
+
+    def test_recovery_survives_a_lock_that_cannot_be_opened(self):
+        paths.machine_lock_path().mkdir(parents=True)
+        with mock.patch.object(worker, "clean_workdirs") as clean:
+            queue._queue(worker._WorkerQueue).recover_orphans()
+        clean.assert_not_called()
 
 
 class SampleVoiceTests(WorkerBase):

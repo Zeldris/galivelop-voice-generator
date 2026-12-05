@@ -71,6 +71,8 @@ las crea una vez; desde entonces son del proyecto.
   0.3.0 a `main`, P3).
 - Arranque fijo del sistema: ~22k por llamada (19 %) el 2026-12-05, frente a ~81k el 2026-12-03; queda cerrado el
   P2 de aquella retro.
+- B5 (2026-12-05, sesión `66e08634`): un worker de 41 llamadas a 115k (4,7M), 8 monitores y un `cat` de bitácora y
+  pendientes (522k arrastrados). Reglas nuevas en `AGENTS.md` y `gw-orchestrate-dealer.md` (retro B5, P2 y P3).
 
 ## Ajustes en vigor
 

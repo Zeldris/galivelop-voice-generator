@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import re
 from pathlib import Path
 
 from grun import fsutil, paths as grun_paths, queue as grun_queue
@@ -51,12 +52,17 @@ def worker_lock_path() -> Path:
     return grun_paths.worker_lock_path(paths.data_dir())
 
 
+# what a take leaves in ``attempts/q<entry>`` besides its audio: the pending audio and its temporaries, the parts of a
+# ``split`` line, and the temporaries of `wavjoin` and `engine._write_atomic` for both
+_LEFTOVER = re.compile(r"\.pending\.wav.*|\.part\d+\.wav|\.\.(pending|part\d+)\.wav\..*\.tmp")
+
+
 def clean_pending(entry: dict) -> None:
-    """Delete what a dead worker left of `entry`: the pending audio of a take, the temporary files of a print.
+    """Delete what a dead worker left of `entry`: the pending audio and parts of a take, the temporary files of a print.
     (grun calls it for each entry it recovers and swallows what it raises.)"""
     if entry["kind"] in ("voice", "line"):
         pending = orders.pending_audio_path(entry["project"], entry["key"], entry["id"])
-        found = list(pending.parent.glob(pending.name + "*"))
+        found = [item for item in pending.parent.glob(".*") if _LEFTOVER.fullmatch(item.name)]
     else:
         order = orders.get(entry["project"], entry["key"])
         attempt = next(a for a in order["attempts"] if a["id"] == entry["take"])

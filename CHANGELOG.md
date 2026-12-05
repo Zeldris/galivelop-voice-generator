@@ -25,6 +25,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Print-only voices: the UI and the simulator offer no sheet and no "more takes" and no longer promise to queue
+  prints; their take without audio can be chosen, and a cloned voice missing prints with nothing queued offers to make
+  them. A lost print makes the line fail with `worker.print_lost`, and importing the same file again restores it.
+- Submitting the same clip or print again with an explicit locale changes the locale of its take; `take replay` of a
+  line uses the locale stored in its take. Clip and print messages, the CLI help, the READMEs and `docs/api.md` match.
+- `take replay` can be cancelled (SIGINT, SIGTERM, SIGHUP) while it waits for the machine lock or for memory and while
+  the engine runs: it removes its folder, stores nothing and fails with `take.replay_cancelled`.
+- The worker holds the machine lock while it deletes leftover folders, so it cannot delete the one of a `take replay`
+  that has just started, and it removes the queue entry folders this leaves empty.
+- Recovery also deletes the parts of a `split` line and their temporary files; a take whose analysis cannot read the
+  audio still gets its `sha256` when it can be computed.
 - UI: error messages without text from the API show `ui.error.code` (also in the queue bar) instead of a fixed
   English string.
 - `gvoice fx apply` reports a clear error when the output is a directory, has no name or is not a `.wav` file, writes

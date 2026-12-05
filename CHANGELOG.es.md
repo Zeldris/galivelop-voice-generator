@@ -25,6 +25,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Voces de huella sola: la interfaz y el simulador no ofrecen ficha ni «más tomas» ni prometen encolar huellas; su
+  toma sin audio se puede elegir, y una voz clonada a la que le faltan huellas sin nada en cola ofrece hacerlas. Una
+  huella perdida hace fallar la frase con `worker.print_lost`, y volver a importar el mismo archivo la repone.
+- Reenviar el mismo clip o huella con un locale explícito cambia el de su toma; `take replay` de una frase usa el
+  idioma guardado en su toma. Los mensajes de clip y huella, la ayuda de la CLI, los README y `docs/api.md` concuerdan.
+- `take replay` se puede cancelar (SIGINT, SIGTERM, SIGHUP) mientras espera el candado de máquina o memoria y mientras
+  corre el motor: borra su carpeta, no guarda nada y falla con `take.replay_cancelled`.
+- El trabajador tiene el candado de máquina mientras borra las carpetas sobrantes, así que no puede borrar la de un
+  `take replay` recién empezado, y quita las carpetas de entrada de la cola que eso deja vacías.
+- La recuperación borra también las partes de una frase `split` y sus temporales; una toma cuyo análisis no puede leer
+  el audio conserva su `sha256` si se puede calcular.
 - Interfaz: los errores sin texto de la API enseñan `ui.error.code` (también en la barra de cola) en vez de una
   cadena fija en inglés.
 - `gvoice fx apply` da un error claro si la salida es un directorio, no tiene nombre o no es un `.wav`, escribe a

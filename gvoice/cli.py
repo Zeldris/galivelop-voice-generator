@@ -17,9 +17,10 @@ import traceback
 from pathlib import Path
 
 from . import (__version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects,
-               queue, replay, schema, server, sheet, worker)
+               queue, replay, schema, sheet, worker)
 from .errors import GvoiceError
 
+DEFAULT_UI_PORT = 8765  # `server.DEFAULT_PORT`, repeated so that `server` is only imported by `gvoice ui`
 LANGS = ("es", "en")
 
 
@@ -120,7 +121,7 @@ def _build(lang: str) -> argparse.ArgumentParser:
          opt("--devices", "cli.arg.bench_devices"), opt("--steps", "cli.arg.bench_steps"),
          opt("--seed", "cli.arg.bench_seed", type=int, default=bench.DEFAULT_SEED),
          opt("--out", "cli.arg.bench_out"))
-    leaf(top, "ui", "cli.cmd.ui", opt("--port", "cli.arg.port", type=int, default=server.DEFAULT_PORT),
+    leaf(top, "ui", "cli.cmd.ui", opt("--port", "cli.arg.port", type=int, default=DEFAULT_UI_PORT),
          opt("--host", "cli.arg.host", default="127.0.0.1"))
     leaf(top, "work", "cli.cmd.work", opt("--once", "cli.arg.once", action="store_true"))
     g = group(top, "fx", "cli.cmd.fx")
@@ -158,10 +159,12 @@ def _read_order(source: str) -> dict:
     except (OSError, ValueError) as exc:  # includes UnicodeDecodeError
         raise GvoiceError("cli.order_unreadable", path=source, reason=str(exc))
     sample = order.get("sample") if isinstance(order, dict) else None
-    if source != "-" and isinstance(sample, dict) and isinstance(sample.get("audio"), str) and sample["audio"]:
-        # a relative audio path is relative to the order file, not to where gvoice was run
-        audio = os.path.expanduser(sample["audio"])
-        sample["audio"] = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
+    if isinstance(sample, dict) and isinstance(sample.get("audio"), str) and sample["audio"]:
+        audio = os.path.expanduser(sample["audio"])  # a home path, from a file or from stdin
+        if source != "-":
+            # a relative audio path is relative to the order file, not to where gvoice was run
+            audio = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
+        sample["audio"] = audio
     return order
 
 
@@ -447,10 +450,13 @@ def _bench(args, out: _Out) -> int:
         raise GvoiceError("bench.bad_steps", steps=", ".join(unknown), allowed=", ".join(bench.STEPS))
     model_ids = bench.split_list(args.models, produce)
     devices = bench.split_list(args.devices, [(machine.get("engine") or {}).get("device") or "cpu"])
-    for option, value in (("--steps", steps), ("--devices", devices),
-                          ("--models", model_ids if set(steps) & {"print", "produce"} else steps)):
-        if not value:
+    uses_models = bool(set(steps) & {"print", "produce"})
+    for option, empty in (("--steps", not steps), ("--devices", not devices),
+                          ("--models", uses_models and not model_ids)):
+        if empty:
             raise GvoiceError("bench.empty_list", option=option)
+    if args.models is not None and not uses_models:
+        print(out.t("bench.models_ignored", steps=", ".join(steps)), file=sys.stderr)
     target = Path(args.out).expanduser().resolve() if args.out else bench.default_out().resolve()
     doc = bench.run(engine.get_engine(), machine, model_ids, devices, steps, args.seed, target, out.lang)
     if out.as_json:
@@ -495,7 +501,11 @@ def _run(args, out: _Out) -> int:
         try:
             with _cancel_on_signals() as cancelled:
                 found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled)
+            if cancelled():  # a signal after the last `should_cancel` query still cancels
+                raise GvoiceError("take.replay_cancelled", take=args.take, order=args.key)
         except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
+            if os.environ.get("GVOICE_DEBUG") == "1":
+                traceback.print_exc()
             print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
             return 2
         if out.as_json:
@@ -517,6 +527,7 @@ def _run(args, out: _Out) -> int:
         else:
             out.line("cli.out.fx_applied", dst=args.dst, name=chain["name"])
     elif cmd == "ui":
+        from . import server  # only this command needs the web server
         return server.serve(args.port, args.host, out.lang)
     elif cmd == "work":
         handled = worker.run(once=args.once, lang=out.lang)

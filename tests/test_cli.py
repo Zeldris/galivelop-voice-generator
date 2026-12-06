@@ -126,6 +126,19 @@ class SampleOrderTests(CliBase):
             result = self.js("order", "submit", PROJECT, path)
         self.assertEqual(len(result["order"]["attempts"]), 1)
 
+    def test_tilde_in_audio_is_expanded_for_an_order_from_stdin_too(self):
+        self.add_project()
+        home = self.tmp / "home"
+        home.mkdir()
+        from tests.test_orders import make_wav
+        make_wav(home / "voice.wav")
+        order = {"type": "voice", "key": "narrator", "locale": "es-ES", "sample": {
+            "audio": "~/voice.wav", "text": "Amanece en la Hondonada.", "source": "own recording",
+            "license": "CC0-1.0"}}
+        with mock.patch.dict(os.environ, {"HOME": str(home)}):
+            result = self.js("order", "submit", PROJECT, "-", stdin=json.dumps(order))
+        self.assertEqual(len(result["order"]["attempts"]), 1)
+
     def test_submit_of_a_sample_voice_says_the_take_is_ready_not_zero_queued(self):
         self.add_project()
         path = self.sample_file()
@@ -339,6 +352,38 @@ class GeneralTests(CliBase):
                 code, _out, err = self.run_cli("project", "list")
         self.assertIn("Traceback", err)
         self.assertIn("unexpected error", err)
+
+    REPLAY = ("take", "replay", PROJECT, "k", "1")
+    SAME = {"same": True, "sha256": "x", "expected": "x", "device": "cpu", "at": "t"}
+
+    def test_replay_error_has_a_traceback_only_with_debug(self):
+        with mock.patch("gvoice.cli.replay.replay", side_effect=RuntimeError("kaput")):
+            _code, _out, err = self.run_cli(*self.REPLAY)
+            self.assertNotIn("Traceback", err)
+            with mock.patch.dict(os.environ, {"GVOICE_DEBUG": "1"}):
+                code, _out, err = self.run_cli(*self.REPLAY)
+        self.assertEqual(code, 2)
+        self.assertIn("Traceback", err)
+        self.assertIn("kaput", err)
+
+    def test_replay_signal_after_the_last_query_still_cancels(self):
+        import signal
+
+        def replay(*_a, should_cancel=None, **_k):
+            should_cancel()  # the last query: nothing yet
+            os.kill(os.getpid(), signal.SIGTERM)  # arrives after it
+            return dict(self.SAME)
+        with mock.patch("gvoice.cli.replay.replay", side_effect=replay):
+            code, out, err = self.run_cli(*self.REPLAY)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("cancel", err.lower())
+
+    def test_only_ui_imports_the_server(self):
+        code = ("import sys, gvoice.cli as c; c.main(['version']); "
+                "assert 'gvoice.server' not in sys.modules, 'server imported'; "
+                "from gvoice import server; assert c.DEFAULT_UI_PORT == server.DEFAULT_PORT")
+        done = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_version(self):
         self.assertEqual(self.ok("version").strip(), __version__)

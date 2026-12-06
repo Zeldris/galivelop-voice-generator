@@ -405,11 +405,18 @@ class TableTests(BenchBase):
         self.meminfo.write_text("MemAvailable: 8000000 kB\n")
         self.assertIsNone(bench.machine_info(self.machine)["memory_mb"])
 
+    def test_models_with_only_the_design_step_is_ignored_with_a_warning(self):
+        code, _out, err = self.bench("--steps", "design", "--models", "0.6b-base")
+        self.assertIn("--models is ignored", err)
+        _code, _out, err = self.bench("--steps", "design", "--models", "0.6b-base", lang="es")
+        self.assertIn("se ignora --models", err)
+        self.assertNotIn("ignored", self.bench("--steps", "design")[2])
+
     def test_bench_texts_exist_in_both_languages(self):
         from gvoice import i18n
         for lang in ("es", "en"):
             for key in ("bench.title", "bench.col.step", "bench.step.print", "bench.phrase.take",
-                        "bench.status.cancelled", "cli.cmd.bench", "error.bench.bad_steps"):
+                        "bench.status.cancelled", "cli.cmd.bench", "error.bench.bad_steps", "bench.models_ignored"):
                 self.assertNotEqual(i18n.t(key, lang, steps="a", allowed="b", option="o", code="c"), key, (lang, key))
 
 

@@ -13,7 +13,7 @@ import { api } from '../api.js';
 import { busy } from '../async-guard.js';
 import { icon } from './icons.js';
 import { createWaveform } from './waveform.js';
-import { bucketsFor, canChoose, hasAudio, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
+import { bucketsFor, canChoose, canMakePrints, hasAudio, isPrintTake, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
 import { warningList } from './sheet-warnings.js';
 
 const PRINT_KEY = { done: 'ui.take.print.done', running: 'ui.take.print.running', queued: 'ui.take.print.queued', pending: 'ui.take.print.pending' };
@@ -46,7 +46,8 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   const prints = type === 'voice' ? h('div.take-prints') : null;
   const candidateBtn = h('button.btn.btn-toggle', { type: 'button', onclick: () => toggleState('candidate') }, t('ui.take.markCandidate'));
   const discardBtn = h('button.btn.btn-toggle.btn-danger-toggle', { type: 'button', onclick: () => toggleState('discarded') }, h('span', { aria: { hidden: true } }, '✗ '), t('ui.take.markDiscard'));
-  const chooseBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => choose() }, icon('check'), ' ', t('ui.take.choose'));
+  const chooseLabel = h('span', {}, t('ui.take.choose'));
+  const chooseBtn = h('button.btn.btn-primary', { type: 'button', onclick: () => choose() }, icon('check'), ' ', chooseLabel);
   const why = h('p.hint.take-why');
   const noteId = `note-${Math.random().toString(36).slice(2, 8)}`;
   const noteBox = h('textarea', { id: noteId, rows: 2, maxlength: 2000, oninput: () => { dirty = true; saveBtn.disabled = false; } });
@@ -86,7 +87,8 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   });
   /** Same path as the buttons (one request at a time per card, the current state read when it runs). */
   const toggleState = (state) => mark(take.state === state ? 'new' : state);
-  const chooseIfAllowed = () => (take && canChoose(order, take) ? choose() : undefined);
+  const mayChoose = () => canChoose(order, take) || canMakePrints(order, take, models, entries);
+  const chooseIfAllowed = () => (take && mayChoose() ? choose() : undefined);
 
   /** Pinta la ficha de escucha de la toma: crea las filas si cambió la lista de criterios y, si no, solo su estado. */
   function paintListening() {
@@ -211,7 +213,8 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     const origin = (order && order.sample) || {};
     replace(meta, [sample && origin.source ? t('ui.take.sampleSource', { source: origin.source }) : null,
       sample && origin.license ? t('ui.take.sampleLicense', { license: origin.license }) : null,
-      !sample && take.seed !== undefined && take.seed !== null ? t('ui.take.seed', { seed: take.seed }) : null,
+      !sample && take.seed !== undefined && take.seed !== null ? t('ui.take.seed', { seed: take.seed })
+        : (take.origin === 'clip' || isPrintTake(take) ? t('ui.take.noSeed') : null),
       hasAudio(take) ? mmss(take.audioMs) : null, take.device || null].filter(Boolean).join(' · '));
     const audible = hasAudio(take);
     play.hidden = !audible; time.hidden = !audible; wave.node.hidden = !audible; noAudio.hidden = audible;
@@ -220,9 +223,12 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     candidateBtn.setAttribute('aria-pressed', String(take.state === 'candidate'));
     discardBtn.setAttribute('aria-pressed', String(take.state === 'discarded'));
     discardBtn.disabled = chosen;
-    chooseBtn.hidden = chosen;
-    chooseBtn.disabled = !canChoose(order, take);
-    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible ? t('ui.take.chooseNoAudio') : null);
+    const makePrints = canMakePrints(order, take, models, entries);
+    chooseBtn.hidden = chosen && !makePrints;
+    chooseBtn.disabled = !mayChoose();
+    replace(chooseLabel, t(makePrints ? 'ui.take.makePrints' : 'ui.take.choose'));
+    replace(noAudio, t(isPrintTake(take) ? 'ui.take.printOnly' : 'ui.take.noAudio'));
+    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible && !isPrintTake(take) ? t('ui.take.chooseNoAudio') : null);
     why.hidden = !why.firstChild;
     const checks = takeChecks(take);
     checksBox.hidden = !checks;
@@ -233,7 +239,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     if (prints) {
       replace(prints, h('b.label', {}, t('ui.take.prints')),
         h('ul.take-print-list', {}, printStates(take, models, entries).map((p) => h('li.print.print-' + p.status, {}, h('span', { aria: { hidden: true } }, PRINT_MARK[p.status] + ' '), t(PRINT_KEY[p.status], { model: p.model })))),
-        chosen ? null : h('p.hint', {}, t('ui.take.printsHint')));
+        chosen || isPrintTake(take) ? null : h('p.hint', {}, t('ui.take.printsHint')));
     }
     if (!dirty) noteBox.value = take.note || '';
     paintListening();

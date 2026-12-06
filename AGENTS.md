@@ -1,9 +1,9 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.1 -->
 # galivelop-voice-generator — instrucciones para agentes
 
 Este proyecto se trabaja por relevos: una sesión puede acabarse en cualquier momento (tokens, contenedor, cambio de
 cuenta) y la siguiente tiene que seguir **sin perder nada y sin preguntar por dónde iba**. Todo lo de este archivo
-existe para eso. El flujo es Galivelop-workflow v0.10.0; sus scripts están en `.claude/gw/scripts/`, sus skills
+existe para eso. El flujo es Galivelop-workflow v0.10.1; sus scripts están en `.claude/gw/scripts/`, sus skills
 en `.claude/skills/` y su configuración en `.claude/gw.json` (solo la lee `.claude/gw/scripts/config.py`).
 
 ## Al empezar cualquier sesión
@@ -44,7 +44,7 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 - **Al cerrar cada tarea o PR** (y cada fase), con todo subido y la bitácora al día, se pide un `/clear` en una línea,
   con el porqué (el contexto largo es casi todo el gasto); un «Siguiente» tras un cierre se contesta igual.
 - **Al cerrar cada bloque o fase, mira el CI de la última subida** con
-  `python3 .claude/gw/scripts/ci-status.py` (un rojo se lee con `--failed`, no con el registro entero del job). Un CI que no arranca (sin cuota, sin runners)
+  `python3 .claude/gw/scripts/ci-status.py` (un rojo se lee con `--failed`, no con el registro entero del job; si sigue pendiente, `--wait` en segundo plano espera su resultado). Un CI que no arranca (sin cuota, sin runners)
   cuenta como rojo: se dice a la persona y no se da nada por comprobado en el CI. Entonces vale el check pasado en
   local sobre el mismo commit (el de `.githooks/pre-push`) **solo si la persona lo confirma**, y se dice y se apunta en
   la bitácora como «comprobado solo en local». Un CI que arrancó y falló nunca se sustituye así.
@@ -158,3 +158,8 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
   perfiles de máquina en `gvoice/machine_profiles/`, textos es/en en `gvoice/locales/`. Ejemplos en `examples/`.
 - Los módulos copiados de `gimg` llevan en la cabecera `Copiado de gimg@<sha>` (D7).
 - **Skills propias** del proyecto: prefijo `gvg-`; `gw-` y las sin prefijo son del flujo y no se renombran.
+- **Ningún audio sin filtro:** cada audio se presenta a la persona con el informe del filtro automático, solo el que
+  pasa; si su oído y el filtro discrepan, se arregla el filtro.
+- **Tests de la interfaz:** necesitan `node` ≥ 18 (en la Deck, `~/.local/bin/node`); sin él se saltan enteros.
+- **Al empezar, sin releer:** la bitácora ya la imprime el gancho de inicio; `pending.md` se lista con
+  `grep -n '^- ' docs/records/pending.md | cut -c1-160` y se abre solo la entrada que toca.

@@ -95,19 +95,136 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-11
 - Refs:
+- Status: answered
+- Asked: 2026-11-30
+- Question: Gallego: ¿con qué voz probamos? a) prueba corta de dos caminos con el filtro, b) seguir solo con Matcha-Celtia (pasan2), c) solo Qwen con lectora-es
+- Recommendation: a: prueba corta de 3 trozos con dos caminos (Qwen+lectora-es leyendo gallego y Matcha-Celtia con la receta pasan2) y el filtro gallego decide qué escuchas
+- Answer: a
+- Answered: 2026-11-30
+
+## Q-12
+- Refs:
+- Status: answered
+- Asked: 2026-11-30
+- Question: Inglés: ¿misma voz que el castellano (huella lectora-es)? a) sí, b) otra voz nativa inglesa
+- Recommendation: a: inglés con la huella de lectora-es (misma voz y tono que el castellano)
+- Answer: a
+- Answered: 2026-11-30
+
+## Q-13
+- Refs:
+- Status: answered
+- Asked: 2026-11-30
+- Question: Inglés: ¿acento? a) inglés limpio, b) vale un ligero deje castellano (la narradora es española)
+- Recommendation: a: acento inglés limpio; si sale con deje castellano, se prueban semillas antes de aceptarlo
+- Answer: a
+- Answered: 2026-11-30
+
+## Q-14
+- Refs:
+- Status: answered
+- Asked: 2026-11-30
+- Question: Orden: a) gallego y luego inglés, b) inglés primero (más rápido) y luego gallego
+- Recommendation: a: gallego primero como pides; si se atasca, se adelanta el inglés y el gallego sigue después
+- Answer: a
+- Answered: 2026-11-30
+
+## Q-15
+- Refs:
+- Status: answered
+- Asked: 2026-12-05
+- Question: Actualizar ramas (2026-12-05): main y ccr-5e26fc26-igtd9z quedaron al día; fusionar origin/main en claude/via1-clonado choca en la misma lógica por los dos lados (queue.py, worker.py, cli.py, orders.py, effects.py, interfaz). ¿Cómo seguir? a) tarea aparte que porta C2/C3 sobre la cola de R3, b) dejar la rama sin fusionar de momento
+- Recommendation: a: tarea propia con la cola ya acabada; hoy no se fusiona
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-16
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: La guarda 0.8.2 bloquea al subagente de la fusión: ¿a) traer antes el flujo de main, b) terminar en una sesión abierta en el worktree?
+- Recommendation: a: traer antes el flujo 0.10.1 a la rama
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-17
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: main tiene voces sample y la rama voces clip: ¿cómo se fusionan?
+- Recommendation: conservar las dos y unificar en tarea aparte
+- Answer: conservar las dos y unificar aparte
+- Answered: 2026-12-05
+
+## Q-18
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: Q-1 a Q-5 repetidas entre main y la rama: ¿renumerar?
+- Recommendation: renumerar las de la rama a Q-11 a Q-15
+- Answer: renumerar
+- Answered: 2026-12-05
+
+## Q-19
+- Refs: Q-5
+- Status: answered
+- Asked: 2026-12-05
+- Question: B1 y B2 hechos en los dos lados: ¿cómo quedan en el plan?
+- Recommendation: una fila por barrido citando ambos commits
+- Answer: una fila por barrido
+- Answered: 2026-12-05
+
+## Q-20
+- Refs:
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro antes de main, P1: proponer al flujo que el pre-commit rechace un commit que quita líneas del ledger. ¿a) aprobar, b) rechazar?
+- Recommendation: a: aprobar
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-21
+- Refs:
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro, P2: un solo barrido de leves B5 (voces por huella + worker.py) en la versión siguiente a 0.3.0. ¿a) aprobar, b) solo el de huella, c) rechazar?
+- Recommendation: a: aprobar
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-22
+- Refs:
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro, P3: nota en gw-opt-tokens.md para no leer pending.md entero. ¿a) aprobar, b) rechazar?
+- Recommendation: a: aprobar
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-23
+- Refs: B5
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo va B5 (claude/b5-leves) a main? (a) en su propio PR ahora; (b) junto con C4-C7
+- Recommendation: a: PR propio ahora (retro y cierre), así C4-C7 parte de main con B5 dentro y su PR es más pequeño
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-24
+- Refs:
 - Status: open
 - Asked: 2026-12-04
 - Question: Pedido Portal 2026-12-04: ¿qué voz y vía usamos para gallego e inglés? En main solo existe lectora-es; el pedido las llama lectora-gl y lectora-en a falta de confirmar
 - Recommendation: Sí: gl y en con las vías de claude/via1-clonado (en = huella de lectora-es, Q-2 a; gl = Qwen+lectora-es o Matcha-Celtia según lo decidido allí); en la Deck, mirar los nombres reales de voz del proyecto portal y escribir los 34 pedidos con el mismo script
 
-## Q-12
+## Q-25
 - Refs:
 - Status: open
 - Asked: 2026-12-04
 - Question: Pedido Portal 2026-12-04: ¿respello los nombres propios según la nota de pronunciación del pedido, o dejo el texto tal cual (como pediste)?
 - Recommendation: Respellear en el JSON (como en el pedido de 2026-11-24, que funcionó) y guardar el texto original en el .md; si no, «Galivelop», «Steam Deck» o «Claude Code» suenan con fonética española
 
-## Q-13
+## Q-26
 - Refs:
 - Status: answered
 - Asked: 2026-12-04

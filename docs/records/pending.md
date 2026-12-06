@@ -4,15 +4,47 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
+  `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
+  `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.
+- **Pedido del Portal del 2026-12-05** (visto el 2026-12-05; en su repo, `docs/records/pedido-voces-2026-12-05.md`,
+  commits `06de9ca` y `0a15a8e`, este último sin subir): 12 audios sin generar, 4 trozos en es, gl y en:
+  `galivelop-terminal` `02-vistazo`, `05-tecnica` y `06-avance`, e `inicio/02-proyectos` (texto en su
+  `docs/records/pendiente-inicio/guion-proyectos.json`). No están en la cola ni en una tanda. El pedido del 11-24 de
+  más abajo figura cubierto el 11-30 en el `LEEME.md` del proyecto: confirmarlo y quitar su entrada.
+- Leve de la revisión de B5 (2) (`4fcf6a7..ba1b92c`, 2026-12-05): `_LEFTOVER` (`gvoice/queue.py:57`) y `_QUEUE_FOLDER`
+  (`gvoice/worker.py:116`) repiten nombres que crean `orders.pending_audio_path`, `worker._split_line`,
+  `engine._write_atomic` y `outputs.atomic_output`; exponerlos desde donde se crean. Observación: una señal que llega
+  tras la última consulta de `should_cancel` en `take replay` se ignora (`gvoice/cli.py:~527`).
+- Observaciones de la revisión de la fusión de Q-15 (2026-12-05), sin arreglar:
+  - En una frase partida, la pausa de 450 ms más los silencios de cada trozo pueden acercarse a `innerSilenceMaxMs` (1200): comprobarlo en la Deck.
+  - `docs/api.md` no dice que `take replay` de una frase anterior a corregir el texto del clip de su voz siempre sale «distinto».
+- **Tarea: unificar las voces `sample` y `clip`** (fusión de `main` en la rama de 0.3.0, 2026-12-05; la persona
+  aceptó conservar las dos en la fusión y unificarlas aparte).
 - Observación de la revisión de bloque 0.3.1-0.3.2: formato WAV que acepta el códec de Qwen (comprobar en la Deck, 0.3.3; no se toca desde aquí). El resto de los leves de esa revisión se arregló el 2026-11-26.
 - **Pedido del Portal del 2026-11-24** ([`pedido-portal-2026-11-24.md`](pedido-portal-2026-11-24.md)): regrabar 7 trozos con `lectora-es` en la Deck (motor real) y, al entregar, decir cuáles están aprobados para pasarlos a MP3.
+- Hallazgos leves de la revisión de bloque de 0.3.0 (2026-12-05), sin arreglar en este PR (no vuelven a revisarse en él):
+  - Los límites de 3 a 30 s del clip están repetidos en `order.schema.json` y en `cli.arg.clip` (es/en).
+  - `wavjoin.py` rellena el silencio con `0x00`, que en PCM de 8 bits chasquea (debe ser `0x80`).
+  - `worker.py:184` `sum(...) or None` convierte una carga de 0 ms en «desconocida».
+  - `effects.py:167`: con un enlace, no se conserva el modo del destino y la extensión `.wav` se mira antes de `realpath`.
+  - Observación: `wavjoin` `split` parte la frase en abreviaturas («Sr. García», «p. ej.») y mete 450 ms de pausa.
+- **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
+  actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
+  todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.
+- **Tarea: diccionario de pronunciación por idioma** (pedida por la persona, 2026-12-05; base de la 0.5.0). Reunir en el
+  repo, como datos por idioma (es, gl, en), las reescrituras para el motor y las equivalencias del filtro que hoy están
+  sueltas en `<datos>/proyectos/portal/escucha/tandas/lote.py`, `lote_gl.py` y `lote_en.py` (`SUST`, `INGLES*`, `REF*`,
+  `KS`, `gal()`), marcando lo aprobado de oído; los tres scripts leen de ahí. Para el gallego, contrastar con la tabla de
+  `docs/investigacion/2026-12-01-auditoria-fonetica-gl.md` (rama `claude/audit-fonetica`, sin fusionar). Además de
+  fonemas, tiene que tener en cuenta los signos de puntuación (pausas, preguntas, entonación), la acentuación (tildes,
+  tónica, timbre de vocales) y lo demás que cambie cómo suena (números, siglas, nombres extranjeros). Criterio de
+  hecho: mismo texto de motor y de referencia que hoy para las tandas del 2026-12-05. Empieza con la cola de voces
+  parada.
+- **Audio es del Portal (2026-11-30)**, decidido por la persona: (1a) los guiones adelantados se escriben como pedido en `<datos>/proyectos/portal/escucha/adelanto/<pagina>@<versión>/` (`.txt` + `.wav`), sin tocar el repo del Portal; (2) solo `vistazo`, `avance` e `inicio/02-proyectos`; (3) regla para el Portal: la versión solo en `vistazo` (pedido en `<datos>/proyectos/portal/PEDIDOS-AL-PORTAL.md`); (4) orden: los 8 desfasados + `inicio` 05/06 (tanda `t1`), luego los 26 sin audio y Model Atlas, luego los adelantados; (5) receta `lectora-es` (huella, semillas 7, 3, 11, 21…) y **que suene como `inicio`**: `engine/verif/filtro.py --como-inicio` (tono 172-196 Hz, vaivén ≤ 3,4 st; calibrado con `inicio` y con las `equipo` 01/04 rechazadas; solo dos negativos, provisional). Aprobadas antes y fuera de esa banda: `image-generator/02`, `unirse/01`, `tarkor/01`, `novedades/01`, `toveriai/07`. El venv de `verif` se rompió con el Python 3.14 del SDK: apunta a un 3.13 de `uv` (`pyvenv.cfg.bak` guarda el anterior); ese Python revienta al importar `pandas` (NISQA) por la config de OpenSSL del Flatpak: correr con `OPENSSL_CONF=/dev/null`. `lote.py` compara el ASR con el texto del motor (`X.txt`), no con el del guion (los nombres salían como errores), salvo los nombres ingleses que el ASR escribe en inglés (Code, JUnit, Mockito, Vitest, Ollama, Wirtz; Qwen no, sale «Chuen»): `X.ref.txt`, y parte los trozos de más de 90 palabras por frases (el motor se saltaba frases), con una pausa total de 0,45 s rellena de ruido bajo; si la unión no pasa, prueba la siguiente semilla buena de una parte. `verif.py` pasa a palabras las cifras del ASR en castellano (`0.10` → «cero punto diez») y deletrea las siglas (IG → «i ge»); `filtro.py` no cuenta como error un nombre que el ASR parte en varias palabras («Orienteed» → «Oriente Eid») ni varias que junta en una («to Veri AI» → «Toberiai»). Llevarlo a `gvoice` en C4-C7.
 - **Pedido del Portal del 2026-12-04** ([`pedido-portal-2026-12-04.md`](pedido-portal-2026-12-04.md)): 17 trozos por idioma (Terminal 7, Voice Generator 7, Model Atlas 02/03/06) en es, gl y en, a `final/<idioma>/<slug>/<nn>-<seccion>.wav`. Escritos como pedidos `line` solo los 17 de castellano (`lectora-es`) en [`pedido-portal-2026-12-04/`](pedido-portal-2026-12-04/), con el texto tal cual; **sin generar** (en la nube solo hay motor falso: falta la Deck). Gallego e inglés **sin escribir**: este repo (`main`) no tiene voces `lectora-gl` ni `lectora-en`; según `claude/via1-clonado`, en = huella de `lectora-es` (Q-2 a) y gl = Qwen+`lectora-es` o Matcha-Celtia, con herramientas fuera del repo; falta que la persona confirme voz y vía. Nada aprobado todavía.
 - Hallazgos leves de la revisión de bloque de la lectora es (F2-F3, locale y efectos), sin arreglar en este PR (no vuelven a revisarse en él):
-  - `gvoice/effects.py` `apply` no comprueba que `dst` y `src` sean el mismo archivo (`samefile`) y ffmpeg corre con `-y`: lo sobrescribiría mientras lo lee.
-  - `gvoice/effects.py` `apply` no pasa `-f wav` y escribe directo en `dst`: debería escribir a un temporal y `os.replace`.
-  - Un locale desconocido lanza `ValueError` en vez de un `GvoiceError` traducido (`VoiceRunner._take` de `worker.py`, `speech_locale.py:17`).
-  - `gvoice/effects.py:76-85` `load_chain` no sanea el nombre del preset, y un preset tapa a un archivo local del mismo nombre.
-  - `gvoice/effects.py` comprueba `_SUPPORTED` dos veces (`_step` y `apply`).
+  - Un locale desconocido lanza `ValueError` en vez de un `GvoiceError` traducido (`worker.py:183`, `speech_locale.py:17`).
   - `gvoice/queue.py:239` usa un criterio truthy para `locale` y `orders.py` usa `is not None`: unificarlos.
   - `tests/test_install.py:235` se salta en Flatpak en vez de hacer configurable la ruta de `/.flatpak-info`.
   - `tests/test_peaks.py`: el umbral de 1,0 s de `is_fast` es frágil (falla en la Deck).
@@ -25,7 +57,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Hallazgos leves de la revisión de bloque F5.4, sin arreglar en este PR: `peaks.py` toma la duración y las cubetas de la cabecera de un WAV truncado, no de los frames leídos.
 
 - Hallazgos leves de la revisión de bloque F5.3, sin arreglar en este PR: `sheetWarnings` de `sheet-warnings.js` solo lo usan los tests y el respaldo del icono está en dos sitios (`warningItems` y `warningIcon`); el botón que abre el diálogo de la ficha se pierde si la lista se rehace con el diálogo abierto, y el foco cae a `body`.
-- Hallazgo leve de la revisión de bloque F5.2, sin arreglar en este PR: los tests del JS pasaron de `test_ui.py` (estáticos) a `test_ui_js.py`, que se salta entero sin `node` ≥ 18; en la Deck (Flatpak) el check local no los corre: comprobar si hay `node` allí o dejar los estáticos como respaldo.
 - **F5, decisiones y recursos para la persona** (`docs/plan.md` § «F5 en detalle»): confirmar los pasos [P] y el orden F3 → F4+F5; encargar en GVIG el logo (símbolo + lockup) y decidir quién dibuja los iconos de interfaz.
 - `gvoice ui --host ::1` (IPv6) sin probar: el contenedor de la nube no tiene IPv6 y `test_ipv6_loopback_is_served` se salta; lo comprueba la persona en la Deck o su equipo.
 - Hallazgos leves de la revisión de bloque F5.1, sin arreglar en este PR: carrera en `i18n.load` con cambios rápidos de idioma; `api.bad_host` no hace caso de `?lang=`; `cli.py` importa `server` en cada orden; `server.main` repite el argparse de `gvoice ui`; `api_contract.match` parte los patrones y `i18n.available()` hace glob en cada petición.
@@ -38,7 +69,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `check_installed` no comprueba los modelos de huellas.
   - El rollback de huellas puede borrar el par bueno anterior, y `print_not_written` pasa `path.suffix` en vez de la ruta.
   - Carreras de señales en `_kill_group`/`Popen`.
-  - `recover_orphans` antes de `clean_workdirs` deja carpetas `q<entrada>` vacías.
   - El comentario de `engine_qwentts.py:49` sobre el proyecto.
   - `models fetch` concurrentes comparten `.part`, sin fsync de la carpeta y con progreso solo al 0 y 100 %.
   - `is_cancel_requested` cada 50 ms.
@@ -63,18 +93,36 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `tests/test_changelog.py`: la constante `GIMG` conserva el nombre de la copia (es de gvoice); renombrarla.
 - Dos tests fallan en la Deck ya en `main`: `test_install…no_compiler_and_no_flatpak_fails_clearly` (127 != 1 dentro del Flatpak) y `test_peaks…is_fast` (0,82-0,86 s frente a 0,7 s).
 - Preset `lectura` sin afinar con voz real (denoise 0,5, dereverb 0,4, trimSilence -50 dB/150 ms); el primer commit de efectos pasa de 400 líneas.
-- Leves de la revisión fase 1 F5.9 (2026-11-17), sin arreglar:
-  - `gvoice/ui/js/queue-model.js:41` `errorOf` cae a la cadena fija en inglés `error: <code>` en vez de usar la clave `ui.error.code`.
-  - `loading()` vive en `gvoice/ui/js/components/shortcuts.js` y `projects-view.js`/`project-view.js` lo importan solo por eso: su sitio es `dom.js`.
-  - Dos líneas en blanco seguidas tras los imports en `project-view.js` y `projects-view.js`.
+- 2026-11-17 — Llevar a `gvoice` lo que se hizo a mano para el Portal (scripts en `proyectos/portal/escucha/via1/run/`, fuera del repo):
+  - Clonado por huella (`--ref-spk`) para `lectora-es`; hoy el código la genera con VoiceDesign e instrucción.
+  - Comprobación automática de cada toma: nivel y cruces por cero (`check.py`) y, con whisper.cpp, WER contra el guion y **omisiones de 3 o más palabras** (`wer.py`; los números en cifras no cuentan). Las tomas de Chatterbox se dieron por buenas y eran un pitido, y Qwen se salta frases en trozos largos con enumeraciones.
+  - Trozos largos frase a frase con 0,45 s de pausa (`frases.sh`) cuando una toma omite texto; probar semillas antes.
+  - Pronunciación desde las `notas` del guion (`pron.py`): tildes en nombres inventados; los nombres en inglés se dejan tal cual (la persona); `toVeriAI` → «to Veri AI».
+  - Leer los guiones del Portal (`Portal-Galivelop/src/data/guiones/<pagina>.json`) y dejar lo aprobado en `final/es/<pagina>/<nn>-<seccion>.wav`.
+- 2026-11-17 — Gallego (`gl`) para `final/gl/`: ni Qwen3-TTS ni Chatterbox lo declaran y `locale` no lo admite; buscar motor o probar si se defienden. La persona elige (2026-11-17) **voz gallega nativa, de mujer adulta** (no la huella de `lectora-es`); investigación en `docs/investigacion/2026-11-17-voz-gallega.md`; los guiones `gl` los escribe el Portal. **Tono:** el mismo que `lectora-es` (referente de oído: la Galadriel del doblaje de España: serena, cálida, solemne sin teatro) con el acento y la entonación gallegos; la persona, gallega, será exigente con la pronunciación. **Base elegida (2026-11-17): Celtia** (la persona aprueba la muestra de la demo, `escucha/gl-demo/`). Licencia: la persona decide **no consultar a la USC**: uso sin ánimo de lucro, nacido de la investigación del generador, con atribución «Voz gallega: Celtia, Proxecto Nós (USC), Apache-2.0» en el README del generador y en el Portal (créditos o pie).
+- 2026-11-18 — Portal `final/es`: la voz de la cabecera de `inicio` y la de `equipo` (y quizá otras páginas) no suenan a la misma persona. El modelo a seguir es la **primera voz generada, la de `inicio`**; revisar y rehacer las que se aparten **al cerrar el gallego** (lo pide la persona). **En pausa (2026-11-24):** 4 tomas de `equipo` sin oír en `escucha/es-tono/equipo/para-oir/` (01-s3, 02-s17, 03-s21, 04-s3); quedan image-generator/07, workflow/06, toveriai/03, tarkor/08.
+- 2026-11-18 — **Para la retro de 0.3.0 (lo pide la persona): convertir en regla determinista** que ningún audio generado se presente a la persona sin pasar un filtro automático. Casuística: dos rondas de audio gallego (`escucha/gl-portal/`, `escucha/gl-ficha/`) se le pasaron para escuchar con ruidos y cortes. El único control era whisper genérico con WER, que castellaniza el gallego y no ve ruidos ni cortes; los resultados se le daban en tabla sin aprobar ni suspender nada. Propuesta: un script de filtro (ASR calibrado con voz humana de la lengua, detector de cortes y DNSMOS por tramos) con umbral, que se corre al final de cada lote y deja en una carpeta aparte solo lo que pasa; y una regla en `AGENTS.md` o una comprobación que impida decir «escúchalo» sin su informe. Vale para gl, es y en.
+- **Interpretación en castellano sin medir (2026-11-18):** los 10 audios de `final/es` rehechos con otra semilla
+  no difieren en sonido (NISQA) de los aprobados: se rechazaron por la interpretación. El filtro no mide entonación;
+  hace falta una comprobación de prosodia (y apuntar el motivo de cada rechazo en `engine/verif/corpus/juicios.csv`).
+- **`gw-opt-ai` no cubre voz (2026-11-18, para el repo del flujo, Galivelop-workflow):** la skill está hecha para
+  modelos de texto (tok/s, primer token, caché KV, `num_ctx`, RAG). La persona decide **ampliarla, no crear otra
+  skill**: una referencia por tipo de modelo (`references/speech.md`; luego `image.md` para `gimg`) con sus medidas,
+  ajustes y calidad; el paso 2 pasa de «RAG» a «calidad del tipo de modelo» (en voz, el filtro de audio y los juicios
+  de oído); `measure.py` saca el factor de tiempo real (`app.duration_ms` / `app.voice.audio_ms`) cuando la línea trae
+  audio, y tok/s solo con tokens. Se hace desde una sesión en el repo del flujo, no editando la copia de aquí.
+- **Los motores de 0.3.0 no escriben el registro por llamada (2026-11-18):** `engine/*/gen.py` (Matcha-Celtia,
+  StyleTTS2) corren fuera del trabajador y no dejan líneas en `log.jsonl`, así que su rendimiento no se puede medir.
+  Hacer que escriban el mismo formato (`gvoice/log.py`: perfil, dispositivo, `duration_ms`, `load_ms`, `audio_ms`,
+  memoria). Además, rellenar `.claude/gw/gw-opt-ai.md` (banco de pruebas, tiempos aceptables, script de parada):
+  el único registro (`portal`, 17-nov) es una prueba de humo y no vale como ronda.
 - Flujo (upstream, 2026-11-18): la fusión de settings.json de apply.py v0.8.0 añade PreToolUse ^(Read|Bash)$ → whole-read.py sin quitar el Read antiguo, y el gancho corre dos veces en cada Read; aquí se quitó a mano. Llevarlo a Galivelop-workflow.
+- Flujo (upstream, 2026-11-24): `tests-for.py` da por fallido un archivo cuya clase se salta en `setUpClass` (corre 0 tests y lo toma por un patrón `-k` sin tests), y bloquea el `pre-push` de la rama. Aquí se esquivó saltando por test en `tests/test_ui_js.py`; llevarlo a Galivelop-workflow.
+- 2026-12-01 — Regla de lentitud de `tandas/lote_gl.py` (`PPM_MIN` 133 palabras/min): rechaza tomas aprobadas de oído (`inicio/05` p1-s41 a 118, partes cortas de 109-130). Palabras por minuto no mide lo «deletreado»; en `image-generator/01-cabecera` la causa era la «shh» larga de la «x» (con `X_GL=sh` pasó). Medir otra cosa (pausas dentro de la frase, sílabas/s) o quitarla; candidata para la auditoría fonética 0.5.0.
 - Leves de la revisión de bloque f17fbf9-0.4.1 (2026-11-26), sin arreglar: `cli.py` ~140 expande `~` en `sample.audio` solo si el pedido viene de archivo (por stdin no); `effects.py` ~189 un fallo de `os.replace` sale como `effects.failed` («ffmpeg ha fallado») aunque ffmpeg terminó bien (código propio `effects.write_failed`); `order-model.js` `isAbsolutePath` acepta `C:\…` y el servidor es Linux, y el comentario de `buildOrder` no lista `absolute`; `voice.schema.json` ~95 no prohíbe `sampling` en la rama de muestra ni obliga a campos pese a decir «todos los campos rellenos».
 - Leves de la revisión de la fusión de `main` en 0.4.0 (2026-11-30), sin arreglar:
-  - `gvoice/worker.py:245`: si `checks.for_take` lanza `OSError`, la toma queda con `checks={"error":…}` y sin `sha256`; `replay` lo recalcula del disco.
   - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella.
-  - `gvoice/worker.py:169` `_wait_for_memory` (desde `replay.py:54`) espera con el candado de máquina y `should_cancel=lambda: False`: solo Ctrl-C la corta.
 - Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
   - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
-  - `gvoice/replay.py:268` + `worker.py:109`: `clean_workdirs` puede borrar la carpeta `.replay-*` de un `take replay` que tomó el candado justo después de `busy()`; el replay falla con `worker.unexpected`. Arreglo: `machine_lock.hold` sin espera mientras borra, o ignorar carpetas más nuevas que el arranque.
   - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
   - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.

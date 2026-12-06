@@ -278,6 +278,19 @@ class QueueTests(QueueBase):
         self.assertEqual(queue.get(1)["state"], "queued")
         self.assertFalse(pending.parent.exists())  # the audio, its temporary file and the empty folder
 
+    def test_clean_pending_deletes_only_the_leftovers_of_a_take(self):
+        self.push()
+        folder = orders.pending_audio_path(self.p, "narrator", 1).parent
+        folder.mkdir(parents=True)
+        gone = [".pending.wav", ".pending.wav.abc.tmp", ".part0.wav", ".part12.wav", "..pending.wav.x_1.tmp",
+                "..part3.wav.x_1.tmp"]
+        kept = ["audio.wav", "..audio.wav.x.tmp", ".audio.wav", "part0.wav", ".part.wav", ".partx.wav",
+                ".part0.wav.bak", "x.part0.wav", ".part0xwav", "..part.wav.x.tmp", "..pending.wav.x.bak"]
+        for name in gone + kept:
+            (folder / name).write_bytes(b"x")
+        queue.clean_pending(queue.get(1))
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(kept))
+
     def test_recovery_keeps_the_folder_of_a_take_that_has_audio(self):
         self.push()
         queue.claim()

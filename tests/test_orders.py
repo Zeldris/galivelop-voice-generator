@@ -8,7 +8,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from gvoice import engine, orders, paths, projects
+from gvoice import engine, orders, paths, projects, schema
 from gvoice.errors import GvoiceError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -555,6 +555,77 @@ class PrintTests(Base):
         self.assertEqual(orders.missing_prints(self.p, "narrator", a), [])
 
 
+class ClonedVoiceResubmitTests(Base):
+    def put(self, name, data):
+        path = self.tmp / "world" / name
+        path.write_bytes(data)
+        return name
+
+    def printed(self, model="0.6b-base", data=b"FAKE-SPK\nabc\n", name="lectora.spk"):
+        return orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                      "print": {"spk": self.put(name, data), "model": model}})
+
+    def clip(self, text):
+        with wave.open(str(self.tmp / "world" / "voz.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x10\x00" * 8000 * 4)
+        return orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+
+    def test_a_print_take_can_be_chosen_again(self):
+        self.printed()
+        orders.undo(self.p, "narrator")
+        self.assertEqual(orders.choose(self.p, "narrator", 1), {"old": None, "new": 1})
+
+    def test_corrected_clip_text_reaches_the_take_and_drops_its_prints(self):
+        self.clip("Ola a todos.")
+        att = orders.get(self.p, "narrator")["attempts"][0]
+        for model in ("0.6b-base", "1.7b-base"):
+            for path in orders.print_paths(self.p, "narrator", att, model):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x")
+            orders.set_prints(self.p, "narrator", 1, model)
+        self.clip("Ola a todos.")  # the same text: the prints stay
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), [])
+        record = self.clip("Hola a todos.")
+        take, = record["attempts"]
+        self.assertEqual((take["text"], take["prints"]), ("Hola a todos.", {}))
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"][0]["text"], "Hola a todos.")
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1), ["0.6b-base", "1.7b-base"])
+
+    def test_the_same_print_for_another_model_is_a_new_chosen_take(self):
+        self.printed()
+        record = self.printed(model="1.7b-base")
+        self.assertEqual((len(record["attempts"]), record["chosen"], list(record["attempts"][1]["prints"])),
+                         (2, 2, ["1.7b-base"]))
+        spk, _rvq = orders.print_paths(self.p, "narrator", record["attempts"][1], "1.7b-base")
+        self.assertTrue(spk.is_file())
+        self.assertEqual(len(self.printed(model="1.7b-base")["attempts"]), 2)  # the same print and model: nothing new
+
+
+class PrintReimportTests(Base):
+    def printed(self, model):
+        (self.tmp / "world" / "lectora.spk").write_bytes(b"FAKE-SPK\nabc\n")
+        return orders.submit(self.p, {"key": "narrator", "type": "voice",
+                                      "print": {"spk": "lectora.spk", "model": model}})
+
+    def test_reimporting_an_earlier_print_chooses_its_take(self):
+        self.printed("0.6b-base")
+        self.printed("1.7b-base")
+        record = self.printed("0.6b-base")
+        self.assertEqual((len(record["attempts"]), record["chosen"], record["chosenHistory"]), (2, 1, [None, 1, 2]))
+        self.assertEqual(orders.undo(self.p, "narrator"), {"old": 1, "new": 2})
+
+    def test_reimporting_a_discarded_print_is_refused_and_stores_nothing(self):
+        self.printed("0.6b-base")
+        self.printed("1.7b-base")
+        orders.mark(self.p, "narrator", 1, "discarded")
+        before = orders.get(self.p, "narrator")
+        self.assertEqual(self.code(self.printed, "0.6b-base").code, "order.choose_discarded")
+        self.assertEqual(orders.get(self.p, "narrator"), before)
+
+
 class StaleTests(Base):
     def setUp(self):
         super().setUp()
@@ -685,6 +756,192 @@ class StaleTests(Base):
     def test_attempt_specs_of_a_line_carry_its_voice(self):
         spec, = orders.attempt_specs(self.p, "narrator/intro-01")
         self.assertEqual((spec["voice"], spec["reference"]), ("narrator", self.ref1))
+
+
+class ClipTests(Base):
+    def wav(self, name="clip.wav", seconds=5.0, tone=100):
+        path = self.tmp / "world" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(bytes([tone % 256, 0]) * int(8000 * seconds))
+        return name
+
+    def clip_order(self, audio="clip.wav", **changes):
+        order = {"key": "narrator", "type": "voice", "clip": {"audio": audio, "text": "Hola a todos."}}
+        order.update(changes)
+        return order
+
+    def test_say_and_split_are_for_lines_and_a_resubmit_clears_them(self):
+        self.fixed_voice()
+        record = orders.submit(self.p, self.line(say="Doctor", split=True))
+        self.assertEqual((record["say"], record["split"]), ("Doctor", True))
+        spec, = orders.attempt_specs(self.p, "narrator/intro-01", seed=1)
+        self.assertEqual((spec["said"], spec["split"]), ("Doctor", True))
+        record = orders.submit(self.p, self.line())
+        self.assertNotIn("say", record)
+        self.assertNotIn("split", record)
+        with self.assertRaises(GvoiceError) as ctx:
+            orders.submit(self.p, self.voice(key="other", say="x"))
+        self.assertEqual(ctx.exception.code, "order.invalid")
+
+    def test_clip_makes_take_one(self):
+        rec = orders.submit(self.p, self.clip_order(self.wav(), locale="es-ES"))
+        self.assertNotIn("designSheet", rec)
+        self.assertEqual(len(rec["attempts"]), 1)
+        take = rec["attempts"][0]
+        self.assertEqual((take["id"], take["origin"], take["state"], take["seed"], take["audioMs"], take["text"]),
+                         (1, "clip", "new", None, 5000, "Hola a todos."))
+        self.assertEqual((take["locale"], take["prints"], take["note"]), ("es-ES", {}, ""))
+        self.assertEqual(len(take["sourceSha256"]), 64)
+        self.assertEqual(orders.attempt_audio(self.p, "narrator", take).read_bytes(),
+                         (self.tmp / "world" / "clip.wav").read_bytes())
+        self.assertEqual(orders.choose(self.p, "narrator", 1), {"old": None, "new": 1})
+        self.assertEqual(orders.missing_prints(self.p, "narrator", 1),
+                         projects.get(self.p)["config"]["printModels"])
+        self.assertEqual(orders.get(self.p, "narrator")["chosen"], 1)
+        self.assertEqual(len(orders.list_orders(self.p, type="voice")), 1)
+
+    def test_same_clip_adds_nothing_other_clip_adds_take(self):
+        orders.submit(self.p, self.clip_order(self.wav()))
+        self.assertEqual(len(orders.submit(self.p, self.clip_order("clip.wav"))["attempts"]), 1)
+        rec = orders.submit(self.p, self.clip_order(self.wav("otro.wav", tone=7)))
+        self.assertEqual([(a["id"], a["origin"]) for a in rec["attempts"]], [(1, "clip"), (2, "clip")])
+        rec = orders.submit(self.p, self.clip_order("clip.wav"))  # back to the first: still no new take
+        self.assertEqual(len(rec["attempts"]), 2)
+
+    def test_duration_bounds(self):
+        for seconds in (3, 30):
+            orders.submit(self.p, self.clip_order(self.wav("%d.wav" % seconds, seconds=seconds), key="v%d" % seconds))
+        for seconds in (2, 31):
+            err = self.code(orders.submit, self.p, self.clip_order(self.wav("%d.wav" % seconds, seconds=seconds)))
+            self.assertEqual(err.code, "order.clip_duration")
+            self.assertEqual((err.params["min"], err.params["max"], err.params["seconds"]),
+                             (3, 30, "%d.0" % seconds))
+        self.assertEqual(orders.list_orders(self.p, chosen=False)[0]["key"], "v3")
+
+    def test_bad_paths_and_files(self):
+        self.assertEqual(self.code(orders.submit, self.p, self.clip_order("nope.wav")).code, "order.clip_missing")
+        (self.tmp / "world" / "x.wav").write_bytes(b"not a wav at all")
+        self.assertEqual(self.code(orders.submit, self.p, self.clip_order("x.wav")).code, "order.clip_not_wav")
+        (self.tmp / "outside.wav").write_bytes(b"x")
+        err = self.code(orders.submit, self.p, self.clip_order("../outside.wav"))
+        self.assertTrue(err.code.startswith("path."), err.code)
+        self.assertEqual(self.code(orders.get, self.p, "narrator").code, "order.unknown")
+
+    def test_schema_rules(self):
+        both = self.clip_order(designSheet=self.voice()["designSheet"], testText="hola")
+        self.assertEqual(self.code(orders.submit, self.p, both).code, "order.invalid")
+        only_sheet = self.clip_order(designSheet=self.voice()["designSheet"])
+        self.assertEqual(self.code(orders.submit, self.p, only_sheet).code, "order.invalid")
+        line = self.line(clip={"audio": "a.wav", "text": "x"})
+        self.assertEqual(self.code(orders.submit, self.p, line).code, "order.invalid")
+        extra = self.clip_order()
+        extra["clip"]["other"] = 1
+        self.assertEqual(self.code(orders.submit, self.p, extra).code, "order.invalid")
+        long = self.clip_order()
+        long["clip"]["text"] = "x" * 4001
+        self.assertEqual(self.code(orders.submit, self.p, long).code, "order.invalid")
+        neither = {"key": "narrator", "type": "voice"}
+        self.assertTrue(schema.validate(neither, schema.load_schema("order")))
+        ok = self.clip_order()
+        ok["clip"]["source"] = "grabación de prueba"
+        self.assertEqual(schema.validate(ok, schema.load_schema("order")), [])
+
+    def test_kind_cannot_change(self):
+        orders.submit(self.p, self.voice())
+        err = self.code(orders.submit, self.p, self.clip_order(self.wav()))
+        self.assertEqual(err.code, "order.clip_kind_changed")
+        self.assertEqual(orders.get(self.p, "narrator")["attempts"], [])
+        orders.submit(self.p, self.clip_order(self.wav(), key="cloned"))
+        again = self.voice(key="cloned")
+        self.assertEqual(self.code(orders.submit, self.p, again).code, "order.clip_kind_changed")
+        rec = orders.get(self.p, "cloned")
+        self.assertIn("clip", rec)
+        self.assertNotIn("designSheet", rec)
+
+    def test_a_new_locale_reaches_the_take_of_the_same_clip(self):
+        orders.submit(self.p, self.clip_order(self.wav(), locale="es-ES"))
+        rec = orders.submit(self.p, self.clip_order(locale="es-419"))
+        self.assertEqual([a["locale"] for a in rec["attempts"]], ["es-419"])
+        self.assertEqual(orders.submit(self.p, self.clip_order())["attempts"][0]["locale"], "es-419")
+
+    def test_clip_voice_has_no_design_takes(self):
+        orders.submit(self.p, self.clip_order(self.wav()))
+        self.assertEqual(self.code(orders.attempt_specs, self.p, "narrator").code, "order.clip_no_design")
+
+    def test_design_take_has_origin_and_old_takes_read(self):
+        orders.submit(self.p, self.voice())
+        self.take()
+        rec = orders.get(self.p, "narrator")
+        self.assertEqual(rec["attempts"][0]["origin"], "design")
+        del rec["attempts"][0]["origin"]  # data from before 0.3.0
+        (self.tmp / "data" / "projects" / "world" / "orders" / "narrator" / "@" / "order.json").write_text(
+            json.dumps(rec))
+        orders.submit(self.p, self.voice(testText="Otra frase."))
+        self.assertEqual(len(orders.get(self.p, "narrator")["attempts"]), 1)
+
+
+class PrintOnlyTests(ClipTests):
+    def spk(self, name="lectora.spk", data=b"FAKE-SPK\nabc\n"):
+        path = self.tmp / "world" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return name
+
+    def print_order(self, spk="lectora.spk", **changes):
+        order = {"key": "lectora", "type": "voice", "print": {"spk": spk, "model": "0.6b-base"}}
+        order.update(changes)
+        return order
+
+    def test_print_makes_take_one_chosen_without_audio(self):
+        rec = orders.submit(self.p, self.print_order(self.spk(), locale="es-ES"))
+        take, = rec["attempts"]
+        self.assertEqual((take["id"], take["origin"], take["text"], rec["chosen"]), (1, "print", "", 1))
+        self.assertNotIn("audio", take)
+        self.assertNotIn("audioMs", take)
+        self.assertEqual(take["prints"]["0.6b-base"]["spkOnly"], True)
+        self.assertEqual(take["locale"], "es-ES")
+        spk, rvq = orders.print_paths(self.p, "lectora", take, "0.6b-base")
+        self.assertEqual(spk.read_bytes(), b"FAKE-SPK\nabc\n")
+        self.assertFalse(rvq.exists())
+        self.assertEqual(orders.missing_prints(self.p, "lectora", 1), [])  # nothing to extract: no audio
+        self.assertEqual(self.code(orders.attempt_audio, self.p, "lectora", take).code, "worker.take_without_audio")
+        self.assertEqual(self.code(orders.attempt_specs, self.p, "lectora").code, "order.clip_no_design")
+
+    def test_same_print_adds_nothing_and_another_is_chosen(self):
+        orders.submit(self.p, self.print_order(self.spk()))
+        self.assertEqual(len(orders.submit(self.p, self.print_order("lectora.spk"))["attempts"]), 1)
+        rec = orders.submit(self.p, self.print_order(self.spk("otra.spk", b"other")))
+        self.assertEqual((len(rec["attempts"]), rec["chosen"], rec["chosenHistory"]), (2, 2, [None, 1]))
+
+    def test_a_new_locale_reaches_the_take_of_the_same_print(self):
+        orders.submit(self.p, self.print_order(self.spk()))
+        rec = orders.submit(self.p, self.print_order("lectora.spk", locale="es-419"))
+        self.assertEqual([a["locale"] for a in rec["attempts"]], ["es-419"])
+        again = orders.submit(self.p, self.print_order("lectora.spk"))  # a resubmit without locale keeps it
+        self.assertEqual(again["attempts"][0]["locale"], "es-419")
+
+    def test_importing_the_same_print_again_restores_a_lost_file(self):
+        take, = orders.submit(self.p, self.print_order(self.spk()))["attempts"]
+        spk = orders.print_paths(self.p, "lectora", take, "0.6b-base")[0]
+        spk.unlink()
+        self.assertEqual(len(orders.submit(self.p, self.print_order("lectora.spk"))["attempts"]), 1)
+        self.assertEqual(spk.read_bytes(), b"FAKE-SPK\nabc\n")
+
+    def test_print_errors_and_class_is_kept(self):
+        self.assertEqual(self.code(orders.submit, self.p, self.print_order("nope.spk")).code, "order.print_file_missing")
+        self.assertEqual(self.code(orders.submit, self.p, self.print_order(self.spk("vacia.spk", b""))).code,
+                         "order.print_file_missing")
+        self.assertTrue(self.code(orders.submit, self.p, self.print_order("../fuera.spk")).code.startswith("path."))
+        bad = self.print_order(self.spk(), clip={"audio": "x.wav", "text": "x"})
+        self.assertEqual(self.code(orders.submit, self.p, bad).code, "order.invalid")
+        orders.submit(self.p, self.print_order(self.spk()))
+        err = self.code(orders.submit, self.p, self.clip_order(self.wav(), key="lectora"))
+        self.assertEqual((err.code, err.params["type"]), ("order.clip_kind_changed", "print"))
+        self.assertEqual(self.code(orders.submit, self.p, self.voice(key="lectora")).code, "order.clip_kind_changed")
 
 
 class SchemaDataTests(Base):

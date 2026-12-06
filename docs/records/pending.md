@@ -7,11 +7,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
   `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
   `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.
-- **Pedido del Portal del 2026-12-05** (visto el 2026-12-05; en su repo, `docs/records/pedido-voces-2026-12-05.md`,
-  commits `06de9ca` y `0a15a8e`, este último sin subir): 12 audios sin generar, 4 trozos en es, gl y en:
-  `galivelop-terminal` `02-vistazo`, `05-tecnica` y `06-avance`, e `inicio/02-proyectos` (texto en su
-  `docs/records/pendiente-inicio/guion-proyectos.json`). No están en la cola ni en una tanda. El pedido del 11-24 de
-  más abajo figura cubierto el 11-30 en el `LEEME.md` del proyecto: confirmarlo y quitar su entrada.
+- **Pedido del Portal del 2026-12-06** (rama `claude/monogramas-gvade` del Portal, `d2abe54`; `docs/records/pedido-voces-2026-12-06.md`;
+  sustituye al del 12-05): 93 audios sin generar, 31 trozos en es, gl y en (Artifacts, Runtime y Worlds 01-07; Terminal 02, 04, 05, 06;
+  `inicio/02-proyectos`; `toveriai`, `image-generator` y `workflow` vistazo y avance). Listas y cadena listas, sin lanzar (ver bitácora).
+  El pedido del 11-24 de más abajo figura cubierto el 11-30 en el `LEEME.md` del proyecto: confirmarlo y quitar su entrada.
 - Leve de la revisión de B5 (2) (`4fcf6a7..ba1b92c`, 2026-12-05): `_LEFTOVER` (`gvoice/queue.py:57`) y `_QUEUE_FOLDER`
   (`gvoice/worker.py:116`) repiten nombres que crean `orders.pending_audio_path`, `worker._split_line`,
   `engine._write_atomic` y `outputs.atomic_output`; exponerlos desde donde se crean. Observación: una señal que llega

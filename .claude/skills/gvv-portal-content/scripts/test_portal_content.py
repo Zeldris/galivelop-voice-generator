@@ -32,6 +32,10 @@ class T(unittest.TestCase):
     def test_al_dia_y_cambiado(self):
         open(f"{self.t}/t3.tsv", "w", encoding="utf-8").write("a\t01-x\tuno  \na\t02-y\tOTRO\n")
         r, n = self.clas()
+        self.assertEqual(r[("a", "01-x", "es")], "en-lista")  # texto igual, pero sin audio: no está al día
+        w(f"{self.t}/t3/para-oir/a/01-x.wav", "")
+        portal = pc.leer_portal(self.p); est, _ = pc.leer_tandas(self.t)
+        r = {(s, c, l): e for s, c, l, e, _ in pc.clasificar(portal, est, self.f, None, None, None, self.t)}
         self.assertEqual(r[("a", "01-x", "es")], "al-dia"); self.assertEqual(r[("a", "02-y", "es")], "cambiado"); self.assertEqual(n, 4)
 
     def test_borrador_no_pisa_publicado_y_trozo_suelto_si(self):

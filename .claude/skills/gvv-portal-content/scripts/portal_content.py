@@ -160,8 +160,8 @@ def huerfanos(portal, final):
     return out
 
 
-def clasificar(portal, est, final=None, repo=None, renum=None, rama=None):
-    """-> lista de (slug, clave, lang, estado, texto). Estados: nuevo | cambiado (texto distinto al de la última lista, o al que había cuando se hizo el WAV de final/) |
+def clasificar(portal, est, final=None, repo=None, renum=None, rama=None, tandas=None):
+    """-> lista de (slug, clave, lang, estado, texto). Estados: nuevo | en-lista (mismo texto que una lista de tanda, pero sin audio generado) | cambiado (texto distinto al de la última lista, o al que había cuando se hizo el WAV de final/) |
     en-final (hay WAV en final/ y el texto no cambió desde que se hizo) | sin-comprobar (hay WAV pero el Portal no tiene un commit anterior a su fecha: no se sabe) | al-dia"""
     filas = []
     renum = [] if renum is None else renum
@@ -171,7 +171,16 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None):
                 continue
             prev = est[l].get((slug, clave))
             if prev is not None:
-                e = "al-dia" if norm(prev[0]) == norm(t[l]) else "cambiado"
+                if norm(prev[0]) != norm(t[l]):
+                    e = "cambiado"
+                else:  # mismo texto que la lista: solo está al día si el audio existe (en la tanda o en final/)
+                    hecho = tandas and os.path.exists(f"{tandas}/{prev[1][:-4]}/para-oir/{slug}/{clave}.wav")
+                    if not hecho and final:  # un WAV de final/ solo vale si su texto de entonces es el de ahora
+                        w, _v = wav_final(final, l, slug, clave)
+                        if w and repo:
+                            ant = texto_entonces(repo, t["origen"], clave.split("-", 1)[1], l, os.path.getmtime(w), rama)
+                            hecho = ant is not None and norm(ant) == norm(t[l])
+                    e = "al-dia" if hecho else "en-lista"
             else:
                 w, viejo = wav_final(final, l, slug, clave) if final else (None, None)
                 if not w:
@@ -196,7 +205,7 @@ def main(argv=None):
     portal = leer_portal(a.portal, a.rama)
     est, n = leer_tandas(a.tandas)
     renum = []
-    filas = [f for f in clasificar(portal, est, a.final, a.portal, renum, a.rama) if not a.pagina or f[0] in a.pagina]
+    filas = [f for f in clasificar(portal, est, a.final, a.portal, renum, a.rama, a.tandas) if not a.pagina or f[0] in a.pagina]
     cuenta = {}
     for slug, clave, l, e, _ in filas:
         cuenta.setdefault((slug, e), set()).add(clave)
@@ -212,6 +221,9 @@ def main(argv=None):
     if h:
         print(f"  huérfanos en final/ (página o sección que el Portal ya no tiene): {len(h)}; p. ej. {', '.join(h[:5])}")
     print(f"A generar: {len(claves)} trozos, {len(sel)} audios.")
+    pend = [f for f in filas if f[3] == "en-lista"]
+    if pend:
+        print(f"Ya en una lista de tanda pero SIN audio: {len({(f[0], f[1]) for f in pend})} trozos, {len(pend)} audios (lánzalos con la cadena de esa lista; no se reescriben).")
     if a.write and sel:
         for l, pre in LANGS:
             with open(f"{a.tandas}/{pre}{n}.tsv", "w", encoding="utf-8") as fh:

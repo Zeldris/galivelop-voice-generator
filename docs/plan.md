@@ -122,10 +122,10 @@ esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la 
 | P4 | Instalar Cotovía (venv externo, GPL) y medir en la Deck: alfabeto de salida y mapa a IPA (`gl`); Epitran de contraste | — (Deck libre) |
 | P5 | Copiar los guiones del Portal al proyecto y generar su versión en fonemas (esperado; la parte en fonemas necesita P4); marcar lo que difiere al cambiar el guion. Actualizar `gvv-portal-content` | — |
 | P6 | Reconocedor de fonemas (wav2vec2 xlsr-espeak) sobre el audio y medida de velocidad en la Deck | — (Deck libre) |
-| P7 | Comparación por clases (edición sobre fonemas) e informe por trozo con la regla y el segundo; solo avisa | — |
+| P7 | Comparación por clases (edición sobre fonemas) e informe por trozo con la regla y el segundo; solo avisa | Núcleo hecho (`gvoice/phoneme_audit.py`, 2026-12-06): falta el informe legible y el mapa de fonemas de Cotovía y del reconocedor a IPA (P4, P6) |
 | P8 | Notas de oído de la persona por trozo (formato y almacén) para calibrar | — |
 | P9 | Skill `gvg-audit-voice` (pregunta idiomas y audita `final/`); luego inglés (espeak-ng) y castellano | — |
-| P10 | Regenerar todo el audio del Portal con el proceso, presentarlo con filtro y auditoría, y dar de paso la pronunciación por arreglada | — |
+| P10 | Regenerar todo el audio del Portal con el proceso, presentarlo con filtro y auditoría, y dar de paso la pronunciación por arreglada | — (decidido 2026-12-06: se hace cuando el Portal tenga todos sus audios nuevos generados; hasta entonces se adelanta el resto) |
 
 **Necesita antes** el filtro en el repo (C4-C6 de 0.3.0, hoy sin hacer; el filtro vive en `<datos>/engine/verif/`).
 

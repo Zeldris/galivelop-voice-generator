@@ -23,6 +23,7 @@ El Portal **escribe** los guiones; esta skill solo los **recoge** y dice qué fa
 | `nuevo` | ni en una lista de tanda ni en `final/` | sí |
 | `cambiado` | su texto difiere del de la última lista (`t<N>/gl<N>/en<N>.tsv`) o del que había cuando se hizo el WAV de `final/` (se mira el Portal con `git show` en esa fecha) | sí |
 | `al-dia` / `en-final` | mismo texto | no |
+| `sin-comprobar` | hay WAV en `final/` pero no se puede recuperar el texto de entonces | no: se escucha o se regenera si la persona lo decide |
 | renumerado | la sección ya está en `final/` con otro `nn` (se insertó o quitó una sección) | mismo texto: renombrar en el Portal; si cambió, se regenera |
 | huérfano | WAV de `final/` cuya página o sección el Portal ya no tiene | no: se avisa, decide la persona |
 

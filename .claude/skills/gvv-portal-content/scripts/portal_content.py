@@ -162,7 +162,7 @@ def huerfanos(portal, final):
 
 def clasificar(portal, est, final=None, repo=None, renum=None, rama=None):
     """-> lista de (slug, clave, lang, estado, texto). Estados: nuevo | cambiado (texto distinto al de la última lista, o al que había cuando se hizo el WAV de final/) |
-    en-final (hay WAV en final/ y el texto no cambió desde que se hizo, o no hay forma de saberlo) | al-dia"""
+    en-final (hay WAV en final/ y el texto no cambió desde que se hizo) | sin-comprobar (hay WAV pero el Portal no tiene un commit anterior a su fecha: no se sabe) | al-dia"""
     filas = []
     renum = [] if renum is None else renum
     for (slug, clave), t in sorted(portal.items()):
@@ -178,7 +178,7 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None):
                     e = "nuevo"
                 else:
                     ant = texto_entonces(repo, t["origen"], clave.split("-", 1)[1], l, os.path.getmtime(w), rama) if repo else None
-                    e = "en-final" if ant is None else ("en-final" if norm(ant) == norm(t[l]) else "cambiado")
+                    e = "sin-comprobar" if ant is None else ("en-final" if norm(ant) == norm(t[l]) else "cambiado")
                     if viejo:
                         renum.append((slug, l, clave, viejo, e))
             filas.append((slug, clave, l, e, t[l]))
@@ -202,7 +202,7 @@ def main(argv=None):
         cuenta.setdefault((slug, e), set()).add(clave)
     print(f"Portal{(' (rama ' + a.rama + ')') if a.rama else ''}: {len(portal)} trozos en {len({s for s, _ in portal})} páginas. Próxima tanda: {n}.")
     for (slug, e), cl in sorted(cuenta.items()):
-        if e not in ("al-dia", "en-final") or a.todo:
+        if e not in ("al-dia", "en-final") or a.todo:  # sin-comprobar sale siempre
             print(f"  {e:8} {slug}: {', '.join(sorted(cl))}")
     sel = [f for f in filas if a.todo or f[3] in ("nuevo", "cambiado")]
     claves = sorted({(s, c) for s, c, *_ in sel})

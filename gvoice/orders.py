@@ -40,20 +40,18 @@ Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_
 `is_stale`, `stale_lines`, `get`, `list_orders`."""
 from __future__ import annotations
 
-import contextlib
 import copy
 import hashlib
 import io
 import os
 import random
-import tempfile
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
 
 from grun import fsutil
 
-from . import checks, listening, paths, projects, sampling, schema, sheet
+from . import atomic, checks, listening, paths, projects, sampling, schema, sheet
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -337,7 +335,7 @@ def submit(project: str, order: dict) -> dict:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), folder + "/audio.wav")
-                _write_bytes(target, data)
+                atomic.write_bytes(target, data)
                 take = {"id": new_id, "origin": "clip", "state": "new", "seed": None, "text": fields["clip"]["text"],
                         "sourceSha256": sha, "audioMs": ms, "dir": folder, "audio": folder + "/audio.wav",
                         "note": "", "createdAt": now, "prints": {}}
@@ -355,7 +353,7 @@ def submit(project: str, order: dict) -> dict:
                     known["locale"] = fields["locale"]
                 spk = print_paths(project, key, known, model)[0]
                 if not spk.is_file():  # lost: the same file (same sha256) puts it back
-                    _write_bytes(spk, data)
+                    atomic.write_bytes(spk, data)
                 if record["chosen"] != known["id"]:
                     record["chosenHistory"].append(record["chosen"])
                     record["chosen"] = known["id"]
@@ -363,7 +361,7 @@ def submit(project: str, order: dict) -> dict:
                 new_id = max((a["id"] for a in record["attempts"]), default=0) + 1
                 folder = _attempt_folder(new_id, None)
                 target = paths.inside(_order_dir(project, key), "%s/prints/%s.spk" % (folder, model))
-                _write_bytes(target, data)
+                atomic.write_bytes(target, data)
                 take = {"id": new_id, "origin": "print", "state": "new", "seed": None, "text": "",
                         "sourceSha256": sha, "dir": folder, "note": "", "createdAt": now,
                         "prints": {model: {"madeAt": now, "spkOnly": True}}}
@@ -430,25 +428,6 @@ def _sample_checks(data: bytes, text: str, project: str) -> dict:
         return {"error": "take.analysis_failed"}
 
 
-def _write_bytes(path, data: bytes) -> None:
-    """Write bytes via temp file + `os.replace` (the file is whole or absent). Here and not in `grun.fsutil`, which is
-    vendored as it is (R3)."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
-    try:
-        fsutil.honour_umask(fd)
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
-
-
 def _add_sample_take(project: str, key: str, record: dict, sample: dict, text: str, now: str) -> None:
     """Append the take of a sample to `record` (under the order lock) and write its audio, unless a take with the same
     sha256 is there already. The audio goes first: a crash leaves a file no take refers to, never the reverse."""
@@ -460,7 +439,7 @@ def _add_sample_take(project: str, key: str, record: dict, sample: dict, text: s
             "note": "", "createdAt": now, "source": "sample", "locale": record["locale"], "audioMs": sample["audioMs"],
             "prints": {}, "sha256": sample["sha256"],
             "checks": _sample_checks(sample["data"], text, project)}
-    _write_bytes(paths.inside(_order_dir(project, key), take["audio"]), sample["data"])
+    atomic.write_bytes(paths.inside(_order_dir(project, key), take["audio"]), sample["data"])
     record["attempts"].append(take)
 
 

@@ -21,7 +21,6 @@ import json
 import math
 import os
 import struct
-import tempfile
 import time
 import wave
 from dataclasses import dataclass, field
@@ -30,7 +29,7 @@ from typing import Callable, Optional
 
 from grun import engine as grun_engine, fsutil
 
-from . import paths
+from . import atomic, paths
 from .errors import GvoiceError
 
 FAKE_VERSION = "fake-1"
@@ -174,25 +173,6 @@ def wav_bytes(seed_material: bytes, text: str) -> bytes:
     return buf.getvalue()
 
 
-def _write_atomic(path, data: bytes) -> None:
-    out = Path(path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(out.parent), prefix="." + out.name + ".", suffix=".tmp")
-    try:
-        fsutil.honour_umask(fd)
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, out)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-
-
 def _sampling_key(job) -> str:
     """The sampling as a stable string for the digest: another sampling, another audio (like a real engine)."""
     from . import sampling  # here: sampling imports models and projects
@@ -240,7 +220,7 @@ class FakeEngine(Engine):
         model = job.model or "1.7b-voicedesign"
         data = wav_bytes(_digest("design", model, _device(job), job.seed, job.instruction, job.text,
                                     _sampling_key(job)), job.text)
-        _write_atomic(job.output, data)
+        atomic.write_bytes(job.output, data)
         return self._result(start, job, job.seed, model, _audio_ms(job.text))
 
     def line(self, job: LineJob, should_cancel) -> EngineResult:
@@ -254,7 +234,7 @@ class FakeEngine(Engine):
         model = job.model or "0.6b-base"
         data = wav_bytes(_digest("line", model, _device(job), job.seed, spk, rvq, job.text,
                                   _sampling_key(job)), job.text)
-        _write_atomic(job.output, data)
+        atomic.write_bytes(job.output, data)
         return self._result(start, job, job.seed, model, _audio_ms(job.text))
 
     def voiceprint(self, job: PrintJob, should_cancel) -> EngineResult:
@@ -264,8 +244,8 @@ class FakeEngine(Engine):
         except OSError:
             raise EngineError("cannot read %s" % job.reference, "engine.reference_unreadable", path=job.reference)
         key = hashlib.sha256(audio).hexdigest()
-        _write_atomic(job.spk, b"FAKE-SPK\n" + _digest("spk", key, job.model).hex().encode() + b"\n")
-        _write_atomic(job.rvq, b"FAKE-RVQ\n" + b"".join(_digest("rvq", key, job.model, i).hex().encode() + b"\n"
+        atomic.write_bytes(job.spk, b"FAKE-SPK\n" + _digest("spk", key, job.model).hex().encode() + b"\n")
+        atomic.write_bytes(job.rvq, b"FAKE-RVQ\n" + b"".join(_digest("rvq", key, job.model, i).hex().encode() + b"\n"
                                                          for i in range(8)))
         return self._result(start, job, None, job.model)
 

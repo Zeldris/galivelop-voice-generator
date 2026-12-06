@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `v/b4-leves-cli` (desde `main` `fc46ba9`; sesión `ccr-5e26fc26-igtd9z`) |
+| **Rama** | `t/b4-leves-cli` (desde `main` `fc46ba9`; PR a la rama de versión `v/0.4.6`; sesión `ccr-5e26fc26-igtd9z`). Formato de ramas desde 2026-12-06: `t/<tema>` → PR → `v/<x.y.z>` → PR → `main` (`AGENTS.md`, «Ramas y `main`») |
 | **Fase / tarea** | Actualización del flujo 0.10.0 → 0.10.1 fusionada a `main` (PR #17, `fc46ba9`, CI verde, confirmado por la persona 2026-12-03; retro `docs/records/retro-2026-12-03-gw-0.10.1.md`). B3 ya estaba en `main` (PR #16). 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | `main` `fc46ba9`: flujo en 0.10.1 (`apply.py --check` en 0, `doctor` sin FAIL), notas de costes de `gw-opt-tokens` al día |
-| **Siguiente paso** | Pedido del Portal 2026-12-04 (`docs/records/pending.md`): 17 pedidos es escritos, sin generar; esperan voz gl/en (Q-11, Q-12 abiertas; Q-13 contestada, subido a v/b4-leves-cli) y la Deck. Luego B4: barrido de los leves de `cli.py` de `docs/records/pending.md` (id con `handoff.py next-id B`; la persona elige qué leves entran); la persona: 0.4.5 en la Deck (E1–E8, cerrar F2.6) y desconectar conectores sin uso con `/context` (retro P2) |
+| **Siguiente paso** | Pedido del Portal 2026-12-04 (`docs/records/pending.md`): 17 pedidos es escritos, sin generar; esperan voz gl/en (Q-11, Q-12 abiertas; Q-13 contestada, subido a t/b4-leves-cli (antes v/b4-leves-cli, que queda en el remoto sin usar)) y la Deck. Luego B4: barrido de los leves de `cli.py` de `docs/records/pending.md` (id con `handoff.py next-id B`; la persona elige qué leves entran); la persona: 0.4.5 en la Deck (E1–E8, cerrar F2.6) y desconectar conectores sin uso con `/context` (retro P2) |
 | **Check** | verde (`bash -n` de cada gancho, `unittest` 880 tests y `ci-local.py --validate`); `01a8751` y `f17fbf9` **comprobados solo en local** (2026-11-26, confirmado por la persona): el CI no arrancó por cuota de Actions (el CI de `810a3d8` sí arrancó y pasó) |
 
 ## Para la próxima publicación

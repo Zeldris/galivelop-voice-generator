@@ -15,6 +15,7 @@ EXAMPLES = {
     "voice": "examples/voice.json",
     "machine-profile": "gvoice/machine_profiles/steam-deck.json",
     "engine-catalog": "gvoice/engines/qwentts.json",
+    "phonetics": "gvoice/phonetics/gl.json",
 }
 ORDERS = ("examples/order-voice.json", "examples/order-line.json", "examples/order-voice-lectora-es.json",
           "examples/order-voice-sample-es.json")

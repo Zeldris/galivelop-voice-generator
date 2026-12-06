@@ -2,8 +2,10 @@
 import copy
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from gvoice import schema as S
 
@@ -64,9 +66,6 @@ class PhoneticsSchema(unittest.TestCase):
         self.assertIn(("/language", "pattern"), self.codes(d))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class PhoneticsLoader(unittest.TestCase):
     """`gvoice.phonetics`: qué regla toca dónde, clases fusionadas y modo estricto."""
@@ -115,3 +114,32 @@ class PhoneticsLoader(unittest.TestCase):
             texts = read(ROOT / "gvoice" / "locales" / (lang + ".json"))
             for code in ("missing", "unreadable", "invalid", "bad_language", "bad_pattern"):
                 self.assertIn("error.phonetics." + code, texts)
+
+    def load_from(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "zz.json").write_text(text, encoding="utf-8")
+            with mock.patch.object(self.P, "_DIR", Path(d)):
+                return self.P.load_rules("zz")
+
+    def test_archivo_roto_no_valido_o_con_patron_malo(self):
+        good = read(ROOT / "gvoice" / "phonetics" / "gl.json")
+        bad_pattern = copy.deepcopy(good); bad_pattern["language"] = "zz"; bad_pattern["rules"][0]["pattern"] = "("
+        invalid = copy.deepcopy(good); del invalid["rules"][0]["expect"]
+        for text, code in (("{no json", "phonetics.unreadable"), (json.dumps(invalid), "phonetics.invalid"),
+                           (json.dumps(bad_pattern), "phonetics.bad_pattern")):
+            with self.subTest(code):
+                with self.assertRaises(self.P.GvoiceError) as cm:
+                    self.load_from(text)
+                self.assertEqual(cm.exception.code, code)
+                if code == "phonetics.invalid":
+                    self.assertTrue(cm.exception.errors)
+                if code == "phonetics.bad_pattern":
+                    self.assertIn("missing )", cm.exception.params["reason"])
+
+    def test_posiciones_son_del_texto_normalizado(self):
+        got = self.rs.expected("EXÁMEN x")
+        self.assertEqual([(e.start, e.end, e.text) for e in got], [(1, 2, "x"), (7, 8, "x")])
+
+
+if __name__ == "__main__":
+    unittest.main()

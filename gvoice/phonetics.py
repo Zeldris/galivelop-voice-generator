@@ -60,7 +60,10 @@ class RuleSet:
         return any(self.same(e, heard) for e in rule_expect)
 
     def expected(self, text: str) -> list:
-        """Every place of `text` where a rule applies, in order of position."""
+        """Every place of `text` where a rule applies, in order of position.
+
+        `start`/`end` index the text after NFC and lower-casing (`Expectation.text` is cut from it), which can differ
+        from `text` when it came decomposed. Rules that overlap on different spans are all returned."""
         text = unicodedata.normalize("NFC", text).lower()
         found = {}
         for rule, pat in zip(self.rules, self._patterns):

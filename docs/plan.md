@@ -118,7 +118,7 @@ esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la 
 |---|---|---|
 | P1 | Este plan de pasos y la investigación del gallego traída a `main` (`docs/investigacion/2026-12-01-auditoria-fonetica-gl.md`, hoy solo en `claude/audit-fonetica`) | En curso |
 | P2 | Esquema `phonetics.schema.json` y `gvoice/phonetics/gl.json` con las reglas de la investigación (§1), con test | Hecho |
-| P3 | Cargador de reglas (`gvoice/phonetics.py`): patrón → fonemas esperados por trozo, clases fusionadas y modo estricto | — |
+| P3 | Cargador de reglas (`gvoice/phonetics.py`): patrón → fonemas esperados por trozo, clases fusionadas y modo estricto; si dos reglas tocan el mismo tramo gana la posterior del archivo | Hecho |
 | P4 | Instalar Cotovía (venv externo, GPL) y medir en la Deck: alfabeto de salida y mapa a IPA (`gl`); Epitran de contraste | — (Deck libre) |
 | P5 | Copiar los guiones del Portal al proyecto y generar su versión en fonemas (esperado); marcar lo que difiere al cambiar el guion. Actualizar `gvv-portal-content` | — |
 | P6 | Reconocedor de fonemas (wav2vec2 xlsr-espeak) sobre el audio y medida de velocidad en la Deck | — (Deck libre) |

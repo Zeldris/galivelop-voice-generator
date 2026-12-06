@@ -66,3 +66,52 @@ class PhoneticsSchema(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhoneticsLoader(unittest.TestCase):
+    """`gvoice.phonetics`: qué regla toca dónde, clases fusionadas y modo estricto."""
+
+    def setUp(self):
+        from gvoice import phonetics
+        self.P = phonetics
+        self.rs = phonetics.load_rules("gl")
+
+    def ids(self, text, rs=None):
+        return [(e.rule, e.text) for e in (rs or self.rs).expected(text)]
+
+    def test_x_normal_y_x_implosiva_gana_la_posterior(self):
+        self.assertEqual(self.ids("peixe"), [("gl-x", "x")])
+        self.assertEqual(self.ids("texto"), [("gl-x-implosiva", "x")])  # solo una, no las dos
+
+    def test_posiciones_y_digrafos(self):
+        got = self.rs.expected("Galiña e unha")
+        self.assertEqual([(e.rule, e.start, e.end) for e in got], [("gl-enhe", 4, 5), ("gl-nh", 10, 12)])
+
+    def test_clases_fusionadas_solo_en_modo_normal(self):
+        strict = self.P.load_rules("gl", strict=True)
+        self.assertTrue(self.rs.same("e", "ɛ"))
+        self.assertFalse(strict.same("e", "ɛ"))
+        self.assertTrue(self.rs.accepts(["e"], "ɛ"))
+        self.assertFalse(strict.accepts(["e"], "ɛ"))
+
+    def test_regla_estricta_solo_en_modo_estricto(self):
+        self.assertEqual(self.ids("café"), [])
+        strict = self.P.load_rules("gl", strict=True)
+        self.assertEqual(self.ids("café", strict), [("gl-vocal-abierta", "é")])
+
+    def test_por_trozo_omite_los_que_no_tienen_regla(self):
+        out = self.rs.expected_by_chunk({"a": "peixe", "b": "bo día"})
+        self.assertEqual(list(out), ["a"])
+
+    def test_idioma_sin_reglas_o_mal_escrito(self):
+        for lang, code in (("zz", "phonetics.missing"), ("../gl", "phonetics.bad_language"), (None, "phonetics.bad_language")):
+            with self.subTest(lang):
+                with self.assertRaises(self.P.GvoiceError) as cm:
+                    self.P.load_rules(lang)
+                self.assertEqual(cm.exception.code, code)
+
+    def test_mensajes_en_los_dos_idiomas(self):
+        for lang in ("es", "en"):
+            texts = read(ROOT / "gvoice" / "locales" / (lang + ".json"))
+            for code in ("missing", "unreadable", "invalid", "bad_language", "bad_pattern"):
+                self.assertIn("error.phonetics." + code, texts)

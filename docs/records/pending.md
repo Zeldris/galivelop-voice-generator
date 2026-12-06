@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Leve de B6 (2026-12-06): con una señal tras la última consulta de `should_cancel`, `take replay` da `take.replay_cancelled` («no se guardó nada») pero `replay.replay` ya había guardado el resultado con `orders.set_replay`; cambiar el texto o comprobar la señal dentro de `replay.py`.
 - **Pedido del Portal del 2026-12-05** (visto el 2026-12-05; en su repo, `docs/records/pedido-voces-2026-12-05.md`,
   commits `06de9ca` y `0a15a8e`, este último sin subir): 12 audios sin generar, 4 trozos en es, gl y en:
   `galivelop-terminal` `02-vistazo`, `05-tecnica` y `06-avance`, e `inicio/02-proyectos` (texto en su

@@ -31,6 +31,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
   actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
   todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.
+- **0.5.0, plan de la persona (2026-12-06): regenerar todo el audio del Portal de forma controlada.** El Portal tiene el
+  guion; se **copia** al repo, se **genera su versión en fonemas** y esa es la referencia: así se sabe cuándo el audio o el
+  guion difieren (el audio se audita contra los fonemas, y un cambio del guion cambia sus fonemas). Al llegar a la 0.5.0 se
+  **vuelven a generar todos los audios** (es, gl, en) con ese proceso, lo que de paso arregla los problemas de pronunciación
+  que arrastran los de hoy. **La skill `gvv-portal-content` se actualiza entonces**: que copie los guiones, genere los
+  fonemas y marque lo que difiere (hoy solo compara texto con texto). Ver `docs/plan.md` § 0.5.0.
 - **Tarea: diccionario de pronunciación por idioma** (pedida por la persona, 2026-12-05; base de la 0.5.0). Reunir en el
   repo, como datos por idioma (es, gl, en), las reescrituras para el motor y las equivalencias del filtro que hoy están
   sueltas en `<datos>/proyectos/portal/escucha/tandas/lote.py`, `lote_gl.py` y `lote_en.py` (`SUST`, `INGLES*`, `REF*`,

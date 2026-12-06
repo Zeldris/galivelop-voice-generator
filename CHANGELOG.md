@@ -9,8 +9,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Lines accept `say` (what the engine is given when it must differ from `text`; the attempt keeps both) and
+  `split` (speak sentence by sentence and join the pieces with 450 ms of silence).
+- `gvoice voice clone <project> <key> <clip.wav> --text <file> [--locale] [--source]`: a voice from a clip of a
+  human voice (a WAV of 3 to 30 s inside the project); the clip is its take 1 and nothing is generated. A clip outside
+  the project is refused (`order.clip_outside`).
+- `gvoice voice import-print <project> <key> <print.spk> --model <base model> [--locale] [--source]`: print-only
+  mode. A voice from a bare speaker print (no audio, no `.rvq`, no reference text), such as the blended `lectora-es`;
+  the print is its take 1, chosen on import, and its lines are made with `--ref-spk` alone. It only works with the
+  model that made the print.
+- UI: cloned voices show a "cloned" badge (and their source) and the clip text; they have no sheet and no "more
+  takes", and their takes show "no seed". The simulator (`?mock=1`) has a cloned voice.
+
 ### Fixed
 
+- Print-only voices: the UI and the simulator offer no sheet and no "more takes" and no longer promise to queue
+  prints; their take without audio can be chosen, and a cloned voice missing prints with nothing queued offers to make
+  them. A lost print makes the line fail with `worker.print_lost`, and importing the same file again restores it.
+- Submitting the same clip or print again with an explicit locale changes the locale of its take; `take replay` of a
+  line uses the locale stored in its take. Clip and print messages, the CLI help, the READMEs and `docs/api.md` match.
+- `take replay` can be cancelled (SIGINT, SIGTERM, SIGHUP) while it waits for the machine lock or for memory and while
+  the engine runs: it removes its folder, stores nothing and fails with `take.replay_cancelled`.
+- The worker holds the machine lock while it deletes leftover folders, so it cannot delete the one of a `take replay`
+  that has just started, and it removes the queue entry folders this leaves empty.
+- Recovery also deletes the parts of a `split` line and their temporary files; a take whose analysis cannot read the
+  audio still gets its `sha256` when it can be computed.
+- UI: error messages without text from the API show `ui.error.code` (also in the queue bar) instead of a fixed
+  English string.
+- `gvoice fx apply` reports a clear error when the output is a directory, has no name or is not a `.wav` file, writes
+  through a symlink instead of replacing it, and uses an unguessable, exclusively created temporary file.
+- `gvoice fx apply` refuses the same file as input and output, writes to a temporary file and replaces the output
+  only when ffmpeg succeeds; a local chain file wins over a preset of the same name, and preset names are
+  restricted to `[a-z0-9_-]`.
 - UI: the shortcut help lists only the shortcuts of the open view (the A/B view no longer lists U/C/D/G).
 - Queue bar: an unknown state or kind is shown as is, a failed entry without text shows its code, and each entry
   is an accessible group.

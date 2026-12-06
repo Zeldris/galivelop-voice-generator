@@ -52,6 +52,8 @@ las crea una vez; desde entonces son del proyecto.
   persona (retro 2026-11-17 F5.9, P1): medir cada revisión pequeña; si se repite y pesa, se vuelve a proponer con
   las cifras.
 
+- `/code-review` anidado, medido otra vez (2026-12-05): 0,43M de 1,60M en una revisión de ~120 líneas, que dio dos
+  fallos reproducidos; la persona lo mantiene (retro 2026-12-05, P6).
 - Revisión de bloque de R3 (2026-11-27, sesión `15c9eb88`): `gw-reviewer` 26 llamadas a 97k de media, 2,5M de entrada de
   los 3,9M totales; la principal solo 0,94M. Segunda medición del anidado de `/code-review` (retro R3, P1, propuesta
   al flujo).
@@ -64,6 +66,13 @@ las crea una vez; desde entonces son del proyecto.
   se usa ya (retro 2026-12-03, P3).
 - Arranque fijo del sistema ~81k por llamada (64 % del contexto medio): solo la persona lo baja, desconectando con
   `/context` los conectores sin uso (Artifact, Claude_Docs, Browser). Pendiente de la persona (retro 2026-12-03, P2).
+- `pending.md` no se lee entero (21k caracteres; con la bitácora arrastró 327k al empezar Q-15): se lista con
+  `grep -n '^- ' docs/records/pending.md | cut -c1-160` y se abre solo la entrada que toca (retro 2026-12-05
+  0.3.0 a `main`, P3).
+- Arranque fijo del sistema: ~22k por llamada (19 %) el 2026-12-05, frente a ~81k el 2026-12-03; queda cerrado el
+  P2 de aquella retro.
+- B5 (2026-12-05, sesión `66e08634`): un worker de 41 llamadas a 115k (4,7M), 8 monitores y un `cat` de bitácora y
+  pendientes (522k arrastrados). Reglas nuevas en `AGENTS.md` y `gw-orchestrate-dealer.md` (retro B5, P2 y P3).
 
 ## Ajustes en vigor
 

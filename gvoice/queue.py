@@ -15,7 +15,7 @@ the cleaning of the pending audio of a dead worker. Errors raised by grun (`Grun
 * ``line``: a take of a line (``voice`` and ``reference``: the voice it was made for and the take of it it is made with; the engine's ``line`` with the
   voice print of the production model, `production_model`);
 * ``prints``: the voice prints (one per model that `orders.missing_prints` says the take lacks) of take ``take`` of a
-  voice; ``attemptId`` is that take when done.
+  voice (``revision``: the take's when queued, if its text was ever corrected); ``attemptId`` is that take when done.
 
 grun adds ``position`` and ``orphanCount`` (a worker that died with the entry running twice fails it with
 ``queue.orphaned``); a take is never a batch, so there is no ``batch``. One worker takes the queued entries in arrival
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import re
 from pathlib import Path
 
 from grun import fsutil, paths as grun_paths, queue as grun_queue
@@ -51,12 +52,17 @@ def worker_lock_path() -> Path:
     return grun_paths.worker_lock_path(paths.data_dir())
 
 
+# what a take leaves in ``attempts/q<entry>`` besides its audio: the pending audio and its temporaries, the parts of a
+# ``split`` line, and the temporaries of `wavjoin` and `engine._write_atomic` for both
+_LEFTOVER = re.compile(r"\.pending\.wav.*|\.part\d+\.wav|\.\.(pending|part\d+)\.wav\..*\.tmp")
+
+
 def clean_pending(entry: dict) -> None:
-    """Delete what a dead worker left of `entry`: the pending audio of a take, the temporary files of a print.
+    """Delete what a dead worker left of `entry`: the pending audio and parts of a take, the temporary files of a print.
     (grun calls it for each entry it recovers and swallows what it raises.)"""
     if entry["kind"] in ("voice", "line"):
         pending = orders.pending_audio_path(entry["project"], entry["key"], entry["id"])
-        found = list(pending.parent.glob(pending.name + "*"))
+        found = [item for item in pending.parent.glob(".*") if _LEFTOVER.fullmatch(item.name)]
     else:
         order = orders.get(entry["project"], entry["key"])
         attempt = next(a for a in order["attempts"] if a["id"] == entry["take"])
@@ -130,7 +136,8 @@ def enqueue(project: str, key: str, specs: list) -> list:
                    **({"sampling": spec["sampling"]} if spec.get("sampling") else {}),
                    **({"instruction": spec["instruction"],
                        **({"locale": spec["locale"]} if spec.get("locale") else {})} if kind == "voice"
-                      else {"voice": spec.get("voice", order["voice"]), "reference": spec["reference"]}))
+                      else {"voice": spec.get("voice", order["voice"]), "reference": spec["reference"],
+                          **{k: spec[k] for k in ("said", "split") if spec.get(k)}}))
              for spec in specs]
     return _queue().enqueue(items, batch=False)  # a take is not a batch (invariant 13)
 
@@ -138,18 +145,23 @@ def enqueue(project: str, key: str, specs: list) -> list:
 @_gvoice_errors
 def enqueue_prints(project: str, key: str, take: int):
     """Queue the ``prints`` job of take `take` of voice `key`; ``None`` when there is nothing to do: the take has all
-    its prints (`orders.missing_prints` is empty) or a ``prints`` job for it is already queued or running."""
+    its prints (`orders.missing_prints` is empty) or a ``prints`` job for it is already queued, or running for the
+    take's current ``revision`` (one that started before the text was corrected will not make these prints)."""
     if not orders.missing_prints(project, key, take):
         return None
     engine.check_configured()
+    revision = next(a for a in orders.get(project, key)["attempts"] if a["id"] == take).get("revision", 0)
     queue = _queue()
     # grun has no "enqueue unless" in one transaction: the callers that make ``prints`` jobs queue up on their own lock
     with fsutil.lock(paths.data_dir() / "queue.prints"):
         for entry in queue.list_entries(["queued", "running"]):
             if (entry.get("kind") == "prints"
-                    and (entry["project"], entry["key"], entry.get("take")) == (project, key, take)):
+                    and (entry["project"], entry["key"], entry.get("take")) == (project, key, take)
+                    and (entry["state"] == "queued"  # it reads the take when it starts
+                         or entry.get("revision", 0) == revision)):
                 return None
-        return queue.enqueue([_item("prints", project, key, take=take)], batch=False)[0]
+        return queue.enqueue([_item("prints", project, key, take=take,
+                                    **({"revision": revision} if revision else {}))], batch=False)[0]
 
 
 @_gvoice_errors
@@ -263,7 +275,10 @@ def entry_view(entry: dict, lang: str | None = None) -> dict:
 
 def submit_order(project: str, order: dict, count: int = 1) -> tuple:
     """Store the order and queue `count` takes of it. Returns ``(record, entries)``; the record of a ``voice`` has
-    the `sheet` warnings. A line whose machine cannot make it (`production_model`) is refused before it is stored."""
+    the `sheet` warnings. A line whose machine cannot make it (`production_model`) is refused before it is stored.
+    A voice from a ``clip`` or a ``print`` makes no take to generate (it is take 1): it needs no engine, queues nothing."""
+    if isinstance(order, dict) and order.get("type") == "voice" and ("clip" in order or "print" in order):
+        return orders.submit(project, order), []
     engine.check_configured()
     if isinstance(order, dict):
         if not orders.is_sample(order):  # a sample voice ignores `count`

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-terminal/04-afondo",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Si quieres ir a fondo, hay tres apartados. El primero cuenta qué enseña el mod hoy en tu sesión. El segundo explica los colores y lo que significan. Y el tercero lista los temas de terminal, y dice lo que aún falta por probar."
+}

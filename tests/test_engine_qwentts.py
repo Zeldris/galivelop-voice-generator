@@ -170,6 +170,21 @@ class QwenTtsTests(unittest.TestCase):
         self.assertEqual((result.audio_ms, result.model), (600, "0.6b-base"))
         self.assertEqual(self.leftovers(), ["0.6b-base.rvq", "0.6b-base.spk", "l.wav"])
 
+    def test_line_print_only_passes_the_speaker_print_alone(self):
+        pj = self.make_print()
+        self.eng.voiceprint(pj, NEVER)
+        self.log.unlink()
+        job = engine.LineJob(spk=pj.spk, rvq=None, text="a line", seed=7, output=str(self.out / "l.wav"),
+                             model="0.6b-base", machine=self.machine)
+        self.eng.line(job, NEVER)
+        argv = self.calls()[0]["argv"]
+        self.assertEqual(argv, ["--model", self.mp("0.6b-base"), "--codec", self.mp("tokenizer-12hz"),
+                                "--ref-spk", pj.spk] + CATALOG_SAMPLING_ARGV
+                         + ["--lang", "Spanish", "--seed", "7", "--device", "Vulkan0", "-o", argv[-1]])
+        missing = engine.LineJob(spk=str(self.tmp / "no.spk"), rvq=None, text="x", seed=1,
+                                 output=str(self.out / "m.wav"), machine=self.machine)
+        self.assertEqual(self.error(lambda: self.eng.line(missing, NEVER)).code, "engine.print_missing")
+
     def test_line_needs_print_and_reference_text(self):
         job = engine.LineJob(spk=str(self.tmp / "no.spk"), rvq=str(self.tmp / "no.rvq"), text="x", seed=1,
                              output=str(self.out / "l.wav"), machine=self.machine, reference_text="r")
@@ -460,7 +475,16 @@ class QwenTtsTests(unittest.TestCase):
     def test_aborts_when_memory_drops_while_running(self):
         os.environ["FAKE_QT_HANG"] = "1"
         self.fast_watch()
-        seen = self.free_sequence(5000, 5000, 900)
+        seen = []
+        pidfile = self.tmp / "pid"
+
+        def read(*_args):  # memory drops only once the fake runs: a loaded machine starts it late
+            seen.append(1)
+            return 900 if len(seen) >= 3 and pidfile.exists() and pidfile.read_text() else 5000
+
+        patch = mock.patch.object(limits, "available_memory_mb", read)
+        patch.start()
+        self.addCleanup(patch.stop)
         exc = self.error(lambda: self.watched().design(self.design(), NEVER))
         self.assertEqual((exc.code, exc.params["free"]), ("engine.low_memory", 900))
         self.assertGreaterEqual(len(seen), 3)  # sampled while running, not at the start only

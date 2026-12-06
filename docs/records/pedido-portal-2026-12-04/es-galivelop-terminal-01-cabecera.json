@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-terminal/01-cabecera",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿Y si tu terminal te dijera, sin preguntarle, qué pasa dentro de Claude Code? Eso es Galivelop Terminal, o GVTerm: un mod con línea de estado, un instalador de escritorio y unos temas de color para tu terminal. Es código abierto."
+}

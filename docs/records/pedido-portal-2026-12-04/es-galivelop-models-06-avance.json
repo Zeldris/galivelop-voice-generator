@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-models/06-avance",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "En el avance ves el camino. Ya están hechos el diseño, la primera versión, con el catálogo y la detección, los esquemas y el encaje, que dicen si un modelo cabe, y la exportación para cada herramienta, con la línea de órdenes. Queda la última etapa, las medidas reales, que esperan a Galivelop Evaluator. Debajo están las novedades, semana a semana."
+}

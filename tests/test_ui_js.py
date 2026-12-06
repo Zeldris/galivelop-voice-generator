@@ -1,5 +1,6 @@
 """Behaviour of the UI's JavaScript, run with ``node`` (no npm packages): each test writes a small ``.mjs`` in a
 temporary directory, imports the real modules of ``gvoice/ui/`` by ``file://`` URL, and compares the JSON it prints."""
+import functools
 import json
 import re
 import shutil
@@ -18,6 +19,7 @@ NODE = shutil.which("node")
 MIN_NODE = 18  # ES modules, structuredClone, global fetch/URL
 
 
+@functools.lru_cache(maxsize=None)
 def node_major():
     out = subprocess.run([NODE, "--version"], capture_output=True, text=True, timeout=20).stdout
     m = re.match(r"v(\d+)", out.strip())
@@ -39,12 +41,13 @@ SHEETS = [
 
 
 class UiJs(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
+        # Per test, not in setUpClass: a class-level skip runs 0 tests and the related-tests runner of the workflow
+        # (tests-for.py) takes the missing count for a -k pattern that matched nothing.
         if NODE is None:
-            raise unittest.SkipTest("node no está: los tests del JS se saltan")
+            self.skipTest("node no está: los tests del JS se saltan")
         if node_major() < MIN_NODE:
-            raise unittest.SkipTest(f"node < {MIN_NODE}: los tests del JS se saltan")
+            self.skipTest(f"node < {MIN_NODE}: los tests del JS se saltan")
 
     def run_js(self, body, timeout=30):
         """Run ``body`` as an ES module with ``mod(path)`` importing from gvoice/ui; return the JSON it ``out(...)``s."""
@@ -216,11 +219,64 @@ out({
   sample: orderSummary({ key: 'ana', type: 'voice', sample: { text: 'Hola, soy Ana.', source: 'own', license: 'CC0-1.0', sha256: 'x' }, attempts: [{ id: 1 }], chosen: null }),
 });
 """)
-        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "takes": 2, "chosen": False, "chosenId": None, "sample": False})
-        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "takes": 1, "chosen": True, "chosenId": 1, "sample": False})
+        self.assertEqual(got["voice"], {"key": "orc", "type": "voice", "voice": "", "text": "Blood.", "cloned": False, "printed": False, "source": "", "takes": 2, "chosen": False, "chosenId": None, "sample": False})
+        self.assertEqual(got["line"], {"key": "narrator/a", "type": "line", "voice": "narrator", "text": "Hi", "cloned": False, "printed": False, "source": "", "takes": 1, "chosen": True, "chosenId": 1, "sample": False})
         self.assertEqual((got["count"]["takes"], got["count"]["chosen"]), (4, False))
         self.assertEqual((got["none"]["takes"], got["none"]["text"]), (0, ""))
         self.assertEqual((got["sample"]["sample"], got["sample"]["text"]), (True, "Hola, soy Ana."))  # the transcript stands for the test text
+
+    def test_cloned_voice_summary_and_text(self):
+        got = self.run_js("""
+const { orderSummary, orderText, isCloned } = await mod('js/order-model.js');
+const clone = { key: 'lector', type: 'voice', clip: { audio: 'a.wav', text: 'Hola.', source: 'propia' }, attempts: [{ id: 1, seed: null, origin: 'clip' }], chosen: null };
+const bare = { key: 'v', type: 'voice', clip: { audio: 'a.wav', text: 'Adiós.' }, attempts: [] };
+const design = { key: 'orc', type: 'voice', testText: 'Blood.', designSheet: {} };
+out({ clone: orderSummary(clone), bare: orderSummary(bare), design: orderSummary(design),
+  flags: [isCloned(clone), isCloned(design), isCloned({ type: 'line', clip: {} }), isCloned(null)],
+  texts: [orderText(clone), orderText(design), orderText({ type: 'line', text: 'x' }), orderText(null)] });
+""")
+        self.assertEqual((got["clone"]["text"], got["clone"]["cloned"], got["clone"]["source"]), ("Hola.", True, "propia"))
+        self.assertEqual((got["bare"]["text"], got["bare"]["cloned"], got["bare"]["source"]), ("Adiós.", True, ""))
+        self.assertEqual((got["design"]["text"], got["design"]["cloned"], got["design"]["source"]), ("Blood.", False, ""))
+        self.assertEqual(got["flags"], [True, False, False, False])
+        self.assertEqual(got["texts"], ["Hola.", "Blood.", "x", ""])
+
+    def test_print_voices_are_imported_and_their_take_can_be_chosen(self):
+        got = self.run_js("""
+const o = await mod('js/order-model.js');
+const m = await mod('js/take-model.js');
+const voice = { key: 'lectora', type: 'voice', print: { spk: 'l.spk', model: 'a', source: 'mezcla' }, attempts: [], chosen: null };
+const clone = { key: 'c', type: 'voice', clip: { audio: 'a.wav', text: 'x' }, chosen: 1 };
+const print = { id: 1, origin: 'print', state: 'new', prints: { a: {} } };
+const heard = { id: 1, state: 'new', audioMs: 5, prints: {} };
+const s = o.orderSummary(voice);
+out({ imported: [o.isImported(voice), o.isImported(clone), o.isImported({ type: 'voice', testText: 'x' })], row: [s.printed, s.cloned, s.source],
+  choose: [m.canChoose(voice, print), m.canChoose(voice, { ...print, state: 'discarded' }), m.canChoose({ ...voice, chosen: 1 }, print)],
+  models: m.printStates(print, ['a', 'b'], []).map((p) => p.model),
+  redo: [m.canMakePrints(clone, heard, ['a'], []), m.canMakePrints(clone, { ...heard, prints: { a: {} } }, ['a'], []),
+    m.canMakePrints(clone, heard, ['a'], [{ kind: 'prints', take: 1, state: 'queued' }]), m.canMakePrints({ ...clone, chosen: null }, heard, ['a'], []),
+    m.canMakePrints({ ...voice, chosen: 1 }, print, ['a', 'b'], []), m.canMakePrints({ type: 'line', chosen: 1 }, heard, ['a'], [])] });
+""")
+        self.assertEqual(got["imported"], [True, True, False])
+        self.assertEqual(got["row"], [True, False, "mezcla"])
+        self.assertEqual(got["choose"], [True, False, False])
+        self.assertEqual(got["models"], ["a"])
+        self.assertEqual(got["redo"], [True, False, False, False, False, False])
+
+    def test_api_mock_chooses_a_print_take_without_audio_or_prints_job(self):
+        got = self.run_js(self.mock_script("""
+const names = (await call('GET', '/api/projects')).json;
+const first = (Array.isArray(names) ? names : names.projects)[0].name;
+const url = '/api/projects/' + first + '/orders/lectora';
+await call('POST', url + '/undo', {});
+const r = await call('POST', url + '/choose', { attempt: 1 });
+const more = await call('POST', url + '/attempts', { count: 1 });
+const sheet = await call('GET', url + '/sheet');
+out({ choose: [r.status, r.code || null, r.json.entries], more: more.code, sheet: sheet.code });
+process.exit(0);
+"""))
+        self.assertEqual(got["choose"], [200, None, []])
+        self.assertEqual((got["more"], got["sheet"]), ("order.clip_no_design",) * 2)
 
     def build(self, fields):
         """Run the real buildOrder on ``fields`` (a dict of form values) and return {body, errors}."""
@@ -415,12 +471,12 @@ out({
   badType: await keys('?type=sound'), badChosen: await keys('?chosen=maybe'),
 });
 """))
-        self.assertEqual(got["all"]["keys"], ["narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
-        self.assertEqual(got["voice"]["keys"], ["narrator", "orc"])
+        self.assertEqual(got["all"]["keys"], ["lector", "lectora", "narrator", "narrator/intro-01", "narrator/intro-02", "orc"])
+        self.assertEqual(got["voice"]["keys"], ["lector", "lectora", "narrator", "orc"])
         self.assertEqual(got["line"]["keys"], ["narrator/intro-01", "narrator/intro-02"])
-        self.assertEqual(got["chosen"]["keys"], ["narrator", "narrator/intro-01", "narrator/intro-02"])
-        self.assertEqual(got["unchosen"]["keys"], ["orc"])
-        self.assertEqual(got["both"]["keys"], ["orc"])
+        self.assertEqual(got["chosen"]["keys"], ["lectora", "narrator", "narrator/intro-01", "narrator/intro-02"])
+        self.assertEqual(got["unchosen"]["keys"], ["lector", "orc"])
+        self.assertEqual(got["both"]["keys"], ["lector", "orc"])
         self.assertEqual((got["badType"]["status"], got["badType"]["code"]), (400, "api.bad_param"))
         self.assertEqual((got["badChosen"]["status"], got["badChosen"]["code"]), (400, "api.bad_param"))
 
@@ -438,7 +494,7 @@ out({ voice, line, orphan, unchosen: list.json.map((o) => o.key) });
         self.assertEqual(got["line"], {"status": 200, "entries": 1})
         # a line of a voice with no chosen take is refused by the API, with its reason
         self.assertEqual((got["orphan"]["status"], got["orphan"]["code"]), (409, "order.voice_not_fixed"))
-        self.assertEqual(got["unchosen"], ["narrator/outro", "orc", "wizard"])
+        self.assertEqual(got["unchosen"], ["lector", "narrator/outro", "orc", "wizard"])
 
     SAMPLE_ORDER = {"key": "ana", "type": "voice", "locale": "es-ES",
                     "sample": {"audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}
@@ -1221,7 +1277,7 @@ out(peaksOf(Int16Array.from({json.dumps(samples)}), {n}));
     def test_api_mock_peaks_route_validates_n_like_python(self):
         got = self.run_js(self.mock_script("""
 const list = (await call('GET', '/api/projects/example-world/orders')).json;
-const o = (list.orders || list)[0];
+const o = (list.orders || list).find((x) => !x.clip && !x.print);   // an imported voice gets no new takes
 const key = o.key;
 const take = (await call('POST', `/api/projects/example-world/orders/${key}/attempts`, { count: 1 })).json;
 const id = (take.attempts || take)[0].id;
@@ -1275,6 +1331,45 @@ out(r);
         self.assertEqual(got["made"], [4])
         self.assertEqual(got["seen"][0], ["GET", "/api/projects/w/orders/k/attempts/a1/audio?lang=es"])
         self.assertEqual(got["thrown"], [True, 404, "api.not_found"])
+
+    def test_api_request_returns_a_blob_when_the_response_is_not_json(self):
+        got = self.run_js("""
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+const { get, setTransport } = await mod('js/api.js');
+const r = {};
+setTransport(async (m, url) => (url.includes('/a?') ? { status: 200, blob: new Blob(['abc']) } : { status: 200, json: { x: 1 } }));
+const b = await get('/a');
+r.viaTransport = [b instanceof Blob, b.size, await get('/b')];
+setTransport(null);
+globalThis.fetch = async (url) => (url.includes('/a?')
+  ? new Response('abcd', { status: 200, headers: { 'Content-Type': 'audio/wav' } })
+  : new Response('{"y":2}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+const f = await get('/a');
+r.viaFetch = [f instanceof Blob, f.size, await get('/b')];
+out(r);
+""")
+        self.assertEqual(got["viaTransport"], [True, 3, {"x": 1}])
+        self.assertEqual(got["viaFetch"], [True, 4, {"y": 2}])
+
+    def test_describe_error_uses_the_api_message_or_the_code_key(self):
+        got = self.run_js("""
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+const { ApiError, OfflineError, describeError } = await mod('js/api.js');
+const t = (k, p) => k + ':' + JSON.stringify(p || {});
+out([describeError(new ApiError(500, { error: { code: 'x.y', message: 'hola' } }), t),
+     describeError(new ApiError(502, null), t), describeError(new ApiError(404, { error: { code: 'api.not_found' } }), t),
+     describeError(new OfflineError(null), t), describeError(new Error('boom'), t)]);
+""")
+        self.assertEqual(got, ["hola", 'ui.error.code:{"code":"api.unexpected"}', 'ui.error.code:{"code":"api.not_found"}',
+                               "ui.offline.title:{}", 'ui.error.generic:{"message":"boom"}'])
+
+    def test_api_has_no_dead_helpers_and_loading_lives_in_dom(self):
+        api = (UI / "js" / "api.js").read_text(encoding="utf-8")
+        self.assertNotIn("withHeaders", api)
+        self.assertNotIn("export const put", api)
+        self.assertIn("export const loading", (UI / "js" / "dom.js").read_text(encoding="utf-8"))
+        shortcuts = (UI / "js" / "components" / "shortcuts.js").read_text(encoding="utf-8")
+        self.assertNotIn("export const loading", shortcuts)
 
     def test_sheet_from_fields_ignores_empty_fields_and_reports_bad_extra(self):
         got = self.run_js("""
@@ -1563,6 +1658,18 @@ process.exit(0);   // el aviso dura 15 s: no esperar a que se apague
         self.assertIn("criterios eliminatorios de la ficha de escucha (accent)", got["warned"])
         self.assertIn("Toma 2 elegida", got["soft"])
         self.assertNotIn("eliminatorios", got["soft"])
+
+    def test_order_view_of_a_print_voice_does_not_promise_to_queue_prints(self):
+        got = self.run_js(self.ORDER_ENV + """
+const view = orderView({ project: 'example-world', key: 'lectora', query: {} });
+doc.body.append(view.node);
+await until(() => cards(view).length > 0);
+const notes = view.node.find((e) => e.className.includes('notice-warn') && !e.hidden).map((e) => e.textContent).join(' ');
+out({ notes });
+view.cleanup();
+""")
+        self.assertNotIn("pone en cola sus huellas", got["notes"])
+        self.assertIn("no se pone nada en cola", got["notes"])
 
     def test_order_view_line_shows_voice_and_stale_without_prints(self):
         got = self.run_js(self.ORDER_ENV + """
@@ -2203,7 +2310,7 @@ out({
   all: m.visible(es, 'all').map((e) => e.id), pending: m.visible(es, 'pending').map((e) => e.id),
   failed: m.visible(es, 'failed').map((e) => e.id), done: m.visible(es, 'done').map((e) => e.id),
   errText: m.errorOf(E(7, 'failed', { errorText: 'ya traducido', error: { code: 'x' } })),
-  errKey: m.errorOf(es[0], (k, p) => k + ':' + p.message), errNone: m.errorOf(E(8, 'failed')), errNoKey: m.errorOf(E(8, 'failed', { error: { code: 'weird.code' } }), () => null), errNotFailed: m.errorOf(E(8, 'done', { errorText: 'x' })),
+  errKey: m.errorOf(es[0], (k, p) => k + ':' + p.message), errNone: m.errorOf(E(8, 'failed')), errNoKey: m.errorOf(E(8, 'failed', { error: { code: 'weird.code' } }), (k, p) => (k === 'ui.error.code' ? 'Error ' + p.code : null)), errNoI18n: m.errorOf(E(8, 'failed', { error: { code: 'weird.code' } }), () => null), errNotFailed: m.errorOf(E(8, 'done', { errorText: 'x' })),
 });
 """)
         self.assertEqual(got["counts"], {"running": 1, "queued": 2, "done": 1, "failed": 1, "cancelled": 1})
@@ -2217,7 +2324,8 @@ out({
         self.assertEqual((got["failed"], got["done"]), ([0], [4]))
         self.assertEqual(got["all"][:3], [1, 2, 3])  # primero lo que corre, luego lo que espera por id
         self.assertEqual(got["all"][3:], [6, 5, 4, 0])  # y el resto, lo más nuevo antes
-        self.assertIn("weird.code", got["errNoKey"])   # a code without text is still a reason
+        self.assertEqual(got["errNoKey"], "Error weird.code")   # a code without text: the ui.error.code text
+        self.assertEqual(got["errNoI18n"], "error: weird.code")  # without even that key: the bare code
         self.assertEqual((got["errText"], got["errKey"], got["errNone"], got["errNotFailed"]), ("ya traducido", "error.engine.failed:x", None, None))
 
     def test_queue_model_error_falls_back_to_ui_error_code(self):
@@ -2331,7 +2439,7 @@ out({ roles: ents.map((e) => e.attrs.role), text: ents.map((e) => e.textContent)
         got = self.run_js(self.ORDER_ENV + """
 const sh = await mod('js/components/shortcuts.js');
 const texts = () => doc.body.find((e) => e.tag === 'dialog')[0].find((e) => e.tag === 'dd').map((e) => e.textContent);
-const r = { loading: sh.loading().textContent.trim().length > 0 };
+const r = { loading: (await mod('js/dom.js')).loading().textContent.trim().length > 0 };
 const seenA = [];
 const stop = sh.bindShortcuts((a) => seenA.push(a), { actions: ['toggle', 'swap'] });
 press('p'); press('x'); press('u'); press('ArrowRight');   // u and the arrow are not this view's

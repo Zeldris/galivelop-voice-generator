@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-models/03-resumen",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Las herramientas del taller que usan inteligencia artificial local llevaban cada una su propia lista de modelos. Los mismos modelos, descritos varias veces, y no siempre igual. Model Atlas los reúne en un solo catálogo. De cada modelo dice con qué variante se descarga, de dónde sale y con qué licencia. Cada máquina es un perfil con nombre, y la Steam Deck es el mínimo de referencia. El atlas también lee el hardware de tu equipo, en Linux y en Windows. Todo se puede comprobar, porque cada origen queda fijado a una revisión concreta. Y ya dice si un modelo cabe o no cabe en una máquina, con su motivo, y recomienda variantes por tarea y por licencia. Se maneja desde una línea de órdenes y exporta el catálogo con una huella. El atlas no descarga, no ejecuta y no mide modelos: eso sigue siendo cosa de cada herramienta."
+}

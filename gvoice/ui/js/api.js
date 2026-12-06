@@ -44,13 +44,14 @@ function withLang(path) {
   return `${path}${sep}lang=${encodeURIComponent(state.lang)}`;
 }
 
+/** Devuelve el cuerpo JSON; si la respuesta no es JSON (audio…), un `Blob`. Un 204 da null. */
 async function request(method, path, body) {
   const url = withLang(path);
   if (state.transport) {
     const res = await state.transport(method, url, body);
     if (res.status >= 400) throw new ApiError(res.status, res.json);
     setOffline(false);
-    return res.json;
+    return res.blob !== undefined && res.json === undefined ? res.blob : res.json;
   }
   let res;
   try {
@@ -66,6 +67,8 @@ async function request(method, path, body) {
   }
   setOffline(false);
   if (res.status === 204) return null;
+  const isJson = /json/i.test(res.headers.get('Content-Type') || '');
+  if (res.ok && !isJson) return res.blob();
   let json = null;
   try { json = await res.json(); } catch { json = null; }
   if (!res.ok) throw new ApiError(res.status, json);

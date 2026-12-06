@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/03-resumen",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Las voces hechas con inteligencia artificial tienen un problema: la misma semilla no da la misma toma en cualquier máquina. Sin un proceso, cada proyecto acaba con voces sueltas que nadie sabe rehacer. Galivelop Voice Generator pone ese proceso. Una voz se diseña y produce varias tomas. Se escuchan, se comparan y se elige una, que queda fijada. Las frases se generan con esa voz, y si la voz cambia, las ya hechas se marcan como desfasadas. Cada toma se revisa sola, y después una persona la escucha. También puede partir de una muestra de audio. Todo queda guardado, y el servicio cuida la memoria de la máquina. No decide quién habla: eso lo decide cada proyecto."
+}

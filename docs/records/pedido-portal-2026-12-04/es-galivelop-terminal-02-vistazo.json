@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-terminal/02-vistazo",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿En qué punto está? Está en desarrollo, con el código abierto. La última versión publicada es la cero punto uno, el instalador. Lo siguiente es la cero punto dos, el lenguaje y la marca dentro del mod. Y falta algo importante, y lo contamos igual: probar el instalador, los temas y el mod en máquinas reales, con Linux y con Windows. Lo último que ha cambiado lo tienes en las novedades, más abajo."
+}

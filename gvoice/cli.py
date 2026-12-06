@@ -8,13 +8,16 @@ interrupted; ``take replay`` is 0 for the same audio, 1 for different audio and 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import signal
 import sys
 import traceback
 from pathlib import Path
 
-from . import __version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects, queue, replay, server, sheet, worker
+from . import (__version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects,
+               queue, replay, schema, server, sheet, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -74,6 +77,14 @@ def _build(lang: str) -> argparse.ArgumentParser:
     mutex.add_argument("--chosen", action="store_true", help=t("cli.arg.chosen"))
     mutex.add_argument("--unchosen", action="store_true", help=t("cli.arg.unchosen"))
     leaf(g, "show", "cli.cmd.order_show", project, okey)
+
+    g = group(top, "voice", "cli.cmd.voice")
+    leaf(g, "clone", "cli.cmd.voice_clone", project, okey, arg("clip", "cli.arg.clip"),
+         opt("--text", "cli.arg.clip_text", required=True), opt("--locale", "cli.arg.clip_locale"),
+         opt("--source", "cli.arg.clip_source"))
+    leaf(g, "import-print", "cli.cmd.voice_import_print", project, okey, arg("spk", "cli.arg.spk"),
+         opt("--model", "cli.arg.print_model", required=True, choices=schema.load_schema("common")["$defs"]["baseModel"]["enum"]),
+         opt("--locale", "cli.arg.clip_locale"), opt("--source", "cli.arg.print_source"))
 
     g = group(top, "attempt", "cli.cmd.attempt")
     leaf(g, "new", "cli.cmd.attempt_new", project, okey,
@@ -152,6 +163,44 @@ def _read_order(source: str) -> dict:
         audio = os.path.expanduser(sample["audio"])
         sample["audio"] = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
     return order
+
+
+def _read_text(source: str) -> str:
+    try:
+        with open(source, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except (OSError, ValueError) as exc:  # includes UnicodeDecodeError
+        raise GvoiceError("cli.text_unreadable", path=source, reason=str(exc))
+
+
+def _voice(args, out: _Out) -> None:
+    """``voice clone``: a ``voice`` order from a clip (take 1); ``voice import-print``: from a speaker print alone
+    (take 1, already chosen). The same path as ``order submit`` (schema included)."""
+    if args.sub == "import-print":
+        print_ = {"spk": orders.clip_relative(args.project, args.spk), "model": args.model}
+        if args.source:
+            print_["source"] = args.source
+        order = {"key": args.key, "type": "voice", "print": print_}
+        if args.locale:
+            order["locale"] = args.locale
+        record, entries = queue.submit_order(args.project, order)
+        if out.as_json:
+            _queued(out, entries, order=record, warnings=[])
+        else:
+            out.line("cli.out.voice_printed", order=record["key"], takes=len(record["attempts"]), spk=print_["spk"],
+                     model=args.model)
+        return
+    clip = {"audio": orders.clip_relative(args.project, args.clip), "text": _read_text(args.text)}
+    if args.source:
+        clip["source"] = args.source
+    order = {"key": args.key, "type": "voice", "clip": clip}
+    if args.locale:
+        order["locale"] = args.locale
+    record, entries = queue.submit_order(args.project, order)
+    if out.as_json:
+        _queued(out, entries, order=record, warnings=[])
+    else:
+        out.line("cli.out.voice_cloned", order=record["key"], takes=len(record["attempts"]), audio=clip["audio"])
 
 
 def _queued(out: _Out, entries: list, **extra) -> None:
@@ -276,8 +325,14 @@ def _order(args, sub, out: _Out) -> None:
             out.line("cli.out.order_sample", source=o["sample"]["source"], license=o["sample"]["license"])
             out.line("cli.out.order_sample_text", text=o["sample"]["text"])
         elif o["type"] == "voice":
-            out.line("cli.out.order_test_text", text=o["testText"])
-            out.line("cli.out.order_instruction", text=sheet.instruction(o["designSheet"], o.get("locale")))
+            if "clip" in o:
+                out.line("cli.out.order_test_text", text=o["clip"]["text"])
+            elif "print" in o:  # print only: no test text and no instruction
+                out.line("cli.out.order_print", spk=o["print"]["spk"], model=o["print"]["model"],
+                         source=out.none(o["print"].get("source")))
+            else:
+                out.line("cli.out.order_test_text", text=o["testText"])
+                out.line("cli.out.order_instruction", text=sheet.instruction(o["designSheet"], o.get("locale")))
         else:
             out.line("cli.out.order_voice", voice=o["voice"], reference=out.none(orders.reference(args.project,
                                                                                                   o["voice"])))
@@ -288,7 +343,7 @@ def _order(args, sub, out: _Out) -> None:
         if not o["attempts"]:
             out.line("cli.out.attempts_none")
         for a in o["attempts"]:
-            out.line("cli.out.attempt_line", id=a["id"], state=a["state"], seed=out.none(a["seed"]), audio=a["audio"])
+            out.line("cli.out.attempt_line", id=a["id"], state=a["state"], seed=out.none(a["seed"]), audio=out.none(a.get("audio")))
             if o["type"] == "line":
                 out.line("cli.out.attempt_reference", reference=a["reference"])
             else:
@@ -428,6 +483,8 @@ def _run(args, out: _Out) -> int:
                 out.line("cli.out.project_line", name=n, root=v["root"])
     elif cmd == "order":
         _order(args, sub, out)
+    elif cmd == "voice":
+        _voice(args, out)
     elif cmd == "attempt":
         _attempt(args, sub, out)
     elif cmd in ("choose", "undo"):
@@ -436,7 +493,8 @@ def _run(args, out: _Out) -> int:
         _rate(args, out)
     elif cmd == "take":
         try:
-            found = replay.replay(args.project, args.key, args.take, lang=out.lang)
+            with _cancel_on_signals() as cancelled:
+                found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled)
         except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
             print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
             return 2
@@ -464,6 +522,25 @@ def _run(args, out: _Out) -> int:
         handled = worker.run(once=args.once, lang=out.lang)
         out.data({"processed": handled}) if out.as_json else out.line("cli.out.processed", count=handled)
     return 0
+
+
+@contextlib.contextmanager
+def _cancel_on_signals():
+    """While the block runs, SIGINT, SIGTERM and SIGHUP only set a flag, so what is running ends through its own
+    cleanup; yields the ``should_cancel`` that reads it. A signal the caller ignores (``nohup``) stays ignored."""
+    flag, old = [], {}
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(sig) == signal.SIG_IGN:
+            continue
+        try:
+            old[sig] = signal.signal(sig, lambda *_: flag.append(True))
+        except ValueError:  # not the main thread: the caller owns the signals
+            break
+    try:
+        yield lambda: bool(flag)
+    finally:
+        for sig, previous in old.items():
+            signal.signal(sig, signal.SIG_DFL if previous is None else previous)
 
 
 def main(argv=None) -> int:

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/01-cabecera",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "¿Cómo se consigue una voz que suene siempre igual, hecha con inteligencia artificial en tu propio equipo? Eso es Galivelop Voice Generator. Un servicio local para diseñar, elegir y producir voces para los proyectos del taller."
+}

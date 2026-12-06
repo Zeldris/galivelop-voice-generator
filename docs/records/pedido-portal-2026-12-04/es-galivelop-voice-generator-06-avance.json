@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/06-avance",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "En el avance ves el camino. Ya están hechas la primera versión, con el motor y la interfaz, y la segunda, con los efectos. Están en curso la voz desde una muestra y la ficha de escucha, que falta probar a mano en la Steam Deck. Después vienen el paquete de voces para los juegos, la conversión de voz y el servicio local. Y al final, el piloto y la fauna. Debajo están las novedades, semana a semana."
+}

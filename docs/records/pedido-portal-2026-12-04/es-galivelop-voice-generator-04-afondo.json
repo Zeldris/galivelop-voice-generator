@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../gvoice/schemas/order.schema.json",
+  "key": "lectora-es/galivelop-voice-generator/04-afondo",
+  "type": "line",
+  "voice": "lectora-es",
+  "text": "Si quieres ir a fondo, hay dos apartados. El primero cuenta qué hay hoy: la línea de órdenes, el motor de voz, la interfaz y las pruebas. Y el segundo dice dónde acaba, lo que el generador no hace."
+}

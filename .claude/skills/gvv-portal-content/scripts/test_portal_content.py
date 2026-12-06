@@ -49,6 +49,14 @@ class T(unittest.TestCase):
         self.assertEqual(renum[0][:4], ("a", "es", "01-x", "05"))
         self.assertEqual(pc.huerfanos(pc.leer_portal(self.p), self.f), ["es/a/09-viejo.wav"])
 
+    def test_rama_lee_de_git_y_no_de_la_carpeta(self):
+        g = lambda *c: subprocess.run(["git", "-C", self.p, *c], check=True, capture_output=True)
+        g("init", "-q", "-b", "main"); g("add", "."); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+        g("branch", "otra")
+        w(f"{self.p}/src/data/guiones/a.json", {"trozos": [{"seccion": "x", "es": "CAMBIADO"}]})  # solo en la carpeta
+        self.assertEqual(pc.leer_portal(self.p, "otra")[("a", "01-x")]["es"], "uno")
+        self.assertEqual(pc.leer_portal(self.p)[("a", "01-x")]["es"], "CAMBIADO")
+
     def test_write_no_pisa_ni_lanza(self):
         pc.main(["--portal", self.p, "--tandas", self.t, "--final", self.f, "--write"])
         self.assertTrue(os.path.exists(f"{self.t}/t1.tsv") and os.path.exists(f"{self.t}/gl1.tsv"))

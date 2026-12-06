@@ -29,7 +29,7 @@ El Portal **escribe** los guiones; esta skill solo los **recoge** y dice qué fa
 ## Pasos
 
 1. `python3 .claude/skills/gvv-portal-content/scripts/portal_content.py` (informe, no escribe nada). Con `--pagina <slug>`
-   se limita a una página; `--todo` incluye también lo que está al día; `--portal` y `--tandas` cambian las rutas.
+   se limita a una página; `--todo` incluye también lo que está al día; `--rama <rama>` lee los guiones de esa rama del Portal con `git` (por ejemplo `claude/monogramas-gvade`) en vez de su carpeta; `--portal` y `--tandas` cambian las rutas.
 2. Lee el informe con la persona. Un guion nuevo de una ficha en borrador es un pedido de verdad: si el Portal no ha abierto
    un `pedido-voces-<fecha>.md`, se dice, no se inventa.
 3. Con la confirmación: `... portal_content.py --write` escribe `t<N>.tsv`, `gl<N>.tsv` y `en<N>.tsv` en

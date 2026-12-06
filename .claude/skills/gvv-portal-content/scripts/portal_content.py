@@ -5,7 +5,7 @@ Solo lectura sobre el Portal. Con --write escribe t<N>.tsv, gl<N>.tsv y en<N>.ts
 (nunca lanza el motor ni toca final/). Stdlib sola.
 Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo]
 """
-import argparse, glob, json, os, re, subprocess, sys
+import argparse, fnmatch, glob, json, os, re, subprocess, sys
 
 LANGS = (("es", "t"), ("gl", "gl"), ("en", "en"))
 DATOS = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/escucha/tandas")
@@ -15,6 +15,28 @@ PORTAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../../.
 
 def norm(t):
     return re.sub(r"\s+", " ", t).strip()
+
+
+class Fuente:
+    """Dónde se leen los guiones: el árbol de trabajo del Portal o una rama suya (git ls-tree / git show, solo lectura)."""
+    def __init__(self, portal, rama=None):
+        self.portal, self.rama = portal, rama
+        if rama:
+            r = subprocess.run(["git", "-C", portal, "ls-tree", "-r", "--name-only", rama], capture_output=True, text=True, timeout=60)
+            if r.returncode:
+                sys.exit(f"No encuentro la rama «{rama}» en {portal}: {r.stderr.strip()}")
+            self.nombres = r.stdout.split("\n")
+
+    def lista(self, patron):
+        if self.rama:
+            return sorted(n for n in self.nombres if n and fnmatch.fnmatch(n, patron))
+        return sorted(os.path.relpath(f, self.portal) for f in glob.glob(f"{self.portal}/{patron}", recursive=True))
+
+    def json(self, rel):
+        if self.rama:
+            return json.loads(subprocess.run(["git", "-C", self.portal, "show", f"{self.rama}:{rel}"], capture_output=True, text=True,
+                                             timeout=30, check=True).stdout)
+        return json.load(open(f"{self.portal}/{rel}", encoding="utf-8"))
 
 
 def _trozos(d):
@@ -30,23 +52,25 @@ def _trozos(d):
     return t if t and len(t) == len(d) else None
 
 
-def leer_portal(portal):
+def leer_portal(portal, rama=None):
     """Descubre TODO guion del Portal, sin lista fija: cualquier JSON de src/data/** y de docs/records/pendiente-*/ con trozos.
     -> {(slug, 'nn-seccion'): {'es','gl','en','origen','publicado'}}. Un borrador pendiente no pisa a uno publicado.
     Un trozo suelto de una página ya publicada (pendiente-inicio/guion-proyectos.json) ocupa el sitio de su sección."""
     out, publicado, sueltos = {}, {}, []
-    fich = sorted(glob.glob(f"{portal}/src/data/**/*.json", recursive=True)) + sorted(glob.glob(f"{portal}/docs/records/pendiente-*/*.json"))
+    fu = Fuente(portal, rama)
+    fich = fu.lista("src/data/*/*.json") + fu.lista("src/data/*.json") + fu.lista("docs/records/pendiente-*/*.json")
     for f in fich:
+        f = "/" + f  # las comprobaciones de abajo buscan «/src/data/guiones/» y «/pendiente-»
         if os.path.basename(f) == "guiones-indice.json":
             continue
         try:
-            d = json.load(open(f, encoding="utf-8"))
-        except ValueError:
+            d = fu.json(f[1:])
+        except (ValueError, subprocess.SubprocessError, OSError):
             continue
         ts = _trozos(d)
         if not ts:
             continue
-        rel = os.path.relpath(f, portal)
+        rel = f[1:]
         if "/pendiente-" in f:
             slug = os.path.basename(os.path.dirname(f))[len("pendiente-"):]
         elif "/src/data/guiones/" in f:
@@ -89,11 +113,11 @@ def leer_tandas(tandas):
     return est, mayor + 1
 
 
-def texto_entonces(portal, origen, seccion, l, epoch):
+def texto_entonces(portal, origen, seccion, l, epoch, rama=None):
     """Texto de esa sección en el último commit del Portal anterior a `epoch` (la fecha del WAV); None si no se puede saber.
     Solo lectura (git rev-list / git show)."""
     try:
-        r = subprocess.run(["git", "-C", portal, "rev-list", "-1", f"--before={int(epoch)}", "HEAD", "--", origen],
+        r = subprocess.run(["git", "-C", portal, "rev-list", "-1", f"--before={int(epoch)}", rama or "HEAD", "--", origen],
                            capture_output=True, text=True, timeout=30)
         rev = r.stdout.strip()
         if not rev:
@@ -136,7 +160,7 @@ def huerfanos(portal, final):
     return out
 
 
-def clasificar(portal, est, final=None, repo=None, renum=None):
+def clasificar(portal, est, final=None, repo=None, renum=None, rama=None):
     """-> lista de (slug, clave, lang, estado, texto). Estados: nuevo | cambiado (texto distinto al de la última lista, o al que había cuando se hizo el WAV de final/) |
     en-final (hay WAV en final/ y el texto no cambió desde que se hizo, o no hay forma de saberlo) | al-dia"""
     filas = []
@@ -153,7 +177,7 @@ def clasificar(portal, est, final=None, repo=None, renum=None):
                 if not w:
                     e = "nuevo"
                 else:
-                    ant = texto_entonces(repo, t["origen"], clave.split("-", 1)[1], l, os.path.getmtime(w)) if repo else None
+                    ant = texto_entonces(repo, t["origen"], clave.split("-", 1)[1], l, os.path.getmtime(w), rama) if repo else None
                     e = "en-final" if ant is None else ("en-final" if norm(ant) == norm(t[l]) else "cambiado")
                     if viejo:
                         renum.append((slug, l, clave, viejo, e))
@@ -163,20 +187,20 @@ def clasificar(portal, est, final=None, repo=None, renum=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--portal", default=PORTAL); ap.add_argument("--tandas", default=DATOS); ap.add_argument("--final", default=FINAL)
+    ap.add_argument("--portal", default=PORTAL); ap.add_argument("--rama", help="leer los guiones de esa rama del Portal en vez de su carpeta"); ap.add_argument("--tandas", default=DATOS); ap.add_argument("--final", default=FINAL)
     ap.add_argument("--pagina", action="append", default=[]); ap.add_argument("--write", action="store_true")
     ap.add_argument("--todo", action="store_true", help="incluir también lo que está al día")
     a = ap.parse_args(argv)
-    if not os.path.isdir(f"{a.portal}/src/data/guiones"):
+    if not a.rama and not os.path.isdir(f"{a.portal}/src/data/guiones"):
         sys.exit(f"No encuentro los guiones en {a.portal}/src/data/guiones (usa --portal)")
-    portal = leer_portal(a.portal)
+    portal = leer_portal(a.portal, a.rama)
     est, n = leer_tandas(a.tandas)
     renum = []
-    filas = [f for f in clasificar(portal, est, a.final, a.portal, renum) if not a.pagina or f[0] in a.pagina]
+    filas = [f for f in clasificar(portal, est, a.final, a.portal, renum, a.rama) if not a.pagina or f[0] in a.pagina]
     cuenta = {}
     for slug, clave, l, e, _ in filas:
         cuenta.setdefault((slug, e), set()).add(clave)
-    print(f"Portal: {len(portal)} trozos en {len({s for s, _ in portal})} páginas. Próxima tanda: {n}.")
+    print(f"Portal{(' (rama ' + a.rama + ')') if a.rama else ''}: {len(portal)} trozos en {len({s for s, _ in portal})} páginas. Próxima tanda: {n}.")
     for (slug, e), cl in sorted(cuenta.items()):
         if e not in ("al-dia", "en-final") or a.todo:
             print(f"  {e:8} {slug}: {', '.join(sorted(cl))}")

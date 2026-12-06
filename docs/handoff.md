@@ -10,7 +10,7 @@
 |---|---|
 | **Rama** | `t/b4-cli-leves` (desde `v/0.4.6` `5431764`; PR a `v/0.4.6`; sesión `ccr-5e26fc26-igtd9z`). Formato de ramas: `t/<tema>` → PR → `v/<x.y.z>` → PR → `main` |
 | **Fase / tarea** | B6 (leves de `cli.py`) hecho en `c10915d`, fusionado en `v/0.4.6` con el PR #21 (`5d7b6b9`). PR #20 (formato de ramas) también fusionado en `v/0.4.6`. 0.4.5 sigue en la Deck (persona). Presupuesto de compactaciones: 2 |
-| **Último punto estable** | `v/0.4.6` `5431764` (contiene `main` `651e3c2`); `v/0.4.6` `5d7b6b9`, 1008 tests en verde |
+| **Último punto estable** | `v/0.4.6` `5d7b6b9` (contiene `main` `651e3c2`), 1008 tests en verde |
 | **Siguiente paso** | Pedido del Portal 2026-12-04 (`docs/records/pending.md`): 17 pedidos es escritos, sin generar; esperan voz gl/en (Q-24, Q-25 abiertas (antes Q-11/Q-12; los ids chocaban con los de `main`); Q-26 contestada: el pedido ya está en t/b4-leves-cli, antes v/b4-leves-cli, que queda en el remoto sin usar) y la Deck. Luego B4: barrido de los leves de `cli.py` de `docs/records/pending.md` (id con `handoff.py next-id B`; la persona elige qué leves entran); la persona: 0.4.5 en la Deck (E1–E8, cerrar F2.6) y desconectar conectores sin uso con `/context` (retro P2) |
 | **Check** | por pasar tras la fusión con `main` (2026-12-06); el CI de `9433c80` (antes de fusionar) salió en verde |
 

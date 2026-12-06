@@ -263,6 +263,7 @@
   "bench.waiting_lock": "gvoice bench: the machine is busy with another generator; waiting",
   "bench.done": "Bench written to {out}",
   "error.bench.bad_steps": "unknown steps in --steps: {steps} (valid: {allowed})",
+  "bench.models_ignored": "gvoice bench: --models is ignored: the steps ({steps}) use no Base model",
   "error.bench.empty_list": "{option} cannot be empty",
   "cli.cmd.bench": "measure the engine (design, print and produce, short and long phrase) and write the bench table",
   "cli.arg.bench_models": "ids of the Base models (comma; default models.produce of the profile)",

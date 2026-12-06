@@ -263,6 +263,7 @@
   "bench.waiting_lock": "gvoice bench: la máquina está ocupada por otro generador; espera",
   "bench.done": "Banco escrito en {out}",
   "error.bench.bad_steps": "pasos desconocidos en --steps: {steps} (valen {allowed})",
+  "bench.models_ignored": "gvoice bench: se ignora --models: los pasos ({steps}) no usan ningún modelo Base",
   "error.bench.empty_list": "{option} no puede quedar vacío",
   "cli.cmd.bench": "medir el motor (diseñar, fijar y producir, frase corta y larga) y escribir la tabla del banco",
   "cli.arg.bench_models": "ids de los modelos Base (coma; por defecto models.produce del perfil)",

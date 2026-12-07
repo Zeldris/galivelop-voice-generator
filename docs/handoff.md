@@ -13,9 +13,9 @@
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
 | **Tarea en curso (2026-12-06)** | Pedido del Portal del 2026-12-06 (rama `claude/monogramas-gvade` del Portal, `d2abe54`; `docs/records/pedido-voces-2026-12-06.md`): 93 audios = 31 trozos × es, gl y en. **Preparado, sin lanzar por orden de la persona**: listas `t7.tsv`, `gl7.tsv`, `en7.tsv` y `cadena-2026-12-07.sh` en `<datos>/proyectos/portal/escucha/tandas/`. Sustituye al pedido del 12-05: `t6`/`gl6`/`en6` (y lo hecho en ellas) ya no valen, sus textos cambiaron. Presupuesto de compactaciones: 1 |
 | **Skill nueva (2026-12-06)** | `gvv-portal-content` (`.claude/skills/gvv-portal-content/`): recoge los guiones del Portal (publicados y `pendiente-*`), dice qué es nuevo, cambiado, renumerado o huérfano y con `--write` prepara `t<N>/gl<N>/en<N>.tsv`; no lanza el motor. Probada sobre el Portal real: 2 audios por generar (`inicio/05-participa` es, `models/02-vistazo` gl); el pedido del 12-06 sale al día. Con `--rama claude/monogramas-gvade` (por orden de la persona) da lo mismo. Sin escribir listas ni lanzar nada. Nombre con `gvv-` por orden de la persona (AGENTS.md dice `gvg-`: pendiente de decidir). |
-| **Pedido del 12-06: 92/93 en `final/` (2026-12-07)** | Aprobados de oído por la persona (`entrega-2026-12-07/aprobar.py`). Filtros arreglados: `lote.py` lleva «Steam Deck» en `INGLES` (el ASR escribe «Steam») y `lote_gl.py` acepta «un galista»/«un gaso á» y semillas extra (`SEMILLAS_EXTRA`); copias `.bak-2026-12-07`. Numeración confirmada: el Portal nombra por posición contando la cabecera (`02-vistazo`, `07-avance` son buenos). **Repesca hecha (10:49):** los 3 trozos gl que faltaban pasan; en `escucha/entrega-2026-12-07b/` (LEEME con el filtro por parte, `aprobar.py` solo de esos 3). |
+| **Pedido del 12-06: completo en `final/` (2026-12-07)** | 93/93 aprobados de oído (entregas `entrega-2026-12-07` y `-07b` en `<datos>/proyectos/portal/escucha/`, con copia de lo sustituido en `sustituidas-2026-12-07` y `-07b`). Filtros arreglados en `<datos>`: `lote.py` lleva «Steam Deck» en `INGLES`; `lote_gl.py` acepta «un galista»/«un gaso á» y `SEMILLAS_EXTRA`; copias `.bak-2026-12-07`. Numeración confirmada: el Portal nombra por posición contando la cabecera. Cola parada; la Deck, libre. |
 | **0.5.0 adelantada (2026-12-06, rama `v/fonemas-0.5.0` desde la del Portal)** | Hecho: P1 (tabla de pasos P1-P10 en `docs/plan.md` § Pasos de 0.5.0; investigación traída a esta rama), P2 (`gvoice/schemas/phonetics.schema.json`, `gvoice/phonetics/gl.json` con 12 reglas del gallego, `tests/test_phonetics.py`) P7 núcleo (`gvoice/phoneme_audit.py`: `audit_chunk`, `Finding`), P8 (`gvoice/ear_notes.py`) y P3 (`gvoice/phonetics.py`: `load_rules(idioma, strict)`, `expected`, `same`; errores `phonetics.*` es/en; 2026-12-06). Falta: P4 Cotovía y P6 reconocedor (estos dos esperan a la Deck libre), P5 guiones a fonemas y `gvv-portal-content`, P7-P10. Check: tests relacionados en verde; la batería completa estaba corriendo al hacer el commit (mirar su resultado). |
-| **Siguiente paso** | La persona escucha `entrega-2026-12-07b` (en `galivelop-artifacts/03-resumen`, si «ficheiros» suena «ch») y aprueba con su `aprobar.py`. Después, P4/P6 de 0.5.0 (la Deck queda libre) y C4-C7 en otro PR y la release 0.3.0 |
+| **Siguiente paso** | Avisar al Portal de que el pedido del 12-06 está en `final/` (y de que su pedido numera mal `01-vistazo`/`06-avance`). Después, P4 (Cotovía) y P6 (reconocedor) de 0.5.0, que esperaban a la Deck libre; luego C4-C7 en otro PR y la release 0.3.0 |
 | **Check** | Verde en la Deck sobre el árbol de `ac67e5d`; CI del PR #19 verde en `08d5db2` |
 
 ## Para la próxima publicación
@@ -24,11 +24,11 @@ Nada todavía: el diseño ya está en `main` (PR #2).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
-2. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
-3. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
-4. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
-5. 2026-12-05 — Cierre de bloque de 0.3.0: revisión (1 grave y 7 medios arreglados), CI de la rama en verde y retro aplicada.
+1. 2026-12-07 — Repesca gl del pedido del 12-06 aprobada de oído: galivelop-artifacts/03-resumen, galivelop-worlds/05-tecnica e inicio/02-proyectos en final/. Pedido del Portal del 12-06 completo.
+2. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
+3. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
+4. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
+5. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
 
 ## Pendiente
 

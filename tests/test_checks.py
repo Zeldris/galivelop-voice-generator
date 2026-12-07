@@ -3,6 +3,7 @@ import io
 import json
 import math
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -386,6 +387,35 @@ class ReplayLineTests(WorkerBase):
         found = replay.replay(self.p, "narrator/intro-01", 1, engine=engine.FakeEngine())
         self.assertTrue(found["same"])
         self.assertEqual(found["sha256"], self.attempt("narrator/intro-01", 1)["sha256"])
+
+    def test_a_take_folder_removed_before_the_lock_is_no_audio_not_an_unexpected_error(self):
+        self.voice_done()
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        take = self.attempt("narrator/intro-01", 1)
+        shutil.rmtree(orders.attempt_dir(self.p, "narrator/intro-01", take))
+        with self.assertRaises(GvoiceError) as caught:
+            replay.replay(self.p, "narrator/intro-01", 1, engine=engine.FakeEngine())
+        self.assertEqual(caught.exception.code, "take.replay_no_audio")
+
+    def test_waiting_for_the_lock_says_so_on_stderr(self):
+        self.voice_done()
+        orders.submit(self.p, self.line())
+        queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
+        self.run_worker()
+        real = replay.machine_lock.hold
+        seen = []
+
+        def hold(should_cancel=None, on_wait=None, **kw):
+            seen.append(on_wait)
+            return real(should_cancel, on_wait, **kw)
+
+        err = io.StringIO()
+        with mock.patch.object(replay.machine_lock, "hold", hold), mock.patch("sys.stderr", err):
+            replay.replay(self.p, "narrator/intro-01", 1, engine=engine.FakeEngine(), lang="en")
+            seen[0]()
+        self.assertIn("busy with another generator", err.getvalue())
 
 
 if __name__ == "__main__":

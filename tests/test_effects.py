@@ -468,8 +468,8 @@ class WithFfmpeg(unittest.TestCase):
                 mock.patch("gvoice.effects.os.replace", side_effect=OSError("disk full")):
             with self.assertRaises(GvoiceError) as cm:
                 effects.apply(chain({"type": "gain", "gainDb": 1}), src, dst)
-        self.assertEqual((cm.exception.code, cm.exception.params["reason"]), ("effects.failed", "disk full"))
-        self.assertEqual(cm.exception.message("en"), "ffmpeg failed: disk full")
+        self.assertEqual((cm.exception.code, cm.exception.params["reason"]), ("effects.write_failed", "disk full"))
+        self.assertEqual(cm.exception.message("en"), "could not store the processed audio: disk full")
         self.assertFalse(list(self.dir.glob(".*.tmp")))
 
     def test_cli_unsupported_step_exits_1_with_the_reason(self):

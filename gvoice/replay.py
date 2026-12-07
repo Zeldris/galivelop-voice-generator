@@ -9,10 +9,11 @@ the take's ``sha256``, or, for an older take without one, the hash of its stored
 from __future__ import annotations
 
 import shutil
+import sys
 import tempfile
 from datetime import datetime, timezone
 
-from . import checks, limits, machine_lock, orders, queue, sampling, worker
+from . import checks, i18n, limits, machine_lock, orders, queue, sampling, worker
 from . import engine as engine_mod
 from .errors import GvoiceError
 
@@ -55,8 +56,12 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_
     eng = engine or engine_mod.get_engine()
     try:
         # the folder only exists under the lock, and `worker.clean_workdirs` only runs while holding it
-        with machine_lock.hold(should_cancel):
-            folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(orders.attempt_dir(project, key, take)))
+        with machine_lock.hold(should_cancel, on_wait=lambda: print(i18n.t("replay.waiting_lock", lang),
+                                                                    file=sys.stderr)):
+            holder = orders.attempt_dir(project, key, take)
+            if not holder.is_dir():  # removed while waiting for the lock
+                raise GvoiceError("take.replay_no_audio", take=take_id, order=key)
+            folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(holder))
             try:
                 machine = limits.load_machine()
                 worker._wait_for_memory({"id": "replay"}, eng, machine, should_cancel, lang)

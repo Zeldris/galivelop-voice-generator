@@ -185,6 +185,6 @@ def apply(chain: dict, src, dst) -> str:
     try:
         with outputs.atomic_output(dst) as tmp:
             _run(["-i", str(src), "-af", filters, "-c:a", "pcm_s16le", "-f", "wav", str(tmp)])
-    except OSError as exc:
-        raise GvoiceError("effects.failed", reason=str(exc))
+    except OSError as exc:  # ffmpeg finished; storing the result failed
+        raise GvoiceError("effects.write_failed", reason=str(exc))
     return filters

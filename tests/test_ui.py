@@ -404,10 +404,6 @@ class LocalHost(unittest.TestCase):
             srv.server_close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Registry(unittest.TestCase):
     """P-pr8qdt: while `serve` listens, grun's registry holds gvoice as ``server`` with the bound port."""
 
@@ -436,3 +432,7 @@ class Registry(unittest.TestCase):
                              ("gvoice", ["server"], port, os.getpid()))
             self.assertEqual(record["data"], os.path.join(tmp, "data"))
             self.assertEqual(left, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

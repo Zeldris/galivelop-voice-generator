@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -61,6 +61,8 @@ las crea una vez; desde entonces son del proyecto.
 - `gw-update` (sesión `6ea0a867`, 0.10.0 → 0.10.1): leer `diff AGENTS.md AGENTS.md.gw-new` y el `--stat` de plantillas en
   la principal arrastró ~245k. Se fía de la tabla del subagente y se leen solo los hunks de los archivos con conflicto;
   al acabar, `apply.py --check` y `doctor.py` cubren lo que la tabla no listara (retro 2026-12-03, P1).
+- `push.sh` en segundo plano sin `| tail`: la salida entera queda en el archivo de la tarea y se busca en él el
+  test rojo del `pre-push` (con `tail -5` se perdió y costó repetir la batería; retro 2026-12-08 gw-0.10.2-gvsd, P2).
 - La skill `pr` se lee entera de una vez (tres lecturas parciales arrastraron ~49k), y el CI se espera con
   `ci-status.py --wait` en segundo plano, sin sondeos; los scripts de 0.10.0 no lo tienen, así que tras un `--update`
   se usa ya (retro 2026-12-03, P3).

@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -15,6 +15,7 @@
 | **Skill nueva (2026-12-06)** | `gvv-portal-content` (`.claude/skills/gvv-portal-content/`): recoge los guiones del Portal (publicados y `pendiente-*`), dice qué es nuevo, cambiado, renumerado o huérfano y con `--write` prepara `t<N>/gl<N>/en<N>.tsv`; no lanza el motor. Probada sobre el Portal real: 2 audios por generar (`inicio/05-participa` es, `models/02-vistazo` gl); el pedido del 12-06 sale al día. Con `--rama claude/monogramas-gvade` (por orden de la persona) da lo mismo. Sin escribir listas ni lanzar nada. Nombre con `gvv-` por orden de la persona (AGENTS.md dice `gvg-`: pendiente de decidir). |
 | **Pedido del 12-06: completo en `final/` (2026-12-07)** | 93/93 aprobados de oído (entregas `entrega-2026-12-07` y `-07b` en `<datos>/proyectos/portal/escucha/`, con copia de lo sustituido en `sustituidas-2026-12-07` y `-07b`). Filtros arreglados en `<datos>`: `lote.py` lleva «Steam Deck» en `INGLES`; `lote_gl.py` acepta «un galista»/«un gaso á» y `SEMILLAS_EXTRA`; copias `.bak-2026-12-07`. Numeración confirmada: el Portal nombra por posición contando la cabecera. Cola parada; la Deck, libre. |
 | **0.5.0 adelantada (2026-12-06, rama `v/fonemas-0.5.0` desde la del Portal)** | Hecho: P1 (tabla de pasos P1-P10 en `docs/plan.md` § Pasos de 0.5.0; investigación traída a esta rama), P2 (`gvoice/schemas/phonetics.schema.json`, `gvoice/phonetics/gl.json` con 12 reglas del gallego, `tests/test_phonetics.py`) P7 núcleo (`gvoice/phoneme_audit.py`: `audit_chunk`, `Finding`), P8 (`gvoice/ear_notes.py`) y P3 (`gvoice/phonetics.py`: `load_rules(idioma, strict)`, `expected`, `same`; errores `phonetics.*` es/en; 2026-12-06). Falta: P4 Cotovía y P6 reconocedor (estos dos esperan a la Deck libre), P5 guiones a fonemas y `gvv-portal-content`, P7-P10. Check: tests relacionados en verde; la batería completa estaba corriendo al hacer el commit (mirar su resultado). |
+| **Flujo 0.10.2 y gvsd (2026-12-08)** | Galivelop-workflow v0.10.2 y GVSDealer activado en `claude/gw-0.10.2-gvsd` (PR #25 a `main`, CI verde, revisión sin hallazgos, retro `docs/records/retro-2026-12-08-gw-0.10.2-gvsd.md` aplicada) y fusionado en esta rama. `gvsd.enabled`, skills `gvsd-send`/`gvsd-inbox`; Buzón vacío. Lo propio de actualizar el flujo, en `.claude/gw/gw-update.md` |
 | **Siguiente paso** | Avisar al Portal de que el pedido del 12-06 está en `final/` (y de que su pedido numera mal `01-vistazo`/`06-avance`). Después, P4 (Cotovía) y P6 (reconocedor) de 0.5.0, que esperaban a la Deck libre; luego C4-C7 en otro PR y la release 0.3.0 |
 | **Check** | Verde en la Deck sobre el árbol de `ac67e5d`; CI del PR #19 verde en `08d5db2` |
 
@@ -24,11 +25,11 @@ Nada todavía: el diseño ya está en `main` (PR #2).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-07 — Repesca gl del pedido del 12-06 aprobada de oído: galivelop-artifacts/03-resumen, galivelop-worlds/05-tecnica e inicio/02-proyectos en final/. Pedido del Portal del 12-06 completo.
-2. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
-3. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
-4. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
-5. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
+1. 2026-12-08 — Flujo a Galivelop-workflow v0.10.2 y GVSDealer activado (PR #25), fusionado en `v/fonemas-0.5.0`.
+2. 2026-12-07 — Repesca gl del pedido del 12-06 aprobada de oído: galivelop-artifacts/03-resumen, galivelop-worlds/05-tecnica e inicio/02-proyectos en final/. Pedido del Portal del 12-06 completo.
+3. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
+4. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
+5. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
 
 ## Pendiente
 

@@ -116,5 +116,8 @@
     ".claude/skills/gw-*"
   ],
   "pendingFile": "docs/records/pending.md",
-  "agentsSkillsDir": ""
+  "agentsSkillsDir": "",
+  "gvsd": {
+    "enabled": true
+  }
 }

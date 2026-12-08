@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/gw-0.10.2-gvsd`, desde `main` (`651e3c2`). El trabajo de 0.5.0 sigue en `v/fonemas-0.5.0`, con su propia bitácora |
-| **Fase / tarea** | **0.3.0** (`docs/plan.md` § Versiones): D19 vía 1, capa 1 (clonado desde referencia peninsular) + B1 (barrido de leves de `gvoice/effects.py`). Investigación de partida: `docs/investigacion/2026-11-17-motores-via1-deck.md` |
+| **Fase / tarea** | Flujo a Galivelop-workflow v0.10.2 + GVSDealer, camino a `main` por PR. 0.3.0 y 0.5.0 siguen en `v/fonemas-0.5.0` (su bitácora manda) |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
 | **Tarea en curso (2026-12-08)** | Flujo Galivelop-workflow a v0.10.2 y GVSDealer activado (`gvsd.enabled` en `.claude/gw.json`; skills `gvsd-send` y `gvsd-inbox` instaladas con `gvsd.py skills-install`; Buzón de `zeldris/galivelop-voice-generator` leído en local con `gvsd inbox --json`: vacío). `core.hooksPath` pasado a la ruta relativa `.githooks`; en `.claude/settings.json` se quitó el gancho `review-before-main` antiguo, que el nuevo (`^mcp__.*github.*__|^Bash$`) ya incluye |
 | **Siguiente paso** | Fases antes de `main` para `claude/gw-0.10.2-gvsd` (revisión de lo fusionado a mano, retro, `reviewed.sh`, PR) y fusionarla en `v/fonemas-0.5.0`; luego seguir con el siguiente paso de la bitácora de esa rama |

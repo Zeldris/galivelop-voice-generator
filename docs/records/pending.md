@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Test intermitente en el `pre-push`** (2026-12-08, árbol de `6ff5ce0`): un test falló una vez dentro del gancho y no se repitió en dos pasadas a mano ni en el segundo push; sin nombre porque la salida se recortó con `tail`. Si vuelve, guardar la salida entera de `push.sh` y apuntar cuál es (retro 2026-12-08 gw-0.10.2-gvsd, P2).
 - **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
   `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
   `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.

@@ -115,7 +115,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   skill**: una referencia por tipo de modelo (`references/speech.md`; luego `image.md` para `gimg`) con sus medidas,
   ajustes y calidad; el paso 2 pasa de «RAG» a «calidad del tipo de modelo» (en voz, el filtro de audio y los juicios
   de oído); `measure.py` saca el factor de tiempo real (`app.duration_ms` / `app.voice.audio_ms`) cuando la línea trae
-  audio, y tok/s solo con tokens. Se hace desde una sesión en el repo del flujo, no editando la copia de aquí.
+  audio, y tok/s solo con tokens. Se hace desde una sesión en el repo del flujo, no editando la copia de aquí. **Enviado al flujo con gvsd: P-2f68gs (2026-12-08).**
 - **Los motores de 0.3.0 no escriben el registro por llamada (2026-11-18):** `engine/*/gen.py` (Matcha-Celtia,
   StyleTTS2) corren fuera del trabajador y no dejan líneas en `log.jsonl`, así que su rendimiento no se puede medir.
   Hacer que escriban el mismo formato (`gvoice/log.py`: perfil, dispositivo, `duration_ms`, `load_ms`, `audio_ms`,

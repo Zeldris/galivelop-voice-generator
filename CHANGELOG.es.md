@@ -23,6 +23,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Interfaz: las voces clonadas llevan el distintivo «clonada» (y su origen) y muestran el texto del clip; no tienen
   ficha ni «más tomas», y sus tomas dicen «sin semilla». El simulador (`?mock=1`) trae una voz clonada.
 
+- `gvoice ui` se registra en grun como `server` de `gvoice` con su puerto, así `grun doctor` y `grun status` lo ven.
+
+### Cambiado
+
+- grun vendorizado desde galivelop-runtime 0.6 (grun 0.1.0): reservas, plazas, registro de apps y `grun status`.
+
+### Retirado
+
+- `GVOICE_STATE_HOME`: la carpeta de estado es siempre la de grun (`GALIVELOP_STATE_HOME`, absoluta), como en
+  galivelop-runtime.
+
 ### Corregido
 
 - Voces de huella sola: la interfaz y el simulador no ofrecen ficha ni «más tomas» ni prometen encolar huellas; su

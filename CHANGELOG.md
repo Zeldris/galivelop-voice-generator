@@ -23,6 +23,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - UI: cloned voices show a "cloned" badge (and their source) and the clip text; they have no sheet and no "more
   takes", and their takes show "no seed". The simulator (`?mock=1`) has a cloned voice.
 
+- `gvoice ui` registers in grun as the `server` of `gvoice` with its port, so `grun doctor` and `grun status` see it.
+
+### Changed
+
+- grun vendored from galivelop-runtime 0.6 (grun 0.1.0): holds, slots, the app registry and `grun status`.
+
+### Removed
+
+- `GVOICE_STATE_HOME`: the state folder is always grun's (`GALIVELOP_STATE_HOME`, absolute), as in galivelop-runtime.
+
 ### Fixed
 
 - Print-only voices: the UI and the simulator offer no sheet and no "more takes" and no longer promise to queue

@@ -129,6 +129,7 @@
   "error.queue.no_production_model": "el perfil de máquina «{profile}» no dice qué modelo produce las frases",
   "error.queue.model_not_printed": "el modelo de producción «{model}» no está en los modelos de huella del proyecto «{project}» ({models}): las frases no tendrían huella con la que hablar",
   "error.worker.already_running": "ya hay un trabajador en marcha ({path})",
+  "error.worker.lock_failed": "no se pudo tomar el candado del trabajador {path}: {reason}",
   "error.worker.unexpected": "error inesperado del trabajador: {message}",
   "error.worker.audio_move": "no se pudo guardar el audio de la toma: {reason}",
   "error.worker.print_lost": "la huella importada de la voz «{voice}» (toma {take}, modelo «{model}») ya no está en disco: vuelve a importar el mismo archivo con `gvoice voice import-print`",

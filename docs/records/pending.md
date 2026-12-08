@@ -126,3 +126,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
   - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
   - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.
+- Leves de la revisión de P-pr8qdt (`grun` 0.6, 2026-12-08), sin arreglar:
+  - `gvoice/worker.py` ~460: el docstring de `run` solo nombra `worker.already_running`; grun 0.6 también lanza `worker.lock_failed`.
+  - `gvoice/server.py` ~217: `os.path.abspath(str(paths.data_dir()))` se evalúa fuera de `registered` (que nunca lanza): con `GVOICE_DATA_HOME` relativo y el directorio actual borrado, o sin `HOME`, `serve` muere tras «listening». Calcular `data` en `try/except` (o sin `abspath`).
+  - `tests/test_ui.py`: la clase `Registry` está tras `if __name__ == "__main__"`; con `python3 tests/test_ui.py` no corre (con discover sí). Subirla.
+  - Etiquetas: «grun 0.6» (versión de runtime) frente a «grun 0.1.0» (`grun/VENDOR.json`); escribir las dos donde se nombre.

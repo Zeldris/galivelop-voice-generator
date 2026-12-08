@@ -129,6 +129,7 @@
   "error.queue.no_production_model": "the machine profile \"{profile}\" does not say which model makes the lines",
   "error.queue.model_not_printed": "the production model \"{model}\" is not one of the print models of project \"{project}\" ({models}): the lines would have no voice print to speak with",
   "error.worker.already_running": "a worker is already running ({path})",
+  "error.worker.lock_failed": "could not take the worker lock {path}: {reason}",
   "error.worker.unexpected": "unexpected worker error: {message}",
   "error.worker.audio_move": "could not store the audio of the take: {reason}",
   "error.worker.print_lost": "the imported voice print of voice \"{voice}\" (take {take}, model \"{model}\") is no longer on disk: import the same file again with `gvoice voice import-print`",

@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from grun import queue as grun_queue
-from gvoice import engine, limits, log, machine_lock, orders, paths, queue, replay, wavjoin, worker
+from gvoice import engine, errors, limits, log, machine_lock, orders, paths, queue, replay, wavjoin, worker
 from gvoice.errors import GvoiceError
 from tests.test_machine_lock import HOLDER, ROOT
 from tests.test_orders import make_wav
@@ -216,6 +216,16 @@ class SingleWorkerTests(WorkerBase):
             self.run_worker()
         self.assertEqual(cm.exception.code, "worker.already_running")
         self.assertEqual(queue.get(1)["state"], "queued")
+
+    def test_lock_failed_is_told_in_both_languages(self):
+        """grun 0.6 raises ``worker.lock_failed`` when the worker lock cannot be opened or flock fails (ENOLCK...)."""
+        from grun.errors import GrunError
+        exc = errors.from_grun(GrunError("worker.lock_failed", path="/d/worker.lock", reason="ENOLCK"))
+        for lang in ("es", "en"):
+            text = exc.message(lang)
+            self.assertNotIn("error.worker", text, lang)
+            self.assertIn("/d/worker.lock", text)
+            self.assertIn("ENOLCK", text)
 
     def test_two_processes_one_wins(self):
         code = ("from gvoice import worker, engine\n"

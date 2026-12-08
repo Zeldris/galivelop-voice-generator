@@ -10,6 +10,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from .errors import GrunError
+
 _MISSING = object()
 
 
@@ -54,8 +56,10 @@ def _fsync_dir(folder: Path) -> None:
         os.close(fd)
 
 
-def write_json(path, data) -> None:
-    """Write JSON (indent 2, sorted keys, trailing newline) via temp file + os.replace."""
+def write_json(path, data, mode=None) -> None:
+    """Write JSON (indent 2, sorted keys, trailing newline) via temp file + os.replace. `mode` is the file's
+    permission bits (e.g. ``0o600``), set on the temp file before the rename so there is no window with another mode;
+    ``None`` gives the mode a plain open() would (`honour_umask`)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -69,7 +73,10 @@ def write_json(path, data) -> None:
         raise
     try:
         with fh:
-            honour_umask(fh.fileno())
+            if mode is None:
+                honour_umask(fh.fileno())
+            else:
+                os.fchmod(fh.fileno(), mode)
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
@@ -90,6 +97,17 @@ def read_json(path, default=_MISSING):
         if default is _MISSING:
             raise
         return default
+
+
+def read_json_as(file, code, default=_MISSING, **params):
+    """`read_json` whose unreadable or invalid content (OSError, ValueError, a JSON nested too deep) raises
+    `GrunError(code, **params)`; a missing file is still `default` (or FileNotFoundError)."""
+    try:
+        return read_json(file, default)
+    except FileNotFoundError:
+        raise
+    except (OSError, ValueError, RecursionError):
+        raise GrunError(code, **params) from None
 
 
 @contextlib.contextmanager
@@ -125,7 +143,8 @@ def try_lock(path):
 
 def held(path):
     """Does a process hold `path` (a lock file itself, not ``<path>.lock``) right now? ``True`` / ``False``, or
-    ``None`` when it cannot be known (the file exists but cannot be opened). A pure read: it creates nothing, and no
+    ``None`` when it cannot be known (the file exists but cannot be opened, or ``flock`` fails for a reason other
+    than the lock being taken). A pure read: it creates nothing, and no
     file means no holder. The probe takes the lock *shared*, so two probes at the same moment never see each other
     as the holder. Adapted from gimg@HEAD gimg/fsutil.py."""
     try:
@@ -137,8 +156,10 @@ def held(path):
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        except OSError:
+        except BlockingIOError:
             return True
+        except OSError:  # e.g. ENOLCK: the lock could not be tried, so nobody can tell
+            return None
         return False
     finally:
         os.close(fd)  # closing releases the lock

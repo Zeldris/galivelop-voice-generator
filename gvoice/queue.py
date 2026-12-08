@@ -200,9 +200,10 @@ def claim():
 
 
 @_gvoice_errors
-def recover_orphans() -> None:
-    """For the worker, which holds the worker lock: every ``running`` entry is dead; recover them all."""
-    _queue().recover_orphans()
+def recover_orphans() -> dict:
+    """For the worker, which holds the worker lock: every ``running`` entry is dead; recover them all.
+    Returns ``{id: final state}`` of each one."""
+    return _queue().recover_orphans()
 
 
 def worker_alive():

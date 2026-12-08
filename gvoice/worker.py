@@ -439,13 +439,14 @@ class _WorkerQueue(grun_queue.Queue):
 
     runner = None
 
-    def recover_orphans(self) -> None:
-        super().recover_orphans()
+    def recover_orphans(self) -> dict:
+        recovered = super().recover_orphans()  # grun's worker reports each one (``OrphanRecovered``)
         # held while cleaning, without waiting: an engine orphaned by a killed worker still has it (and its folder),
         # and a `replay` cannot create its folder meanwhile
         with contextlib.suppress(machine_lock.WaitCancelled, GvoiceError):
             with machine_lock.hold(lambda: True):
                 clean_workdirs()
+        return recovered
 
     def finish(self, entry_id, state, error=None, attempt_id=None):
         if self.runner is not None:

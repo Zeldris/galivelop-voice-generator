@@ -11,7 +11,7 @@ import signal
 import sys
 import time
 
-from . import i18n, limits, log, machine_lock, ollama, paths
+from . import i18n, limits, log, machine_lock, ollama, paths, registry
 from .engine import Cancelled, EngineError, EngineTimeout, Job
 from .errors import GrunError
 from .queue import make_error
@@ -19,12 +19,17 @@ from .queue import make_error
 LOCK_RETRY_S = 0.02
 LOCK_PATIENCE_S = 0.3  # after this, keep trying only while nothing but probes (shared locks) hold the file
 PROBE_PATIENCE_S = 5.0
-RUN_SCHEMA = "grun.run/0"  # provisional (D-13)
+RUN_SCHEMA = "grun.run/1"  # provisional, schemas/grun.run.1.json (D-13)
 SIGNALS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name))
 
 
 def _ms(seconds: float) -> int:
     return int(round(seconds * 1000))
+
+
+def _reason(exc: OSError) -> str:
+    """The errno name of `exc` (ENOLCK, EACCES...), or its number, or its text when it has none."""
+    return errno.errorcode.get(exc.errno, str(exc.errno if exc.errno is not None else exc))
 
 
 class Worker:
@@ -83,7 +88,7 @@ class Worker:
             path.parent.mkdir(parents=True, exist_ok=True)
             fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
         except OSError as exc:
-            raise GrunError("worker.already_running", path=str(path)) from exc
+            raise GrunError("worker.lock_failed", path=str(path), reason=_reason(exc)) from exc
         start = time.monotonic()
         try:
             while True:
@@ -91,8 +96,8 @@ class Worker:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     return fd
                 except OSError as exc:
-                    if exc.errno not in (errno.EAGAIN, errno.EACCES):
-                        raise
+                    if exc.errno not in (errno.EAGAIN, errno.EACCES):  # ENOLCK, EBADF...: not a lock held by another
+                        raise GrunError("worker.lock_failed", path=str(path), reason=_reason(exc)) from exc
                 elapsed = time.monotonic() - start
                 if elapsed >= PROBE_PATIENCE_S or (elapsed >= LOCK_PATIENCE_S and not self._only_probes(path)):
                     raise GrunError("worker.already_running", path=str(path))
@@ -127,27 +132,26 @@ class Worker:
     # -- the loop ----------------------------------------------------------------------------------------
 
     def _recover(self) -> None:
-        before = {e["id"] for e in self.queue.list_entries(["running"])}
-        self.queue.recover_orphans()
-        for entry in self.queue.list_entries():
-            if entry["id"] in before and entry["state"] != "running":
-                self._emit("OrphanRecovered", entry["id"], state=entry["state"])
+        for entry_id, state in self.queue.recover_orphans().items():
+            self._emit("OrphanRecovered", entry_id, state=state)
 
     def run(self, once: bool = False) -> int:
         """Treat queued entries until there are none (or one, with `once`); returns how many. Raises only
-        ``worker.already_running``."""
+        ``worker.already_running`` or ``worker.lock_failed``. While it runs, the process is registered as the
+        ``worker`` of `app` with its queue's data folder (`registry.registered`, informative only)."""
         fd = self._take_worker_lock()
         old = self._install_signals()
         count = 0
         try:
             try:
-                self._recover()
-                while True:
-                    if not self.run_once():
-                        break
-                    count += 1
-                    if once:
-                        break
+                with registry.registered(self.app, "worker", data=os.path.abspath(str(self.queue.data))):
+                    self._recover()
+                    while True:
+                        if not self.run_once():
+                            break
+                        count += 1
+                        if once:
+                            break
             except Exception as exc:  # the queue itself failed: stop, the entries stay for the next worker
                 self._stderr("error.worker.unexpected", message="%s: %s" % (type(exc).__name__, exc))
             return count

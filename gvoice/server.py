@@ -19,6 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from grun import registry
+
 from . import api_contract, i18n, paths
 from .errors import GvoiceError
 
@@ -211,7 +213,9 @@ def serve(port: int = DEFAULT_PORT, host: str = "127.0.0.1", lang: str | None = 
     host = check_host(host)
     print(i18n.t("cli.out.ui_listening", lang, host=url_host(host), port=server.port), flush=True)
     try:
-        server.serve_forever()
+        # informative only (grun invariant 17): `grun doctor` and `grun status` see who listens on which port
+        with registry.registered("gvoice", "server", port=server.port, data=os.path.abspath(str(paths.data_dir()))):
+            server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:

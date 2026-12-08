@@ -209,3 +209,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: PR propio ahora (retro y cierre), así C4-C7 parte de main con B5 dentro y su PR es más pequeño
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-24
+- Refs: P-pr8qdt, P-b55kqz, 0.5.0
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Por dónde seguimos? a) P-pr8qdt: revendorizar grun 0.6 y registrar el servidor (PR pequeño desde main); b) P-b55kqz: marca (solo docs y SVG, PR desde main); c) P4 Cotovía y P6 reconocedor de 0.5.0 en esta rama (instalan y ocupan la Deck); d) C4-C7 y release 0.3.0
+- Recommendation: a: P-pr8qdt (grun 0.6) primero, en rama propia desde main: PR pequeño, sin carga para la Deck; luego P-b55kqz; P4/P6 después, cuando haya tiempo para tener la Deck ocupada
+- Answer: a
+- Answered: 2026-12-08

@@ -34,11 +34,9 @@ def data_dir() -> Path:
 
 
 def state_dir() -> Path:
-    """grun's state folder; ``$GALIVELOP_STATE_HOME`` (absolute) wins, else ``$GVOICE_STATE_HOME`` even if relative."""
-    galivelop = os.environ.get("GALIVELOP_STATE_HOME")
-    if galivelop and os.path.isabs(galivelop):
-        return _grun.state_dir()
-    return _home("GVOICE_STATE_HOME", None, _grun.state_dir)
+    """grun's state folder, shared by every Galivelop application (``$GALIVELOP_STATE_HOME``, absolute; P-pr8qdt
+    retired the ``$GVOICE_STATE_HOME`` alias, as runtime did in R3.2)."""
+    return _grun.state_dir()
 
 
 def machine_lock_path() -> Path:

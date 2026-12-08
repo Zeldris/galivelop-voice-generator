@@ -1,6 +1,6 @@
 {
   "$schema": "gw/schema/gw.schema.json",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "schemaVersion": 2,
   "instructionLines": {
     "warn": 160
@@ -116,5 +116,8 @@
     ".claude/skills/gw-*"
   ],
   "pendingFile": "docs/records/pending.md",
-  "agentsSkillsDir": ""
+  "agentsSkillsDir": "",
+  "gvsd": {
+    "enabled": true
+  }
 }

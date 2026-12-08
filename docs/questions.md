@@ -212,17 +212,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-24
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: Pedido Portal 2026-12-04: ¿qué voz y vía usamos para gallego e inglés? En main solo existe lectora-es; el pedido las llama lectora-gl y lectora-en a falta de confirmar
 - Recommendation: Sí: gl y en con las vías de claude/via1-clonado (en = huella de lectora-es, Q-2 a; gl = Qwen+lectora-es o Matcha-Celtia según lo decidido allí); en la Deck, mirar los nombres reales de voz del proyecto portal y escribir los 34 pedidos con el mismo script
+- Answer: ok
+- Answered: 2026-12-08
 
 ## Q-25
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: Pedido Portal 2026-12-04: ¿respello los nombres propios según la nota de pronunciación del pedido, o dejo el texto tal cual (como pediste)?
 - Recommendation: Respellear en el JSON (como en el pedido de 2026-11-24, que funcionó) y guardar el texto original en el .md; si no, «Galivelop», «Steam Deck» o «Claude Code» suenan con fonética española
+- Answer: ok
+- Answered: 2026-12-08
 
 ## Q-26
 - Refs:

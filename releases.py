@@ -6,7 +6,7 @@
     python3 releases.py bump 0.5.0 [--date 2026-11-05]
                                          # sube __version__ y pasa [Unreleased]/[Sin publicar] de los dos CHANGELOG
                                          # a una sección ## [0.5.0] - fecha (por defecto hoy), y pone la
-                                         # versión en la línea «Versión **X**» de README.md y README.en.md
+                                         # versión en la línea «Versión **X**» de README.es.md y README.md
     python3 releases.py notes 0.4.0      # notas de la release: la sección de los dos CHANGELOG (es y en)
     python3 releases.py verify-tag v0.4.0 [--ref HEAD]
                                          # ¿la etiqueta es igual a __version__ en ese commit? (se corre a mano antes de etiquetar; aquí no hay release.yml)
@@ -40,8 +40,8 @@ _SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 _UNRELEASED = re.compile(r"^## \[(Unreleased|Sin publicar)\]\s*$")
 _REPO = "https://github.com/Zeldris/galivelop-voice-generator"
 _HEADINGS = {"es": ("CHANGELOG.es.md", "Español"), "en": ("CHANGELOG.md", "English")}
-_README = {"README.md": re.compile(r"^(Versión \*\*)([^*]+)(\*\*)", re.M),
-           "README.en.md": re.compile(r"^(Version \*\*)([^*]+)(\*\*)", re.M)}
+_README = {"README.es.md": re.compile(r"^(Versión \*\*)([^*]+)(\*\*)", re.M),
+           "README.md": re.compile(r"^(Version \*\*)([^*]+)(\*\*)", re.M)}
 
 
 def section(text, version):

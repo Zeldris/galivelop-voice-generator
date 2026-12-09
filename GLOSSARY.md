@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Glosario
 
 Vocabulario de galivelop-voice-generator. Primero van los términos del flujo; el proyecto añade debajo los de su dominio y los

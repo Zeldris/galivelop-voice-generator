@@ -33,9 +33,12 @@ class FolderTests(unittest.TestCase):
         with self.env(HOME="/h", GVOICE_CONFIG_HOME="rc", GVOICE_DATA_HOME="rd", XDG_DATA_HOME="/y"):
             self.assertEqual(paths.config_dir(), Path("rc"))
             self.assertEqual(paths.data_dir(), Path("rd"))
-        with self.env(HOME="/h", GVOICE_STATE_HOME="rs", GALIVELOP_STATE_HOME=""):
-            self.assertEqual(paths.state_dir(), Path("rs"))
-            self.assertEqual(paths.machine_lock_path(), Path("rs/gpu.lock"))
+
+    def test_gvoice_state_home_is_no_longer_read(self):
+        """P-pr8qdt: the alias is retired; the state folder is always grun's, so the lock and grun's registry agree."""
+        with self.env(HOME="/h", GVOICE_STATE_HOME="/rs", GALIVELOP_STATE_HOME="", XDG_STATE_HOME=""):
+            self.assertEqual(paths.state_dir(), Path("/h/.local/state/galivelop"))
+            self.assertEqual(paths.machine_lock_path(), Path("/h/.local/state/galivelop/gpu.lock"))
 
     def test_home_fallback(self):
         with self.env(HOME="/h"):

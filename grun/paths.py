@@ -10,7 +10,6 @@ from pathlib import Path
 from .errors import PathError
 
 STATE_ENV = "GALIVELOP_STATE_HOME"
-STATE_ENV_ALIAS = "GVOICE_STATE_HOME"  # TODO(R3): remove the alias when gvoice migrates to grun
 
 
 def _xdg_base(xdg: str):
@@ -62,10 +61,10 @@ def data_dir(folder: str, env_prefix: str) -> Path:
 
 
 def state_dir() -> Path:
-    """State shared by the Galivelop applications of one machine (D-1): ``$GALIVELOP_STATE_HOME``, else the alias
-    ``$GVOICE_STATE_HOME`` (relative values are ignored), else ``$XDG_STATE_HOME/galivelop``, else ``~/.local/state/galivelop``. The folder is
+    """State shared by the Galivelop applications of one machine (D-1): ``$GALIVELOP_STATE_HOME``
+    (relative values are ignored), else ``$XDG_STATE_HOME/galivelop``, else ``~/.local/state/galivelop``. The folder is
     the same for every application, so they share the machine lock."""
-    explicit = _absolute_env(STATE_ENV, STATE_ENV_ALIAS)
+    explicit = _absolute_env(STATE_ENV)
     if explicit:
         return Path(explicit)
     base = _xdg_base("XDG_STATE_HOME")
@@ -77,6 +76,23 @@ def state_dir() -> Path:
 def machine_lock_path() -> Path:
     """The machine lock: ``<state>/gpu.lock``. Never deleted."""
     return state_dir() / "gpu.lock"
+
+
+def resources_path() -> Path:
+    """The capacities of the machine's resources: ``<state>/resources.json`` (``grun.resources/0``). Written by the
+    person, never by `grun`."""
+    return state_dir() / "resources.json"
+
+
+def slots_dir() -> Path:
+    """``<state>/slots``: one folder per resource other than ``gpu``."""
+    return state_dir() / "slots"
+
+
+def slot_path(resource: str, index: int) -> Path:
+    """Slot `index` of `resource` (not ``gpu``, which is `machine_lock_path`): ``<state>/slots/<resource>/<i>.lock``.
+    Never deleted nor replaced. `resource` must already be a `registry.safe_name`."""
+    return slots_dir() / resource / ("%d.lock" % index)
 
 
 def queue_path(data: Path) -> Path:

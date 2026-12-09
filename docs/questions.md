@@ -209,3 +209,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: PR propio ahora (retro y cierre), así C4-C7 parte de main con B5 dentro y su PR es más pequeño
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-25
+- Refs: P-pr8qdt
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Retiramos el alias GVOICE_STATE_HOME de gvoice/paths.py? a) sí, queda solo GALIVELOP_STATE_HOME (el de grun); b) mantenerlo
+- Recommendation: a: retirarlo, como runtime en R3.2; solo lo usa un test, no está documentado, y con él el candado de gvoice y el registro de grun podrían quedar en carpetas distintas
+- Answer: a
+- Answered: 2026-12-08

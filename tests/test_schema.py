@@ -301,10 +301,6 @@ class LoadSchemaTests(unittest.TestCase):
                 S.load_schema(name)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SampleVoiceSchemaTests(unittest.TestCase):
     def test_source_and_license_are_defined_once_in_common(self):
         refs = {"source": "common.schema.json#/$defs/sampleSource", "license": "common.schema.json#/$defs/sampleLicense"}
@@ -329,3 +325,7 @@ class SampleVoiceSchemaTests(unittest.TestCase):
         errors = S.validate({k: v for k, v in voice.items() if k != "locale"}, sch)
         self.assertTrue(errors and "locale" in " ".join(S.format_error(e, "en") for e in errors))
         self.assertTrue(S.validate(dict(voice, designSheet={}), sch))  # a sheet needs a device and has no source
+
+
+if __name__ == "__main__":
+    unittest.main()

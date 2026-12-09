@@ -12,8 +12,10 @@
 | **Fase / tarea** | Flujo a Galivelop-workflow v0.10.2 + GVSDealer, camino a `main` por PR. 0.3.0 y 0.5.0 siguen en `v/fonemas-0.5.0` (su bitácora manda) |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
 | **Tarea en curso (2026-12-08)** | Flujo Galivelop-workflow a v0.10.2 y GVSDealer activado (`gvsd.enabled` en `.claude/gw.json`; skills `gvsd-send` y `gvsd-inbox` instaladas con `gvsd.py skills-install`; Buzón de `zeldris/galivelop-voice-generator` leído en local con `gvsd inbox --json`: vacío). `core.hooksPath` pasado a la ruta relativa `.githooks`; en `.claude/settings.json` se quitó el gancho `review-before-main` antiguo, que el nuevo (`^mcp__.*github.*__|^Bash$`) ya incluye |
-| **Siguiente paso** | Fases antes de `main` para `claude/gw-0.10.2-gvsd` (revisión de lo fusionado a mano, retro, `reviewed.sh`, PR) y fusionarla en `v/fonemas-0.5.0`; luego seguir con el siguiente paso de la bitácora de esa rama |
-| **Check** | Verde en la Deck sobre el árbol de la actualización a 0.10.2 (2026-12-08): 1003 tests, 11 saltados; `ci-local --validate` sin inválidos |
+| **P-pr8qdt `grun` 0.6 (2026-12-08, rama `v/grun-0.6` desde `main`)** | Hecho y revisado (ver «Hecho»; leves en `pending.md`, B7). Falta: PR a `main`, fusión con confirmación y `gvsd deliver` |
+| **Voces del Portal (2026-12-09)** | **Hecho y entregado:** P-r7h664 y P-3nvy3g, 48 audios en `final/` y `final-mp3/` (es, gl, en), `gvsd deliver --commit 9518bef` y respuesta en el hilo. Copia de lo sustituido: `<datos>/proyectos/portal/escucha/final-antes-2026-12-09/`; informe: `escucha/revision-2026-12-09/INFORME.tsv`. Excepción de velocidad oída por la persona: client-center 01, client-catcher 01 y 03 en gl. Pendiente suelto: el filtro deja pasar uniones gl con WER 22-39 % sin aviso (whisper omite frases que sí están) |
+| **Siguiente paso** | Por la mañana: ver `cadena-2026-12-09.log`, filtro y escucha de los 48 audios de P-r7h664 y P-3nvy3g. P-pr8qdt: `reviewed.sh`, PR de `v/grun-0.6` a `main`, fusión con confirmación de la persona y CI verde, `gvsd deliver P-pr8qdt --commit <sha>`; después P-b55kqz |
+| **Check** | Verde en la Deck en `v/grun-0.6` (2026-12-08; recuento en la fila de P-pr8qdt); CI de `05a6f1c` y `dc268c6` verde |
 
 ## Para la próxima publicación
 
@@ -21,11 +23,11 @@ Nada todavía: el diseño ya está en `main` (PR #2).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — Flujo a Galivelop-workflow v0.10.2 y GVSDealer activado (Buzón vacío).
-2. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
-3. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
-4. 2026-12-05 — Cierre de bloque de 0.3.0: revisión (1 grave y 7 medios arreglados), CI de la rama en verde y retro aplicada.
-5. 2026-12-05 — Audio del Portal: guiones nuevos del pedido, 54/54 aprobados de oído.
+1. 2026-12-09 — P-pr8qdt: grun vendorizado desde runtime 0.6 (bb11404), servidor registrado en grun, GVOICE_STATE_HOME retirado; revisión (1 medio arreglado, 4 leves) y retro aplicadas (712e54b, B7)
+2. 2026-12-08 — Flujo a Galivelop-workflow v0.10.2 y GVSDealer activado (Buzón vacío).
+3. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
+4. 2026-12-05 — Q-15: `main` fusionado en la rama y 0.3.0 portado sobre la cola de R3 (`e339b4a`).
+5. 2026-12-05 — Cierre de bloque de 0.3.0: revisión (1 grave y 7 medios arreglados), CI de la rama en verde y retro aplicada.
 
 ## Pendiente
 

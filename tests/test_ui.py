@@ -404,5 +404,35 @@ class LocalHost(unittest.TestCase):
             srv.server_close()
 
 
+class Registry(unittest.TestCase):
+    """P-pr8qdt: while `serve` listens, grun's registry holds gvoice as ``server`` with the bound port."""
+
+    def test_serve_registers_the_server_with_its_port_and_leaves_on_exit(self):
+        import os
+        import tempfile
+        from unittest import mock
+
+        from grun import registry
+
+        with tempfile.TemporaryDirectory() as tmp:
+            seen = []
+
+            def fake_serve_forever(srv, *args, **kwargs):
+                seen.extend(r["record"] for r in registry.records() if r["alive"])
+                seen.append(srv.port)
+
+            env = {"GALIVELOP_STATE_HOME": os.path.join(tmp, "state"), "GVOICE_DATA_HOME": os.path.join(tmp, "data")}
+            with mock.patch.dict(os.environ, env), mock.patch.object(server.Server, "serve_forever", fake_serve_forever), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(server.serve(0), 0)
+                left = registry.records()
+            record, port = seen
+            self.assertNotEqual(port, 0)
+            self.assertEqual((record["app"], record["roles"], record["port"], record["pid"]),
+                             ("gvoice", ["server"], port, os.getpid()))
+            self.assertEqual(record["data"], os.path.join(tmp, "data"))
+            self.assertEqual(left, [])
+
+
 if __name__ == "__main__":
     unittest.main()

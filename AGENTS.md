@@ -69,7 +69,7 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Mensajes de commit
 
-- Primera línea: qué cambia, en el idioma del proyecto, con los identificadores de las tareas tocadas. Con
+- Primera línea: qué cambia, **en inglés** (`languages.public.primary`, decidido 2026-12-09: todo lo visible en GitHub —commits, PR, comentarios, README, CHANGELOG— va en inglés; el español queda en `README.es.md` y `CHANGELOG.es.md`; `docs/` y la bitácora siguen en español), con los identificadores de las tareas tocadas. Con
   `commitFormat: "conventional"` en `.claude/gw.json`, en la forma `tipo(id): …` (`feat`, `fix`, `docs`…), y con
   `commitRefs: true`, un trailer `Refs: <id>` en el último párrafo, antes de `Siguiente:`; lo comprueba `commit-msg`.
 - Cuerpo: qué se hizo, qué queda de esa tarea si no está cerrada, y estado del check.

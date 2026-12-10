@@ -13,6 +13,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   relativos fallan con `cwd=tmp`; el plazo no mata el grupo de procesos; el humo con el Cotovía real se salta en CI;
   «5,200 words take 13 ms» sin fecha ni fuente; la entrada «Q-29, leve» quedó en parte vieja tras Q-30. Para P7: aplanar
   `words[].phones` de `scripts.json` (su campo `expected` son las reglas, no el `expected` de `audit_chunk`).
+- **Test intermitente con carga** (2026-12-10, árbol de `4aaa245`): `test_timeout_kills_the_group` falló con «the fake
+  did not start» (0,3 s de plazo, carga 15); plazo subido a 2 s. Si vuelve, mirar qué más corre en la Deck.
 - **B7** (barrido de `gvoice/worker.py`, para la siguiente versión sin empezar; retro 2026-12-08 grun 0.6, P4): el
   docstring de `run` sin `worker.lock_failed` (~460); `sum(...) or None` convierte una carga de 0 ms en «desconocida»
   (~184); un locale desconocido lanza `ValueError` sin traducir (~183); `_wait_for_memory` duplicado en `bench`; los

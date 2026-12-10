@@ -366,7 +366,7 @@ class QwenTtsTests(unittest.TestCase):
     def test_timeout_kills_the_group(self):
         os.environ["FAKE_QT_HANG"] = "1"
         job = self.design(machine=self.machine_with(timeoutS=1))
-        job.timeout_s = 0.3
+        job.timeout_s = 2  # the fake has to write its pid first, also on a loaded machine
         exc = self.error(lambda: self.eng.design(job, NEVER))
         self.assertIsInstance(exc, engine.EngineTimeout)
         self.assertEqual(exc.message, engine.TIMEOUT_MESSAGE)

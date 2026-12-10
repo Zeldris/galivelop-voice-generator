@@ -3,7 +3,7 @@
 #
 # Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run] [--help]
 #      bash instalar.sh --verif [--dry-run]    instala solo el filtro de tomas (verif/) en <datos>/engine/verif:
-#      venv, NISQA (pesos CC BY-NC-SA 4.0) y el modelo DNSMOS. GVOICE_VERIF_PYTHON elige el Python del venv (en
+#      venv, NISQA (pesos CC BY-NC-SA 4.0), DNSMOS y el reconocedor de fonemas. GVOICE_VERIF_PYTHON elige el Python del venv (en
 #      flatpak, uno del anfitrión: el venv se crea y se llena allí).
 #
 # Entorno (se detecta; GVOICE_INSTALL_ENV=native|steamos|flatpak lo fuerza):
@@ -28,6 +28,15 @@ NISQA_REPO="https://github.com/gabrielmittag/NISQA.git"
 NISQA_COMMIT="fe84f0f252abec382b24367d5b22498a7ce34dbb"
 DNSMOS_URL="https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx"
 DNSMOS_SHA256="269fbebdb513aa23cddfbb593542ecc540284a91849ac50516870e1ac78f6edd"
+# Reconocedor de fonemas (verif/phonemes.py): modelo Apache-2.0 en una revisión fija (la de main el 2026-12-10, sin
+# cambios desde 2021-12-10: https://huggingface.co/api/models/facebook/wav2vec2-xlsr-53-espeak-cv-ft).
+PHONEMES_URL="https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft/resolve/2c733782da5604684829819a5eb744c193fe9398"
+PHONEMES_FILES="
+config.json:4609fb49b7e1d28aecb2840da1926c40bd915bc6f1120a940afacf7159bbfb13
+preprocessor_config.json:a2254a5b58f72cd4de3632f8eee64f3f098b7c1402128d2f419e7d00ae13e335
+vocab.json:d732ab2456c0c017930001dc9af0b41b3b93d25b2eb9740bf9d925508d7d87d0
+pytorch_model.bin:04366b6c8d24099ef313cf02f0e58d26f5dddfda16edbfc8eb2c713d94a9f551
+"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CPU_ONLY=0
@@ -58,7 +67,8 @@ Usage: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
   --cpu-only      build only the CPU version (no Vulkan)
   --skip-models   do not download or verify the models (`python3 -m gvoice models fetch`)
   --dry-run       print every command ("DRY-RUN: ..." lines) without running it or touching the disk or the network
-  --verif         install only the take filter (verif/); NISQA weights are CC BY-NC-SA 4.0
+  --verif         install only the take filter and phoneme recogniser (verif/, about 1.3 GB of model);
+                  NISQA weights are CC BY-NC-SA 4.0
   -h, --help      this help
 USAGE
   else
@@ -69,7 +79,8 @@ Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
   --cpu-only      compila solo la versión CPU (sin Vulkan)
   --skip-models   no baja ni verifica los modelos (`python3 -m gvoice models fetch`)
   --dry-run       imprime cada orden (líneas "DRY-RUN: ...") sin ejecutarla ni tocar disco ni red
-  --verif         instala solo el filtro de tomas (verif/); los pesos de NISQA son CC BY-NC-SA 4.0
+  --verif         instala solo el filtro de tomas y el reconocedor de fonemas (verif/, modelo de 1,3 GB);
+                  los pesos de NISQA son CC BY-NC-SA 4.0
   -h, --help      esta ayuda
 USAGE
   fi
@@ -269,7 +280,24 @@ build() {  # build <cpu|vulkan>
 }
 
 # --- filtro de tomas (--verif) -------------------------------------------------------------------------------
-sha256_of() { python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
+sha256_of() {  # por trozos: el modelo de fonemas pesa 1,3 GB
+  python3 -c 'import functools,hashlib,sys
+h = hashlib.sha256()
+with open(sys.argv[1], "rb") as f:
+    for chunk in iter(functools.partial(f.read, 1 << 20), b""):
+        h.update(chunk)
+print(h.hexdigest())' "$1"
+}
+
+# fetch <url> <archivo> <sha256> <nombre>: baja a .part y solo se queda si es el esperado
+fetch() {
+  run curl -fL -o "$2.part" "$1"
+  if [ "$DRY" = 0 ] && [ "$(sha256_of "$2.part")" != "$3" ]; then
+    rm -f "$2.part"
+    die "$(m "el modelo $4 descargado no es el esperado (sha256)" "the downloaded $4 model is not the expected one (sha256)")"
+  fi
+  run mv "$2.part" "$2"
+}
 
 # El venv del filtro es del anfitrión: uno hecho con el python3 del sandbox apuntaría a un intérprete que fuera no está.
 on_host() {
@@ -302,13 +330,17 @@ install_verif() {
   fi
   tool git -C "$dir/nisqa" checkout "$NISQA_COMMIT"
   if [ ! -f "$model" ]; then
-    run curl -fL -o "$model.part" "$DNSMOS_URL"
-    if [ "$DRY" = 0 ] && [ "$(sha256_of "$model.part")" != "$DNSMOS_SHA256" ]; then
-      rm -f "$model.part"
-      die "$(m "el modelo DNSMOS descargado no es el esperado (sha256)" "the downloaded DNSMOS model is not the expected one (sha256)")"
-    fi
-    run mv "$model.part" "$model"
+    fetch "$DNSMOS_URL" "$model" "$DNSMOS_SHA256" DNSMOS
   fi
+  # El reconocedor de fonemas: unos 1,3 GB. Un archivo de otra revisión se vuelve a bajar.
+  run mkdir -p "$dir/phonemes"
+  local entry file
+  for entry in $PHONEMES_FILES; do
+    file="$dir/phonemes/${entry%%:*}"
+    if [ ! -f "$file" ] || [ "$(sha256_of "$file")" != "${entry#*:}" ]; then
+      fetch "$PHONEMES_URL/${entry%%:*}" "$file" "${entry#*:}" "wav2vec2 (${entry%%:*})"
+    fi
+  done
   if [ "$DRY" = 1 ]; then
     say "$(m "--dry-run: no se ha instalado nada. El filtro quedaría en $dir" "--dry-run: nothing was installed. The filter would go to $dir")"
   else

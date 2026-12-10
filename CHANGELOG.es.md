@@ -26,6 +26,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   ficha ni «más tomas», y sus tomas dicen «sin semilla». El simulador (`?mock=1`) trae una voz clonada.
 - Filtro de tomas: un motor externo (`verif/`, se instala con `bash instalar.sh --verif`) juzga cada toma generada en
   un trabajo `check` que se encola tras ella. El perfil de máquina dice `check: required` u `off`.
+- Reconocedor de fonemas (`verif/phonemes.py`, `gvoice.recognizer`): cómo suena una toma, fonema a fonema y con su
+  segundo, para la auditoría fonética. `bash instalar.sh --verif` baja también su modelo (wav2vec2 xlsr-espeak,
+  Apache-2.0, 1,3 GB, revisión fija).
 - Una toma que no pasa no se elige: `choose` y `undo` la rechazan salvo con `--force`, que apunta `forced` y
   `forcedReason` en la toma. `gvoice check <proyecto> [<clave>…]` encola las tomas que faltan por juzgar y `order show`
   muestra el veredicto, los motivos y los avisos.

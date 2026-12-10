@@ -34,6 +34,18 @@ code = child.wait()
 sys.exit(code if code >= 0 else 128 - code)
 """ % sys.executable
 
+# A `timeout` that, unlike GNU's, signals only its child and not the group (what CI's Ubuntu 26.04 appears to do).
+NARROW_TIMEOUT = """#!%s
+import signal, subprocess, sys
+child = subprocess.Popen(sys.argv[4:])
+def stop(*a):
+    child.send_signal(signal.SIGTERM)
+    signal.signal(signal.SIGALRM, lambda *a: child.kill())
+    signal.alarm(int(sys.argv[2]))
+signal.signal(signal.SIGTERM, stop)
+sys.exit(child.wait() & 255)
+""" % sys.executable
+
 
 def gone(pid, wait_s=5.0):
     """True once `pid` no longer runs (a zombie counts as gone)."""
@@ -235,6 +247,8 @@ class Flatpak(Base):
         bin_dir.mkdir()
         (bin_dir / "flatpak-spawn").write_text(FAKE_SPAWN)
         (bin_dir / "flatpak-spawn").chmod(0o755)
+        (bin_dir / "timeout").write_text(NARROW_TIMEOUT)
+        (bin_dir / "timeout").chmod(0o755)
         venv = self.dir / "verif" / "venv" / "bin"
         venv.mkdir(parents=True)
         (venv / "python").symlink_to(sys.executable)
@@ -255,8 +269,14 @@ class Flatpak(Base):
         for pair in ("GVOICE_DATA_HOME=%s" % (self.dir / "data"), "GVOICE_VERIF_HOME=%s" % (self.dir / "verif"),
                      "GVOICE_MODELS_HOME=%s" % (self.dir / "data" / "models"), "GVOICE_WHISPER_CLI=/opt/w"):
             self.assertIn("--env=" + pair, argv)
-        start = argv.index("timeout")
-        self.assertEqual(argv[start:start + 4], ["timeout", "-k", "1", "41"])
+        start = argv.index("-c")
+        self.assertEqual(argv[start + 1:start + 4], [verifier.HOST_SUPERVISOR, "41", "1"])
+
+    def test_a_normal_end_leaves_nothing_on_the_host(self):
+        os.environ["FAKE_VERIF_ORPHAN"] = "1"
+        self.assertEqual(len(verifier.check(self.items())), 2)
+        for pid in self.pids():
+            self.assertTrue(gone(pid), pid)
 
     def test_timeout_also_kills_the_host_processes(self):
         for mode in ("1", "ignore-term"):

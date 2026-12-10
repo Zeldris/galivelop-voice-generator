@@ -13,8 +13,9 @@ of the engine fits there) kill its whole group. It inherits the machine lock des
 
 Flatpak: the venv belongs to the host, so the command goes through ``flatpak-spawn --host``. Signals sent here reach
 only the host command, not its children, and SIGKILL is not forwarded at all: the host command is therefore
-``timeout``, which leads its own group, passes SIGTERM on to all of it (SIGKILL `HOST_KILL_AFTER_S` later) and ends it
-by itself if this side dies. The environment does not cross either, so the folders go as ``--env``. The audio paths
+`HOST_SUPERVISOR`, which runs the filter in its own group, passes SIGTERM on to all of it (SIGKILL `HOST_KILL_AFTER_S`
+later), kills what is left when the filter ends and ends it by itself if this side dies. It does not use ``timeout``:
+not every implementation signals the whole group. The environment does not cross either, so the folders go as ``--env``. The audio paths
 must be visible from the host (not under the sandbox's ``/tmp``)."""
 from __future__ import annotations
 
@@ -44,6 +45,30 @@ KILL_GRACE_S = 3.0  # more than HOST_KILL_AFTER_S: flatpak-spawn lives while the
 HOST_KILL_AFTER_S = 1
 HOST_MARGIN_S = 10  # the host limit is the backstop: ours expires first
 STDERR_LINES, STDERR_CHARS = 15, 1500
+# argv: limit in seconds, grace before SIGKILL, command...
+HOST_SUPERVISOR = """
+import os, signal, subprocess, sys
+class Stop(Exception): pass
+def stop(*_): raise Stop
+for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(sig, stop)
+def end(child, sig):
+    try: os.killpg(child.pid, sig)
+    except ProcessLookupError: pass
+child = subprocess.Popen(sys.argv[3:], start_new_session=True)
+try:
+    code = child.wait(float(sys.argv[1]))
+except (Stop, subprocess.TimeoutExpired):
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_IGN)
+    end(child, signal.SIGTERM)
+    try: child.wait(float(sys.argv[2]))
+    except subprocess.TimeoutExpired: pass
+    code = 124
+finally:
+    end(child, signal.SIGKILL)
+sys.exit(code if code >= 0 else 128 - code)
+"""
 
 
 class VerifierError(GvoiceError):
@@ -81,7 +106,8 @@ def command(timeout_s: float) -> list:
            "GVOICE_MODELS_HOME": os.path.abspath(paths.models_dir())}
     env.update((name, os.environ[name]) for name in HOST_ENV if os.environ.get(name))
     return (["flatpak-spawn", "--host", "--watch-bus"] + ["--env=%s=%s" % pair for pair in env.items()]
-            + ["timeout", "-k", str(HOST_KILL_AFTER_S), str(math.ceil(timeout_s) + HOST_MARGIN_S)] + argv)
+            + [str(python), "-c", HOST_SUPERVISOR, str(math.ceil(timeout_s) + HOST_MARGIN_S), str(HOST_KILL_AFTER_S)]
+            + argv)
 
 
 def _signal_group(proc, sig) -> None:

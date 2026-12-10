@@ -3,6 +3,7 @@ import dataclasses
 import json
 import os
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -73,15 +74,16 @@ class Store(unittest.TestCase):
         report = S.update("p", {("gl", "a/01-x"): "rúa vella", ("es", "a/01-x"): "vía"})
         self.assertEqual(report.changed, [("es", "a/01-x"), ("gl", "a/01-x")])
         self.assertEqual(report.words, {"a/01-x": ["vella"]})
-        self.assertEqual(self.entry("gl", "a/01-x")["previous"], "rúa nova")
-        self.assertEqual(self.entry("es", "a/01-x")["previous"], "calle")
+        before = self.entry("gl", "a/01-x")["previous"]
+        self.assertEqual((before["text"], before["words"][1]["text"]), ("rúa nova", "nova"))
+        self.assertEqual(self.entry("es", "a/01-x")["previous"], {"text": "calle", "words": None})
         # the mark stays until the next change
         S.update("p", {("gl", "a/01-x"): "rúa vella", ("es", "a/01-x"): "vía"})
-        self.assertEqual(self.entry("gl", "a/01-x")["previous"], "rúa nova")
+        self.assertEqual(self.entry("gl", "a/01-x")["previous"]["text"], "rúa nova")
         self.says(RUA_NOVA)
         S.update("p", {("gl", "a/01-x"): "rúa nova", ("es", "a/01-x"): "vía"})
-        self.assertEqual(self.entry("gl", "a/01-x")["previous"], "rúa vella")
-        self.assertEqual(self.entry("es", "a/01-x")["previous"], "calle")
+        self.assertEqual(self.entry("gl", "a/01-x")["previous"]["text"], "rúa vella")
+        self.assertEqual(self.entry("es", "a/01-x")["previous"]["text"], "calle")
 
     def test_removed_chunk_leaves_the_store(self):
         S.update("p", {("gl", "a/01-x"): "rúa nova", ("es", "a/01-x"): "calle", ("es", "b/01-y"): "dos"})
@@ -161,16 +163,114 @@ class Store(unittest.TestCase):
                 for lang in ("es", "en"):
                     self.assertIn(str(path), ctx.exception.message(lang))
 
-    def test_bad_project_language_or_key_writes_nothing(self):
+    def test_bad_project_or_language_writes_nothing(self):
         for project, chunk, code in (("../x", ("es", "a/01-x"), "project.bad_name"),
-                                     ("p", ("fr", "a/01-x"), "script_store.bad_chunk"),
-                                     ("p", ("es", "a/../x"), "script_store.bad_chunk"),
-                                     ("p", ("es", "a/" + "x" * 100), "script_store.bad_chunk")):
+                                     ("p", ("fr", "a/01-x"), "script_store.bad_chunk")):
             with self.subTest(chunk=chunk, project=project):
                 with self.assertRaises(GvoiceError) as ctx:
                     S.update(project, {chunk: "uno"})
                 self.assertEqual(ctx.exception.code, code)
                 self.assertFalse((self.tmp / "data" / "projects" / "p" / "scripts.json").exists())
+
+    def test_removed_words_are_named(self):
+        self.says(RUA_NOVA + "vella\tbe^Za\n")
+        S.update("p", {("gl", "a/01-x"): "rúa nova vella"})
+        self.says(RUA_NOVA)
+        report = S.update("p", {("gl", "a/01-x"): "rúa nova"})
+        self.assertEqual((report.words, report.gone_words), ({"a/01-x": []}, {"a/01-x": ["vella"]}))
+
+    def test_a_shorter_replacement_names_the_words_left_over(self):
+        word = lambda text: {"text": text, "phones": list(text)}
+        before = [word(t) for t in ("a", "nova", "vella")]
+        self.assertEqual(S._different(before, [word("a"), word("xente")]), (["xente"], ["vella"]))
+
+    def test_inserted_section_renumbers_the_following_ones(self):
+        S.update("p", {("es", "a/01-x"): "uno", ("es", "a/02-y"): "dos"})
+        report = S.update("p", {("es", "a/01-new"): "cero", ("es", "a/02-x"): "uno",
+                                ("es", "a/03-y"): "dos cambiado"})
+        self.assertEqual(report.new, [("es", "a/01-new")])
+        self.assertEqual(report.renumbered, [("es", "a/01-x", "a/02-x"), ("es", "a/02-y", "a/03-y")])
+        self.assertEqual((report.changed, report.removed, report.unchanged), ([("es", "a/03-y")], [], 0))
+        self.assertEqual(sorted(S.load("p")["es"]), ["a/01-new", "a/02-x", "a/03-y"])
+        self.assertEqual(self.entry("es", "a/03-y")["previous"]["text"], "dos")
+        self.assertNotIn("previous", self.entry("es", "a/02-x"))
+
+    def test_removed_section_renumbers_without_losing_phonemes(self):
+        S.update("p", {("gl", "a/01-x"): "rúa vella", ("gl", "a/02-y"): "rúa nova"})
+        self.got.unlink()
+        report = S.update("p", {("gl", "a/01-y"): "rúa nova"})
+        self.assertEqual((report.removed, report.renumbered), ([("gl", "a/01-x")], [("gl", "a/02-y", "a/01-y")]))
+        self.assertEqual((report.new, report.changed), ([], []))
+        self.assertFalse(self.got.exists(), "Cotovía ran again")
+
+    def test_two_sections_swapping_numbers(self):
+        S.update("p", {("es", "a/01-x"): "equis", ("es", "a/02-y"): "i griega"})
+        report = S.update("p", {("es", "a/01-y"): "i griega", ("es", "a/02-x"): "equis"})
+        self.assertEqual(report.renumbered, [("es", "a/02-y", "a/01-y"), ("es", "a/01-x", "a/02-x")])
+        self.assertEqual((report.new, report.changed, report.removed), ([], [], []))
+        self.assertEqual({k: e["text"] for k, e in S.load("p")["es"].items()},
+                         {"a/01-y": "i griega", "a/02-x": "equis"})
+
+    def test_repeated_section_names_follow_their_text(self):
+        S.update("p", {("es", "a/01-x"): "A", ("es", "a/02-x"): "B"})
+        report = S.update("p", {("es", "a/01-x"): "N", ("es", "a/02-x"): "A", ("es", "a/03-x"): "B"})
+        self.assertEqual((report.new, report.changed, report.removed), ([("es", "a/01-x")], [], []))
+        self.assertEqual(report.renumbered, [("es", "a/01-x", "a/02-x"), ("es", "a/02-x", "a/03-x")])
+        report = S.update("p", {("es", "a/01-x"): "B"})
+        self.assertEqual(report.renumbered, [("es", "a/03-x", "a/01-x")])
+        self.assertEqual(report.removed, [("es", "a/01-x"), ("es", "a/02-x")])
+        self.assertEqual(sorted(S.load("p")["es"]), ["a/01-x"])
+
+    def test_same_section_name_of_another_page_is_not_a_renumbering(self):
+        S.update("p", {("es", "a/01-x"): "uno"})
+        report = S.update("p", {("es", "b/02-x"): "uno"})
+        self.assertEqual((report.new, report.removed, report.renumbered),
+                         ([("es", "b/02-x")], [("es", "a/01-x")], []))
+
+    def test_decomposed_text_is_stored_composed(self):
+        S.update("p", {("gl", "a/01-x"): unicodedata.normalize("NFD", "rúa xente")})
+        gl = self.entry("gl", "a/01-x")
+        self.assertEqual(gl["text"], "rúa xente")
+        self.assertTrue(gl["expected"])
+        for e in gl["expected"]:
+            self.assertEqual(gl["text"][e["start"]:e["end"]].lower(), e["text"])
+        report = S.update("p", {("gl", "a/01-x"): "rúa xente"})
+        self.assertEqual((report.changed, report.unchanged), ([], 1))
+
+    def test_invalid_key_is_skipped_and_the_rest_saved(self):
+        for bad in ("a/02-sección", "a/02-Y", "a/02-y_z", "a/../x", "a/" + "x" * 100):
+            with self.subTest(bad):
+                report = S.update("p", {("es", "a/01-x"): "uno", ("es", bad): "dos"})
+                self.assertEqual(report.skipped, [("es", bad)])
+                self.assertEqual(report.removed, [])
+                self.assertEqual(sorted(S.load("p")["es"]), ["a/01-x"])
+
+    def test_a_chunk_renamed_to_an_invalid_name_is_not_removed(self):
+        S.update("p", {("es", "a/01-x"): "uno", ("es", "a/02-y"): "dos", ("es", "a/03-z"): "tres"})
+        report = S.update("p", {("es", "a/01-x"): "uno", ("es", "a/02-Y"): "dos"})
+        self.assertEqual((report.skipped, report.removed), ([("es", "a/02-Y")], [("es", "a/03-z")]))
+        self.assertEqual(sorted(S.load("p")["es"]), ["a/01-x", "a/02-y"])
+
+    def test_nothing_is_removed_from_a_kept_page(self):
+        S.update("p", {("es", "a/01-x"): "uno", ("es", "a/02-y"): "dos", ("es", "b/01-y"): "tres"})
+        report = S.update("p", {("es", "a/01-y"): "dos"}, keep={"a"})
+        self.assertEqual((report.removed, report.renumbered), ([("es", "b/01-y")], []))
+        self.assertEqual(sorted(S.load("p")["es"]), ["a/01-x", "a/01-y", "a/02-y"])
+
+    def test_phonemes_of_before_survive_a_change_without_cotovia(self):
+        S.update("p", {("gl", "a/01-x"): "rúa nova"})
+        with self.no_cotovia():
+            S.update("p", {("gl", "a/01-x"): "rúa xente"})
+            S.update("p", {("gl", "a/01-x"): "rúa vella"})
+        self.assertEqual(self.entry("gl", "a/01-x")["previous"]["text"], "rúa nova")
+        self.says(RUA_VELLA)
+        report = S.update("p", {("gl", "a/01-x"): "rúa vella"})
+        self.assertEqual((report.changed, report.words, report.gone_words),
+                         ([], {"a/01-x": ["vella"]}, {"a/01-x": []}))
+        # reported once
+        self.assertEqual(S.update("p", {("gl", "a/01-x"): "rúa vella"}).words, {})
+        data = json.loads(S.store_path("p").read_text(encoding="utf-8"))
+        self.assertEqual(schema.validate(data, schema.load_schema("script-store")), [])
 
     def test_report_is_a_plain_record(self):
         self.assertIn("new", dataclasses.asdict(S.update("p", {})))

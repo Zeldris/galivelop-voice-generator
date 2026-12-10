@@ -54,23 +54,24 @@ def _trozos(d):
     return t if t and len(t) == len(d) else None
 
 
-def leer_portal(portal, rama=None):
+def _ilegible(rel, slug, ilegibles):
+    """Un guion que no se puede leer se avisa y su página se apunta: de ella no se quita nada."""
+    print(f"AVISO: no puedo leer {rel}: se ignora y no se quita ningún trozo guardado de «{slug}».", file=sys.stderr)
+    if ilegibles is not None:
+        ilegibles.add(slug)
+
+
+def leer_portal(portal, rama=None, ilegibles=None):
     """Descubre TODO guion del Portal, sin lista fija: cualquier JSON de src/data/** y de docs/records/pendiente-*/ con trozos.
     -> {(slug, 'nn-seccion'): {'es','gl','en','origen','publicado'}}. Un borrador pendiente no pisa a uno publicado.
-    Un trozo suelto de una página ya publicada (pendiente-inicio/guion-proyectos.json) ocupa el sitio de su sección."""
+    Un trozo suelto de una página ya publicada (pendiente-inicio/guion-proyectos.json) ocupa el sitio de su sección.
+    En `ilegibles` (un set) deja las páginas con algún JSON que no se ha podido leer."""
     out, publicado, sueltos = {}, {}, []
     fu = Fuente(portal, rama)
     fich = fu.lista("src/data/*/*.json") + fu.lista("src/data/*.json") + fu.lista("docs/records/pendiente-*/*.json")
     for f in fich:
         f = "/" + f  # las comprobaciones de abajo buscan «/src/data/guiones/» y «/pendiente-»
         if os.path.basename(f) == "guiones-indice.json":
-            continue
-        try:
-            d = fu.json(f[1:])
-        except (ValueError, subprocess.SubprocessError, OSError):
-            continue
-        ts = _trozos(d)
-        if not ts:
             continue
         rel = f[1:]
         if "/pendiente-" in f:
@@ -79,6 +80,18 @@ def leer_portal(portal, rama=None):
             slug = os.path.basename(f)[:-5]
         else:
             continue  # otros JSON de src/data con trozos que no sean guiones: no se leen como guion
+        try:
+            d = fu.json(rel)
+        except (ValueError, subprocess.SubprocessError, OSError):
+            _ilegible(rel, slug, ilegibles)
+            continue
+        ts = _trozos(d)
+        if not ts:
+            # un guion publicado, o un borrador que dice tener trozos, con una forma que no se entiende
+            guion = "/src/data/guiones/" in f or (isinstance(d, dict) and "trozos" in d)
+            if guion and not (isinstance(d, dict) and d.get("trozos") == []):
+                _ilegible(rel, slug, ilegibles)
+            continue
         entero = isinstance(d, dict) and "trozos" in d
         if not entero:
             sueltos.append((slug, rel, ts)); continue
@@ -196,9 +209,10 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None, tandas
     return filas
 
 
-def guardar_guiones(portal, paginas):
+def guardar_guiones(portal, paginas, ilegibles=()):
     """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con los fonemas
-    esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban."""
+    esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban; de las `ilegibles` no
+    se quita nada."""
     sys.path.insert(0, REPO)
     from gvoice import script_store
     from gvoice.errors import GvoiceError
@@ -206,23 +220,38 @@ def guardar_guiones(portal, paginas):
     textos = {(l, f"{slug}/{clave}"): t[l] for (slug, clave), t in portal.items() if not paginas or slug in paginas
               for l, _ in LANGS if isinstance(t.get(l), str)}
     try:
-        r = script_store.update("portal", textos, pages=set(paginas) or None)
+        r = script_store.update("portal", textos, pages=set(paginas) or None, keep=set(ilegibles))
     except GvoiceError as exc:
         sys.exit(exc.message("es"))
     print(f"Guiones guardados en {script_store.store_path('portal')}: "
           f"{', '.join(f'{l} {r.stored.get(l, 0)}' for l, _ in LANGS)}. "
-          f"Esta vez: nuevos {len(r.new)}, cambiados {len(r.changed)}, quitados {len(r.removed)}, sin cambios {r.unchanged}.")
+          f"Esta vez: nuevos {len(r.new)}, cambiados {len(r.changed)}, renumerados {len(r.renumbered)}, "
+          f"quitados {len(r.removed)}, sin cambios {r.unchanged}.")
+
+    def sonido(clave):
+        partes = []
+        if r.words[clave]:
+            partes.append(f"suena distinto: {', '.join(r.words[clave])}")
+        if r.gone_words[clave]:
+            partes.append(f"ya no se dice: {', '.join(r.gone_words[clave])}")
+        return "; ".join(partes) or "mismos fonemas en cada palabra"
+
+    for l, vieja, clave in r.renumbered:
+        print(f"  renumerado {l} {vieja} -> {clave}")
     for l, clave in r.changed:
         nota = ""
         if l == "gl":
-            palabras = r.words.get(clave)
-            if palabras is None:
-                nota = ": sin fonemas anteriores o nuevos que comparar"
-            else:
-                nota = f": suena distinto: {', '.join(palabras)}" if palabras else ": mismos fonemas en cada palabra"
+            nota = f": {sonido(clave)}" if clave in r.words else ": sin fonemas anteriores o nuevos que comparar"
         print(f"  cambiado {l} {clave}{nota}")
+    for clave in sorted(set(r.words) - {c for l, c in r.changed if l == "gl"}):
+        print(f"  fonemas ya calculados gl {clave}: {sonido(clave)}")
     for l, clave in r.removed:
         print(f"  quitado {l} {clave}")
+    if r.skipped:
+        print(f"  AVISO: sin guardar por clave no válida (la sección solo admite minúsculas sin tilde, cifras y "
+              f"guiones): {', '.join(f'{l} {c}' for l, c in r.skipped)}")
+    if ilegibles:
+        print(f"  AVISO: hay guiones ilegibles; no se ha quitado nada de: {', '.join(sorted(ilegibles))}")
     if r.no_phonemes:
         n = len(r.no_phonemes)
         motivos = sorted({r.reasons[c].message("es") for c in r.no_phonemes})
@@ -239,7 +268,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if not a.rama and not os.path.isdir(f"{a.portal}/src/data/guiones"):
         sys.exit(f"No encuentro los guiones en {a.portal}/src/data/guiones (usa --portal)")
-    portal = leer_portal(a.portal, a.rama)
+    ilegibles = set()
+    portal = leer_portal(a.portal, a.rama, ilegibles)
     est, n = leer_tandas(a.tandas)
     renum = []
     filas = [f for f in clasificar(portal, est, a.final, a.portal, renum, a.rama, a.tandas) if not a.pagina or f[0] in a.pagina]
@@ -269,7 +299,7 @@ def main(argv=None):
                         fh.write(f"{slug}\t{clave}\t{norm(tx)}\n")
         print(f"Escritas {', '.join(f'{p}{n}.tsv' for _, p in LANGS)} en {a.tandas}. Nada lanzado.")
     if a.guardar_guiones:
-        guardar_guiones(portal, a.pagina)
+        guardar_guiones(portal, a.pagina, ilegibles)
     return 0
 
 

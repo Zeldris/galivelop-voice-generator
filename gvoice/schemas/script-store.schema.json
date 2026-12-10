@@ -19,7 +19,16 @@
     }
   },
   "$defs": {
-    "text": {"type": "string", "minLength": 1, "description": "Script text, whitespace normalised."},
+    "text": {"type": "string", "minLength": 1, "description": "Script text, NFC, whitespace normalised."},
+    "word": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "phones"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "phones": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
     "textChunks": {
       "type": "object",
       "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
@@ -29,7 +38,13 @@
         "required": ["text", "words", "expected", "rulesVersion"],
         "properties": {
           "text": {"$ref": "#/$defs/text"},
-          "previous": {"$ref": "#/$defs/text", "description": "Text before the last change."},
+          "previous": {
+            "type": "object",
+            "description": "What the chunk had before the last change.",
+            "additionalProperties": false,
+            "required": ["text", "words"],
+            "properties": {"text": {"$ref": "#/$defs/text"}, "words": {"type": "null"}}
+          },
           "words": {"type": "null", "description": "No phonemes for this language yet."},
           "expected": {"type": "null"},
           "rulesVersion": {"type": "null"}
@@ -45,19 +60,20 @@
         "required": ["text", "words", "expected", "rulesVersion"],
         "properties": {
           "text": {"$ref": "#/$defs/text"},
-          "previous": {"$ref": "#/$defs/text", "description": "Text before the last change."},
+          "previous": {
+            "type": "object",
+            "description": "What the chunk had before the last change; while the new text has no phonemes, the last one that had them.",
+            "additionalProperties": false,
+            "required": ["text", "words"],
+            "properties": {
+              "text": {"$ref": "#/$defs/text"},
+              "words": {"type": ["array", "null"], "items": {"$ref": "#/$defs/word"}}
+            }
+          },
           "words": {
             "type": ["array", "null"],
             "description": "Expected phonemes per spoken word; null when they could not be computed.",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["text", "phones"],
-              "properties": {
-                "text": {"type": "string", "minLength": 1},
-                "phones": {"type": "array", "items": {"type": "string", "minLength": 1}}
-              }
-            }
+            "items": {"$ref": "#/$defs/word"}
           },
           "expected": {
             "type": "array",
@@ -67,13 +83,13 @@
               "additionalProperties": false,
               "required": ["rule", "start", "end", "text", "expect", "typicalErrors", "confirmed"],
               "properties": {
-                "rule": {"$ref": "common.schema.json#/$defs/key"},
+                "rule": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/id"},
                 "start": {"type": "integer", "minimum": 0},
                 "end": {"type": "integer", "minimum": 1},
                 "text": {"type": "string", "minLength": 1},
-                "expect": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                "typicalErrors": {"type": "array", "items": {"type": "string", "minLength": 1}},
-                "confirmed": {"type": "boolean"}
+                "expect": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/expect"},
+                "typicalErrors": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/typicalErrors"},
+                "confirmed": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/confirmed"}
               }
             }
           },

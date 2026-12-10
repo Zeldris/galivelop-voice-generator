@@ -126,6 +126,58 @@ class Guiones(unittest.TestCase):
         self.assertIn("cambiado es b/01-z", out)
         self.assertIn("quitados 0", out)
 
+    def corre_con_avisos(self, *extra):
+        avisos = io.StringIO()
+        with contextlib.redirect_stderr(avisos):
+            out = self.corre(*extra)
+        return out, avisos.getvalue()
+
+    def test_json_ilegible_avisa_y_no_quita_su_pagina(self):
+        w(f"{self.p}/src/data/guiones/b.json", {"trozos": [{"seccion": "z", "es": "tres"}]})
+        self.corre("--guardar-guiones")
+        for roto in ("{roto", {"trozos": [{"seccion": "x", "es": "uno"}, {"seccion": "y"}]}):
+            with self.subTest(roto):
+                w(f"{self.p}/src/data/guiones/a.json", roto)
+                out, avisos = self.corre_con_avisos("--guardar-guiones")
+                self.assertIn("no puedo leer src/data/guiones/a.json", avisos)
+                self.assertIn("no se ha quitado nada de: a", out)
+                self.assertIn("quitados 0", out)
+                self.assertEqual(self.guardado()["es"]["a/02-y"]["text"], "dos")
+
+    def test_borrador_ilegible_avisa_y_guion_vacio_si_quita(self):
+        self.corre("--guardar-guiones")
+        w(f"{self.p}/docs/records/pendiente-a/guion.json", "{roto")
+        w(f"{self.p}/src/data/guiones/a.json", {"trozos": []})
+        out, avisos = self.corre_con_avisos("--guardar-guiones")
+        self.assertIn("no puedo leer docs/records/pendiente-a/guion.json", avisos)
+        self.assertIn("quitados 0", out)
+        os.remove(f"{self.p}/docs/records/pendiente-a/guion.json")
+        out, avisos = self.corre_con_avisos("--guardar-guiones")
+        self.assertEqual(avisos, "")
+        self.assertIn("quitados 4", out)
+
+    def test_dice_lo_renumerado_lo_saltado_y_las_palabras_quitadas(self):
+        w(f"{self.p}/src/data/guiones/a.json", {"trozos": [{"seccion": "x", "gl": "un dous"}]})
+        self.dice("un\tu^N\ndous\tdo^ws\n")
+        self.corre("--guardar-guiones")
+        w(f"{self.p}/src/data/guiones/a.json", {"trozos": [{"seccion": "sección", "es": "nada"},
+                                                          {"seccion": "x", "gl": "un"}]})
+        self.dice("un\tu^N\n")
+        out = self.corre("--guardar-guiones")
+        self.assertIn("renumerado gl a/01-x -> a/02-x", out)
+        self.assertIn("cambiado gl a/02-x: ya no se dice: dous", out)
+        self.assertIn("sin guardar por clave no válida", out)
+        self.assertIn("es a/01-sección", out)
+
+    def test_dice_la_comparacion_pendiente_al_volver_cotovia(self):
+        self.corre("--guardar-guiones")
+        w(f"{self.p}/src/data/guiones/a.json", {"trozos": [{"seccion": "x", "gl": "outro"}]})
+        with mock.patch.dict(os.environ, {"GVOICE_COTOVIA_SCRIPT": ""}):
+            self.corre("--guardar-guiones")
+        self.dice("outro\tou^tro\n")
+        out = self.corre("--guardar-guiones")
+        self.assertIn("fonemas ya calculados gl a/01-x: suena distinto: outro", out)
+
     def test_sin_cotovia_guarda_el_texto_y_dice_cuales(self):
         with mock.patch.dict(os.environ, {"GVOICE_COTOVIA_SCRIPT": ""}):
             out = self.corre("--guardar-guiones", "--write")

@@ -40,9 +40,12 @@ El Portal **escribe** los guiones; esta skill solo los **recoge** y dice qué fa
 4. Guarda la copia de los guiones: `... portal_content.py --guardar-guiones` (con o sin `--write`; respeta `--pagina` y
    `--rama`). Escribe `<datos>/projects/portal/scripts.json`: el texto de cada trozo y, en gallego, los fonemas que
    Cotovía espera por palabra y las reglas de pronunciación que le tocan. Dice qué trozos son nuevos, cambiaron (y en
-   gallego qué palabras suenan distinto) o se quitaron; un trozo cambiado guarda el texto anterior hasta el siguiente
-   cambio. Con `--rama`, «quitado» es respecto a esa rama. Sin Cotovía guarda el texto igual y dice qué trozos quedan
-   sin fonemas (se calculan en la siguiente pasada).
+   gallego qué palabras suenan distinto y cuáles ya no se dicen), cambiaron de número (misma página y sección: se
+   mueven, no cuentan como quitados) o se quitaron. Un trozo cambiado guarda el texto y los fonemas anteriores hasta
+   el siguiente cambio. Con `--rama`, «quitado» es respecto a esa rama. Sin Cotovía guarda el texto igual y dice qué
+   trozos quedan sin fonemas: se calculan, y se comparan con los anteriores, en la siguiente pasada.
+   Avisos que hay que contar a la persona: una sección con tilde, mayúscula o `_` en el nombre no se guarda (el resto
+   sí), y de una página con un JSON ilegible no se quita nada.
 5. Lo generado pasa por el filtro (regla «Ningún audio sin filtro») antes de presentarse. Pronunciación nueva
    (`SUST` de `lote*.py`): sale de las `notas` del guion; sin probar de oído, se dice.
 6. Al terminar, apunta en `docs/handoff.md` qué tanda quedó preparada o generada.

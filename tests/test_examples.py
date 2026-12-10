@@ -17,6 +17,7 @@ EXAMPLES = {
     "engine-catalog": "gvoice/engines/qwentts.json",
     "phonetics": "gvoice/phonetics/gl.json",
     "check-result": "examples/check-result.json",
+    "script-store": "examples/script-store.json",
 }
 ORDERS = ("examples/order-voice.json", "examples/order-line.json", "examples/order-voice-lectora-es.json",
           "examples/order-voice-sample-es.json")
@@ -121,6 +122,17 @@ class BrokenExamples(unittest.TestCase):
         self.broken(rel, "project-config", lambda d: d.pop("name"), [("", "required")])
         self.broken(rel, "project-config", lambda d: d.update(minVersion="1.0"),
                     [("/minVersion", "pattern")])
+
+    def test_script_store_takes_the_rule_shapes_from_phonetics(self):
+        schema = S.load_schema("script-store")
+        item = schema["$defs"]["phoneticChunks"]["additionalProperties"]["properties"]["expected"]["items"]
+        for name, own in (("rule", "id"), ("expect", "expect"), ("typicalErrors", "typicalErrors"),
+                          ("confirmed", "confirmed")):
+            self.assertEqual(item["properties"][name],
+                             {"$ref": "phonetics.schema.json#/properties/rules/items/properties/" + own})
+        self.broken(EXAMPLES["script-store"], "script-store",
+                    lambda d: d["chunks"]["gl"]["inicio/01-saludo"]["expected"][0].update(expect=[]),
+                    [("/chunks/gl/inicio~101-saludo/expected/0/expect", "minItems")])
 
     def test_order(self):
         v, ln = ORDERS[:2]

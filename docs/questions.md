@@ -263,3 +263,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-10
+
+## Q-30
+- Refs: Q-29
+- Status: open
+- Asked: 2026-12-10
+- Question: Las voces clonadas y de huella sin --locale siguen llegando al filtro como 'und' y su toma pide --force. a) exigir también locale en ellas; b) dejarlo así
+- Recommendation: a

@@ -143,6 +143,11 @@ class QwenTtsTests(unittest.TestCase):
         argv = self.calls()[0]["argv"]
         self.assertEqual(argv[argv.index("--lang") + 1], "English")
 
+    def test_a_language_the_engine_cannot_speak_fails_without_running_it(self):
+        error = self.error(lambda: self.eng.design(self.design(language="Galician"), NEVER))
+        self.assertEqual((error.code, error.params), ("engine.language_unsupported", {"language": "Galician"}))
+        self.assertEqual(self.calls(), [])
+
     def test_line_command(self):
         pj = self.make_print()
         self.eng.voiceprint(pj, NEVER)

@@ -12,7 +12,7 @@ const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
 const PROJECT = 'example-world';
 const PRINT_MODELS = ['0.6b-base', '1.7b-base'];
 const TAKE_MS = 6000;
-const LOCALES = ['es-ES', 'es-419', 'en-US', 'en-GB'];
+const LOCALES = ['es-ES', 'es-419', 'en-US', 'en-GB', 'gl-ES'];
 
 const projects = {
   [PROJECT]: {

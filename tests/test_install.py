@@ -267,6 +267,68 @@ exit 0
 """
 
 
+FAKE_VENV_PYTHON = r"""#!/bin/sh
+echo "python $@" >> "$FAKE_LOG/python.log"
+if [ "$2" = venv ]; then mkdir -p "$3/bin"; cp "$0" "$3/bin/python"; fi
+exit 0
+"""
+
+
+class VerifTests(unittest.TestCase):
+    """--verif: only the take filter (venv, NISQA, DNSMOS)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        self.data, self.log, self.bin = base / "data", base / "log", base / "bin"
+        self.log.mkdir()
+        self.bin.mkdir()
+        curl = '#!/bin/sh\necho "curl $@" >> "$FAKE_LOG/curl.log"\necho wrong > "$3"\n'
+        for name, body in (("git", FAKE_GIT), ("curl", curl), ("py", FAKE_VENV_PYTHON)):
+            (self.bin / name).write_text(body)
+            (self.bin / name).chmod(0o755)
+        self.verif = self.data / "engine" / "verif"
+
+    def run_verif(self, *args):
+        extra = {"FAKE_LOG": str(self.log), "GVOICE_VERIF_PYTHON": str(self.bin / "py")}
+        return install(["--verif", *args], "native", extra, self.data, path=f"{self.bin}:{os.environ['PATH']}")
+
+    def test_dry_run_prints_the_venv_the_weights_and_the_licence(self):
+        result = self.run_verif("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.data.exists())
+        self.assertIn("CC BY-NC-SA", result.stdout)
+        self.assertIn(f"-m venv {self.verif}/venv", result.stdout)
+        self.assertIn(f"-r {ROOT}/verif/requirements.txt", result.stdout)
+        self.assertIn(f"git clone https://github.com/gabrielmittag/NISQA.git {self.verif}/nisqa", result.stdout)
+        self.assertNotIn("cmake", result.stdout)
+
+    def test_in_a_flatpak_the_venv_and_pip_run_on_the_host(self):
+        spawn = self.bin / "flatpak-spawn"
+        spawn.write_text('#!/bin/sh\necho "$@" >> "$FAKE_LOG/host.log"\nshift\nexec "$@"\n')
+        spawn.chmod(0o755)
+        extra = {"FAKE_LOG": str(self.log), "GVOICE_VERIF_PYTHON": str(self.bin / "py")}
+        result = install(["--verif"], "flatpak", extra, self.data, path=f"{self.bin}:{os.environ['PATH']}")
+        self.assertIn("(sha256)", result.stderr)  # the fake curl: the run got past the venv and pip
+        host = (self.log / "host.log").read_text()
+        self.assertIn(f"--host {self.bin}/py -m venv {self.verif}/venv", host)
+        for name in ("requirements.txt", "requirements-torch.txt"):
+            self.assertRegex(host, rf"--host {self.verif}/venv/bin/python -m pip install .*-r {ROOT}/verif/{name}")
+
+    def test_outside_a_flatpak_nothing_goes_through_the_host(self):
+        result = self.run_verif("--dry-run")
+        self.assertNotIn("flatpak-spawn", result.stdout)
+        self.assertIn(f"-m pip install --no-deps -r {ROOT}/verif/requirements-torch.txt", result.stdout)
+
+    def test_a_dnsmos_model_that_does_not_match_is_not_kept(self):
+        result = self.run_verif()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no es el esperado (sha256)", result.stderr)
+        self.assertEqual(list((self.verif / "dnsmos").iterdir()), [])
+        self.assertIn("pip install -r", (self.log / "python.log").read_text())
+
+
 class FakeToolsTests(unittest.TestCase):
     """A real run (no --dry-run) with fake git/cmake/g++ on the PATH: what reaches the tools, and idempotence."""
 

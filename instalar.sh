@@ -3,7 +3,8 @@
 #
 # Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run] [--help]
 #      bash instalar.sh --verif [--dry-run]    instala solo el filtro de tomas (verif/) en <datos>/engine/verif:
-#      venv, NISQA (pesos CC BY-NC-SA 4.0) y el modelo DNSMOS. GVOICE_VERIF_PYTHON elige el Python del venv.
+#      venv, NISQA (pesos CC BY-NC-SA 4.0) y el modelo DNSMOS. GVOICE_VERIF_PYTHON elige el Python del venv (en
+#      flatpak, uno del anfitrión: el venv se crea y se llena allí).
 #
 # Entorno (se detecta; GVOICE_INSTALL_ENV=native|steamos|flatpak lo fuerza):
 #   flatpak  dentro de un Flatpak (VS Code en la Deck): el compilador del SDK ya está; los binarios se prueban en
@@ -270,19 +271,32 @@ build() {  # build <cpu|vulkan>
 # --- filtro de tomas (--verif) -------------------------------------------------------------------------------
 sha256_of() { python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
 
+# El venv del filtro es del anfitrión: uno hecho con el python3 del sandbox apuntaría a un intérprete que fuera no está.
+on_host() {
+  if [ "$ENV_KIND" = flatpak ]; then run flatpak-spawn --host "$@"; else run "$@"; fi
+}
+
 install_verif() {
   local dir="$ENGINE/verif" py="${GVOICE_VERIF_PYTHON:-}" model
   if [ -z "$py" ]; then
-    if have python3.13; then py=python3.13; else py=python3; fi   # las versiones fijadas son de Python 3.13
+    py=python3   # las versiones fijadas son de Python 3.13
+    if [ "$ENV_KIND" = flatpak ]; then
+      if flatpak-spawn --host python3.13 -V >/dev/null 2>&1; then py=python3.13; fi
+    elif have python3.13; then py=python3.13; fi
   fi
   model="$dir/dnsmos/sig_bak_ovr.onnx"
   say "$(m "AVISO de licencia: los pesos de NISQA son CC BY-NC-SA 4.0 (sin uso comercial). Solo para comprobar audios en esta máquina; no se distribuyen." \
            "LICENCE warning: the NISQA weights are CC BY-NC-SA 4.0 (no commercial use). Only to check audio on this machine; they are not distributed.")"
   run mkdir -p "$dir/dnsmos"
-  if [ ! -x "$dir/venv/bin/python" ]; then
-    run "$py" -m venv "$dir/venv"
+  # Se prueba donde corre: desde el sandbox, el enlace a un python del anfitrión se ve roto.
+  local -a probe=(test -x "$dir/venv/bin/python")
+  if [ "$ENV_KIND" = flatpak ]; then probe=(flatpak-spawn --host "${probe[@]}"); fi
+  if ! "${probe[@]}" 2>/dev/null; then
+    on_host "$py" -m venv "$dir/venv"
   fi
-  run "$dir/venv/bin/python" -m pip install -r "$ROOT/verif/requirements.txt"
+  # Dos órdenes: torch sale de su índice y el resto de PyPI, sin mezclar índices; las dos exigen hashes.
+  on_host "$dir/venv/bin/python" -m pip install -r "$ROOT/verif/requirements.txt"
+  on_host "$dir/venv/bin/python" -m pip install --no-deps -r "$ROOT/verif/requirements-torch.txt"
   if [ ! -d "$dir/nisqa/.git" ]; then
     tool git clone "$NISQA_REPO" "$dir/nisqa"
   fi

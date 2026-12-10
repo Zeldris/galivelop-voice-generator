@@ -304,6 +304,23 @@ class VerifTests(unittest.TestCase):
         self.assertIn(f"git clone https://github.com/gabrielmittag/NISQA.git {self.verif}/nisqa", result.stdout)
         self.assertNotIn("cmake", result.stdout)
 
+    def test_in_a_flatpak_the_venv_and_pip_run_on_the_host(self):
+        spawn = self.bin / "flatpak-spawn"
+        spawn.write_text('#!/bin/sh\necho "$@" >> "$FAKE_LOG/host.log"\nshift\nexec "$@"\n')
+        spawn.chmod(0o755)
+        extra = {"FAKE_LOG": str(self.log), "GVOICE_VERIF_PYTHON": str(self.bin / "py")}
+        result = install(["--verif"], "flatpak", extra, self.data, path=f"{self.bin}:{os.environ['PATH']}")
+        self.assertIn("(sha256)", result.stderr)  # the fake curl: the run got past the venv and pip
+        host = (self.log / "host.log").read_text()
+        self.assertIn(f"--host {self.bin}/py -m venv {self.verif}/venv", host)
+        for name in ("requirements.txt", "requirements-torch.txt"):
+            self.assertRegex(host, rf"--host {self.verif}/venv/bin/python -m pip install .*-r {ROOT}/verif/{name}")
+
+    def test_outside_a_flatpak_nothing_goes_through_the_host(self):
+        result = self.run_verif("--dry-run")
+        self.assertNotIn("flatpak-spawn", result.stdout)
+        self.assertIn(f"-m pip install --no-deps -r {ROOT}/verif/requirements-torch.txt", result.stdout)
+
     def test_a_dnsmos_model_that_does_not_match_is_not_kept(self):
         result = self.run_verif()
         self.assertEqual(result.returncode, 1)

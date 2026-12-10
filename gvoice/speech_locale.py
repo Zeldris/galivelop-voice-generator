@@ -10,6 +10,7 @@ LOCALES = {
     "es-419": ("Spanish", "Latin American Spanish, seseo (z/ce/ci pronounced as s), not Castilian from Spain"),
     "en-US": ("English", "American English, General American pronunciation"),
     "en-GB": ("English", "British English, Received Pronunciation, not American"),
+    "gl-ES": ("Galician", "Galician from Galicia, Spain, Galician pronunciation, not Castilian Spanish"),
 }
 
 

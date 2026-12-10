@@ -40,9 +40,10 @@
         "es-ES",
         "es-419",
         "en-US",
-        "en-GB"
+        "en-GB",
+        "gl-ES"
       ],
-      "description": "Language variant of a voice: es-ES (Castilian, Spain), es-419 (Latin American Spanish), en-US, en-GB. Sets the engine language and a fixed phrase in the instruct."
+      "description": "Language variant of a voice: es-ES (Castilian, Spain), es-419 (Latin American Spanish), en-US, en-GB, gl-ES (Galician). Sets the engine language and a fixed phrase in the instruct."
     },
     "testText": {
       "type": "string",

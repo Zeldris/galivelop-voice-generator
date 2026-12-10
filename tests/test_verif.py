@@ -3,6 +3,7 @@ torch, whisper or venv)."""
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -199,11 +200,21 @@ class DecisionTests(Base):
 
 class ModulesTests(unittest.TestCase):
     def test_requirements_are_pinned(self):
-        lines = (ROOT / "verif" / "requirements.txt").read_text(encoding="utf-8").split("\n")
-        packages = [x for x in lines if x and not x.startswith(("#", "--"))]
-        self.assertTrue(packages)
-        for line in packages:
-            self.assertRegex(line, r"^[A-Za-z0-9._-]+==[0-9]\S*$")
+        for name in ("requirements.txt", "requirements-torch.txt"):
+            text = (ROOT / "verif" / name).read_text(encoding="utf-8")
+            lines = text.replace("\\\n", " ").split("\n")
+            self.assertIn("--require-hashes", lines, name)
+            self.assertNotIn("--extra-index-url", " ".join(x for x in lines if not x.startswith("#")), name)
+            packages = [x for x in lines if x and not x.startswith(("#", "--"))]
+            self.assertTrue(packages, name)
+            for line in packages:
+                self.assertRegex(line, r"^[A-Za-z0-9._-]+==[0-9]\S*(\s+--hash=sha256:[0-9a-f]{64})+$")
+
+    def test_only_torch_comes_from_its_index(self):
+        torch, rest = ((ROOT / "verif" / n).read_text(encoding="utf-8")
+                       for n in ("requirements-torch.txt", "requirements.txt"))
+        self.assertEqual(re.findall(r"(?m)^([A-Za-z0-9._-]+)==", torch), ["torch"])
+        self.assertNotRegex(rest, r"(?m)^(torch==|--(extra-)?index-url)")
 
     def test_modules_compile(self):
         for path in sorted((ROOT / "verif").glob("*.py")):

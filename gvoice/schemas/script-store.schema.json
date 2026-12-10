@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Script store",
+  "description": "scripts.json of one project: the copy of its reading scripts per language and chunk key, with the expected phonemes of the Galician ones (0.5.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "chunks"],
+  "properties": {
+    "$schema": {"type": "string", "description": "Schema reference so editors can validate and complete the file."},
+    "version": {"const": 1},
+    "chunks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "es": {"$ref": "#/$defs/textChunks"},
+        "en": {"$ref": "#/$defs/textChunks"},
+        "gl": {"$ref": "#/$defs/phoneticChunks"}
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "description": "Script text, NFC, whitespace normalised."},
+    "word": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "phones"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "phones": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "textChunks": {
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "words", "expected", "rulesVersion"],
+        "properties": {
+          "text": {"$ref": "#/$defs/text"},
+          "previous": {
+            "type": "object",
+            "description": "What the chunk had before the last change.",
+            "additionalProperties": false,
+            "required": ["text", "words"],
+            "properties": {"text": {"$ref": "#/$defs/text"}, "words": {"type": "null"}}
+          },
+          "words": {"type": "null", "description": "No phonemes for this language yet."},
+          "expected": {"type": "null"},
+          "rulesVersion": {"type": "null"}
+        }
+      }
+    },
+    "phoneticChunks": {
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "words", "expected", "rulesVersion"],
+        "properties": {
+          "text": {"$ref": "#/$defs/text"},
+          "previous": {
+            "type": "object",
+            "description": "What the chunk had before the last change; while the new text has no phonemes, the last one that had them.",
+            "additionalProperties": false,
+            "required": ["text", "words"],
+            "properties": {
+              "text": {"$ref": "#/$defs/text"},
+              "words": {"type": ["array", "null"], "items": {"$ref": "#/$defs/word"}}
+            }
+          },
+          "words": {
+            "type": ["array", "null"],
+            "description": "Expected phonemes per spoken word; null when they could not be computed.",
+            "items": {"$ref": "#/$defs/word"}
+          },
+          "expected": {
+            "type": "array",
+            "description": "Places where a phonetic rule applies.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rule", "start", "end", "text", "expect", "typicalErrors", "confirmed"],
+              "properties": {
+                "rule": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/id"},
+                "start": {"type": "integer", "minimum": 0},
+                "end": {"type": "integer", "minimum": 1},
+                "text": {"type": "string", "minLength": 1},
+                "expect": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/expect"},
+                "typicalErrors": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/typicalErrors"},
+                "confirmed": {"$ref": "phonetics.schema.json#/properties/rules/items/properties/confirmed"}
+              }
+            }
+          },
+          "rulesVersion": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

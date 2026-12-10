@@ -37,9 +37,18 @@ El Portal **escribe** los guiones; esta skill solo los **recoge** y dice qué fa
 3. Con la confirmación: `... portal_content.py --write` escribe `t<N>.tsv`, `gl<N>.tsv` y `en<N>.tsv` en
    `<datos>/proyectos/portal/escucha/tandas/` (`N` = la siguiente libre). Para lanzar se copia el patrón de `cadena-*.sh`
    (`lote.py`, `lote_gl.py`, `lote_en.py`); **solo la persona da la orden de generar**.
-4. Lo generado pasa por el filtro (regla «Ningún audio sin filtro») antes de presentarse. Pronunciación nueva
+4. Guarda la copia de los guiones: `... portal_content.py --guardar-guiones` (con o sin `--write`; respeta `--pagina` y
+   `--rama`). Escribe `<datos>/projects/portal/scripts.json`: el texto de cada trozo y, en gallego, los fonemas que
+   Cotovía espera por palabra y las reglas de pronunciación que le tocan. Dice qué trozos son nuevos, cambiaron (y en
+   gallego qué palabras suenan distinto y cuáles ya no se dicen), cambiaron de número (misma página y sección: se
+   mueven, no cuentan como quitados) o se quitaron. Un trozo cambiado guarda el texto y los fonemas anteriores hasta
+   el siguiente cambio. Con `--rama`, «quitado» es respecto a esa rama. Sin Cotovía guarda el texto igual y dice qué
+   trozos quedan sin fonemas: se calculan, y se comparan con los anteriores, en la siguiente pasada.
+   Avisos que hay que contar a la persona: una sección con tilde, mayúscula o `_` en el nombre no se guarda (el resto
+   sí), y de una página con un JSON ilegible no se quita nada.
+5. Lo generado pasa por el filtro (regla «Ningún audio sin filtro») antes de presentarse. Pronunciación nueva
    (`SUST` de `lote*.py`): sale de las `notas` del guion; sin probar de oído, se dice.
-5. Al terminar, apunta en `docs/handoff.md` qué tanda quedó preparada o generada.
+6. Al terminar, apunta en `docs/handoff.md` qué tanda quedó preparada o generada.
 
 ## Límites conocidos
 

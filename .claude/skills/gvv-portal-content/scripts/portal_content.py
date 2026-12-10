@@ -2,8 +2,9 @@
 """Compara los guiones del Portal con lo ya generado y, si se pide, escribe las listas de la tanda siguiente.
 
 Solo lectura sobre el Portal. Con --write escribe t<N>.tsv, gl<N>.tsv y en<N>.tsv en <datos>/proyectos/portal/escucha/tandas/
-(nunca lanza el motor ni toca final/). Stdlib sola.
-Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo]
+(nunca lanza el motor ni toca final/). Con --guardar-guiones copia los guiones, con los fonemas esperados del gallego, en
+<datos>/projects/portal/scripts.json (gvoice.script_store). Stdlib sola.
+Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo] [--guardar-guiones]
 """
 import argparse, fnmatch, glob, json, os, re, subprocess, sys
 
@@ -11,6 +12,7 @@ LANGS = (("es", "t"), ("gl", "gl"), ("en", "en"))
 DATOS = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/escucha/tandas")
 FINAL = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/final")
 PORTAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../../../Portal-Galivelop"))
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../.."))  # el paquete gvoice
 
 
 def norm(t):
@@ -52,23 +54,24 @@ def _trozos(d):
     return t if t and len(t) == len(d) else None
 
 
-def leer_portal(portal, rama=None):
+def _ilegible(rel, slug, ilegibles):
+    """Un guion que no se puede leer se avisa y su página se apunta: de ella no se quita nada."""
+    print(f"AVISO: no puedo leer {rel}: se ignora y no se quita ningún trozo guardado de «{slug}».", file=sys.stderr)
+    if ilegibles is not None:
+        ilegibles.add(slug)
+
+
+def leer_portal(portal, rama=None, ilegibles=None):
     """Descubre TODO guion del Portal, sin lista fija: cualquier JSON de src/data/** y de docs/records/pendiente-*/ con trozos.
     -> {(slug, 'nn-seccion'): {'es','gl','en','origen','publicado'}}. Un borrador pendiente no pisa a uno publicado.
-    Un trozo suelto de una página ya publicada (pendiente-inicio/guion-proyectos.json) ocupa el sitio de su sección."""
+    Un trozo suelto de una página ya publicada (pendiente-inicio/guion-proyectos.json) ocupa el sitio de su sección.
+    En `ilegibles` (un set) deja las páginas con algún JSON que no se ha podido leer."""
     out, publicado, sueltos = {}, {}, []
     fu = Fuente(portal, rama)
     fich = fu.lista("src/data/*/*.json") + fu.lista("src/data/*.json") + fu.lista("docs/records/pendiente-*/*.json")
     for f in fich:
         f = "/" + f  # las comprobaciones de abajo buscan «/src/data/guiones/» y «/pendiente-»
         if os.path.basename(f) == "guiones-indice.json":
-            continue
-        try:
-            d = fu.json(f[1:])
-        except (ValueError, subprocess.SubprocessError, OSError):
-            continue
-        ts = _trozos(d)
-        if not ts:
             continue
         rel = f[1:]
         if "/pendiente-" in f:
@@ -77,6 +80,18 @@ def leer_portal(portal, rama=None):
             slug = os.path.basename(f)[:-5]
         else:
             continue  # otros JSON de src/data con trozos que no sean guiones: no se leen como guion
+        try:
+            d = fu.json(rel)
+        except (ValueError, subprocess.SubprocessError, OSError):
+            _ilegible(rel, slug, ilegibles)
+            continue
+        ts = _trozos(d)
+        if not ts:
+            # un guion publicado, o un borrador que dice tener trozos, con una forma que no se entiende
+            guion = "/src/data/guiones/" in f or (isinstance(d, dict) and "trozos" in d)
+            if guion and not (isinstance(d, dict) and d.get("trozos") == []):
+                _ilegible(rel, slug, ilegibles)
+            continue
         entero = isinstance(d, dict) and "trozos" in d
         if not entero:
             sueltos.append((slug, rel, ts)); continue
@@ -194,15 +209,67 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None, tandas
     return filas
 
 
+def guardar_guiones(portal, paginas, ilegibles=()):
+    """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con los fonemas
+    esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban; de las `ilegibles` no
+    se quita nada."""
+    sys.path.insert(0, REPO)
+    from gvoice import script_store
+    from gvoice.errors import GvoiceError
+
+    textos = {(l, f"{slug}/{clave}"): t[l] for (slug, clave), t in portal.items() if not paginas or slug in paginas
+              for l, _ in LANGS if isinstance(t.get(l), str)}
+    try:
+        r = script_store.update("portal", textos, pages=set(paginas) or None, keep=set(ilegibles))
+    except GvoiceError as exc:
+        sys.exit(exc.message("es"))
+    print(f"Guiones guardados en {script_store.store_path('portal')}: "
+          f"{', '.join(f'{l} {r.stored.get(l, 0)}' for l, _ in LANGS)}. "
+          f"Esta vez: nuevos {len(r.new)}, cambiados {len(r.changed)}, renumerados {len(r.renumbered)}, "
+          f"quitados {len(r.removed)}, sin cambios {r.unchanged}.")
+
+    def sonido(clave):
+        partes = []
+        if r.words[clave]:
+            partes.append(f"suena distinto: {', '.join(r.words[clave])}")
+        if r.gone_words[clave]:
+            partes.append(f"ya no se dice: {', '.join(r.gone_words[clave])}")
+        return "; ".join(partes) or "mismos fonemas en cada palabra"
+
+    for l, vieja, clave in r.renumbered:
+        print(f"  renumerado {l} {vieja} -> {clave}")
+    for l, clave in r.changed:
+        nota = ""
+        if l == "gl":
+            nota = f": {sonido(clave)}" if clave in r.words else ": sin fonemas anteriores o nuevos que comparar"
+        print(f"  cambiado {l} {clave}{nota}")
+    for clave in sorted(set(r.words) - {c for l, c in r.changed if l == "gl"}):
+        print(f"  fonemas ya calculados gl {clave}: {sonido(clave)}")
+    for l, clave in r.removed:
+        print(f"  quitado {l} {clave}")
+    if r.skipped:
+        print(f"  AVISO: sin guardar por clave no válida (la sección solo admite minúsculas sin tilde, cifras y "
+              f"guiones): {', '.join(f'{l} {c}' for l, c in r.skipped)}")
+    if ilegibles:
+        print(f"  AVISO: hay guiones ilegibles; no se ha quitado nada de: {', '.join(sorted(ilegibles))}")
+    if r.no_phonemes:
+        n = len(r.no_phonemes)
+        motivos = sorted({r.reasons[c].message("es") for c in r.no_phonemes})
+        print(f"  Sin fonemas (gl): {n} {'trozo' if n == 1 else 'trozos'}: {', '.join(r.no_phonemes[:10])}"
+              f"{'…' if n > 10 else ''}. Motivo: {'; '.join(motivos[:3])}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--portal", default=PORTAL); ap.add_argument("--rama", help="leer los guiones de esa rama del Portal en vez de su carpeta"); ap.add_argument("--tandas", default=DATOS); ap.add_argument("--final", default=FINAL)
     ap.add_argument("--pagina", action="append", default=[]); ap.add_argument("--write", action="store_true")
     ap.add_argument("--todo", action="store_true", help="incluir también lo que está al día")
+    ap.add_argument("--guardar-guiones", action="store_true", help="copiar los guiones y sus fonemas en los datos del proyecto")
     a = ap.parse_args(argv)
     if not a.rama and not os.path.isdir(f"{a.portal}/src/data/guiones"):
         sys.exit(f"No encuentro los guiones en {a.portal}/src/data/guiones (usa --portal)")
-    portal = leer_portal(a.portal, a.rama)
+    ilegibles = set()
+    portal = leer_portal(a.portal, a.rama, ilegibles)
     est, n = leer_tandas(a.tandas)
     renum = []
     filas = [f for f in clasificar(portal, est, a.final, a.portal, renum, a.rama, a.tandas) if not a.pagina or f[0] in a.pagina]
@@ -231,6 +298,8 @@ def main(argv=None):
                     if ll == l:
                         fh.write(f"{slug}\t{clave}\t{norm(tx)}\n")
         print(f"Escritas {', '.join(f'{p}{n}.tsv' for _, p in LANGS)} en {a.tandas}. Nada lanzado.")
+    if a.guardar_guiones:
+        guardar_guiones(portal, a.pagina, ilegibles)
     return 0
 
 

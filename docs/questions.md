@@ -218,3 +218,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: retirarlo, como runtime en R3.2; solo lo usa un test, no está documentado, y con él el candado de gvoice y el registro de grun podrían quedar en carpetas distintas
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-26
+- Refs: P-nrc5aa
+- Status: open
+- Asked: 2026-12-10
+- Question: P-nrc5aa (portal-galivelop pide 24 audios de voz, es/gl/en): ¿a) aceptar y hacerlo ahora, b) aceptar para después de P-b55kqz (hoja de marca), c) rechazar?
+- Recommendation: a

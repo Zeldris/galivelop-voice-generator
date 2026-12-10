@@ -328,6 +328,23 @@ class VerifTests(unittest.TestCase):
         self.assertEqual(list((self.verif / "dnsmos").iterdir()), [])
         self.assertIn("pip install -r", (self.log / "python.log").read_text())
 
+    def test_dry_run_fetches_the_phoneme_model_at_a_pinned_revision(self):
+        result = self.run_verif("--dry-run")
+        for name in ("config.json", "preprocessor_config.json", "vocab.json", "pytorch_model.bin"):
+            self.assertRegex(result.stdout, rf"curl -fL -o {self.verif}/phonemes/{name}\.part "
+                             rf"https://huggingface\.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft/resolve/[0-9a-f]{{40}}/{name}\n")
+
+    def test_a_phoneme_model_that_does_not_match_is_not_kept(self):
+        (self.verif / "dnsmos").mkdir(parents=True)
+        (self.verif / "dnsmos" / "sig_bak_ovr.onnx").write_text("already there")
+        (self.verif / "phonemes").mkdir()
+        (self.verif / "phonemes" / "config.json").write_text("another revision")  # fetched again
+        result = self.run_verif()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("wav2vec2 (config.json) descargado no es el esperado (sha256)", result.stderr)
+        self.assertEqual([p.name for p in (self.verif / "phonemes").iterdir()], ["config.json"])
+        self.assertIn("resolve/", (self.log / "curl.log").read_text())
+
 
 class FakeToolsTests(unittest.TestCase):
     """A real run (no --dry-run) with fake git/cmake/g++ on the PATH: what reaches the tools, and idempotence."""

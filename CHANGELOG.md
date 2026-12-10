@@ -26,6 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   takes", and their takes show "no seed". The simulator (`?mock=1`) has a cloned voice.
 - Take filter: every generated take is judged by an external engine (`verif/`, installed with
   `bash instalar.sh --verif`) in a `check` job queued after it. The machine profile says `check: required` or `off`.
+- Phoneme recogniser (`verif/phonemes.py`, `gvoice.recognizer`): what a take sounds like, phoneme by phoneme with its
+  second, for the phonetic audit. `bash instalar.sh --verif` also fetches its model (wav2vec2 xlsr-espeak,
+  Apache-2.0, 1.3 GB, pinned revision).
 - A take that does not pass is not elected: `choose` and `undo` refuse it unless `--force`, which records `forced` and
   `forcedReason` on the take. `gvoice check <project> [<key>…]` queues the takes still to be judged and `order show`
   prints the verdict, reasons and warnings.

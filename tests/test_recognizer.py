@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import paths, phoneme_audit, phonetics, recognizer
+from gvoice import audit_report, paths, phoneme_audit, phonetics, recognizer
 from gvoice.engine import Cancelled
 from tests.test_orders import make_wav
 from tests.test_verifier import gone
@@ -62,6 +62,15 @@ class RecognizeTests(Base):
         heard = recognizer.recognize(self.items("a"))["a"]
         found = phoneme_audit.audit_chunk(phonetics.load_rules("gl"), ["a", "ʃ"], heard)
         self.assertEqual([(f.op, f.expected, f.heard, f.at_s) for f in found], [("sub", "ʃ", "s", 0.04)])
+
+    def test_what_is_heard_goes_through_the_map_into_the_report(self):
+        said = '[["ˈβ", 0.0, 0.02], ["eː", 0.1, 0.12], ["ɕ", 1.4, 1.42], ["aɪ", 1.5, 1.52]]'
+        with mock.patch.dict(os.environ, {"FAKE_PHONEMES_HEARD": said}):
+            heard = recognizer.recognize(self.items("a"))
+        entries = {"a": {"words": [{"text": "vexai", "phones": ["b", "e", "s", "a", "j"]}]}}
+        text = audit_report.render(audit_report.build(phonetics.load_rules("gl"), entries, heard), "es")
+        self.assertEqual(text.split("\n")[1:], [
+            "a: 1 aviso(s)", "  1.40 s, «vexai»: se esperaba /s/ y se oyó /ʃ/ (sin regla que lo explique)"])
 
     def test_a_token_that_is_only_a_mark_is_left_out(self):
         self.assertEqual(recognizer.normalise([["ˈ", 0, 0.1], ["i:", 0.1, 0.2]]), [("i", 0.1, 0.2)])

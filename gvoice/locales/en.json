@@ -716,5 +716,19 @@
   "cli.out.attempt_listening": "      listening: {yes}/{total} yes, {no} no{ids}",
   "cli.out.attempt_listening_ids": " ({ids})",
   "cli.out.rated": "Take {id}: listening sheet saved.",
-  "cli.out.warning_chosen": "warning: {text}"
+  "cli.out.warning_chosen": "warning: {text}",
+  "audit.title": "Phoneme audit (warnings only: no take is rejected)",
+  "audit.empty": "Phoneme audit: no chunk to compare",
+  "audit.chunk": "{chunk}: {count} warning(s)",
+  "audit.clean": "{chunk}: no warnings",
+  "audit.status.no_phonemes": "{chunk}: not compared, the stored script has no phonemes for it",
+  "audit.status.nothing_expected": "{chunk}: not compared, the text has no phonemes",
+  "audit.status.nothing_heard": "{chunk}: warning, the recogniser heard no phoneme in the audio",
+  "audit.sub": "  {at} s, “{word}”: expected /{expected}/, heard /{heard}/ ({why})",
+  "audit.del": "  {at} s, “{word}”: /{expected}/ is missing ({why})",
+  "audit.ins": "  {at} s, “{word}”: extra /{heard}/ ({why})",
+  "audit.kind.rule": "rule {rules}",
+  "audit.kind.doubt": "doubt, unconfirmed rule {rules}",
+  "audit.kind.diff": "no rule explains it",
+  "audit.skipped": "  not checked, foreign words: {words}"
 }

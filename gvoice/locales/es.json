@@ -716,5 +716,19 @@
   "cli.out.attempt_listening": "      escucha: {yes}/{total} sí, {no} no{ids}",
   "cli.out.attempt_listening_ids": " ({ids})",
   "cli.out.rated": "Toma {id}: ficha de escucha guardada.",
-  "cli.out.warning_chosen": "aviso: {text}"
+  "cli.out.warning_chosen": "aviso: {text}",
+  "audit.title": "Auditoría fonética (solo avisa: no rechaza ninguna toma)",
+  "audit.empty": "Auditoría fonética: no hay ningún trozo que comparar",
+  "audit.chunk": "{chunk}: {count} aviso(s)",
+  "audit.clean": "{chunk}: sin avisos",
+  "audit.status.no_phonemes": "{chunk}: sin comparar, el guion guardado no tiene sus fonemas",
+  "audit.status.nothing_expected": "{chunk}: sin comparar, el texto no tiene fonemas",
+  "audit.status.nothing_heard": "{chunk}: aviso, el reconocedor no oyó ningún fonema en el audio",
+  "audit.sub": "  {at} s, «{word}»: se esperaba /{expected}/ y se oyó /{heard}/ ({why})",
+  "audit.del": "  {at} s, «{word}»: falta /{expected}/ ({why})",
+  "audit.ins": "  {at} s, «{word}»: sobra /{heard}/ ({why})",
+  "audit.kind.rule": "regla {rules}",
+  "audit.kind.doubt": "duda, regla sin confirmar {rules}",
+  "audit.kind.diff": "sin regla que lo explique",
+  "audit.skipped": "  sin comprobar por ser extranjerismos: {words}"
 }

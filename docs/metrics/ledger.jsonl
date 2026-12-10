@@ -1548,3 +1548,5 @@
 {"agent":"main","branch":"v/fonemas-0.5.0","cacheRead":85266,"cacheWrite":2950,"date":"2026-12-10","input":4,"model":"claude-sonnet-5-5","output":1635,"recorded":"2026-12-10T22:07:31Z","refs":["P6"],"session":"253e185e"}
 {"agent":"gw-worker","branch":"v/fonemas-0.5.0","cacheRead":700922,"cacheWrite":75753,"date":"2026-12-10","input":28,"model":"claude-sonnet-5-5","output":24522,"recorded":"2026-12-10T22:13:38Z","refs":["P6"],"session":"253e185e"}
 {"agent":"main","branch":"v/fonemas-0.5.0","cacheRead":88216,"cacheWrite":2530,"date":"2026-12-10","input":2,"model":"claude-sonnet-5-5","output":85,"recorded":"2026-12-10T22:13:38Z","refs":["P6"],"session":"253e185e"}
+{"agent":"gw-worker","branch":"v/fonemas-0.5.0","cacheRead":576556,"cacheWrite":6707,"date":"2026-12-10","input":18,"model":"claude-sonnet-5-5","output":3267,"recorded":"2026-12-10T22:32:09Z","refs":["P6"],"session":"253e185e"}
+{"agent":"main","branch":"v/fonemas-0.5.0","cacheRead":578952,"cacheWrite":12724,"date":"2026-12-10","input":16,"model":"claude-sonnet-5-5","output":3227,"recorded":"2026-12-10T22:32:09Z","refs":["P6"],"session":"253e185e"}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Script store",
+  "description": "scripts.json of one project: the copy of its reading scripts per language and chunk key, with the expected phonemes of the Galician ones (0.5.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "chunks"],
+  "properties": {
+    "$schema": {"type": "string", "description": "Schema reference so editors can validate and complete the file."},
+    "version": {"const": 1},
+    "chunks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "es": {"$ref": "#/$defs/textChunks"},
+        "en": {"$ref": "#/$defs/textChunks"},
+        "gl": {"$ref": "#/$defs/phoneticChunks"}
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "description": "Script text, whitespace normalised."},
+    "textChunks": {
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "words", "expected", "rulesVersion"],
+        "properties": {
+          "text": {"$ref": "#/$defs/text"},
+          "previous": {"$ref": "#/$defs/text", "description": "Text before the last change."},
+          "words": {"type": "null", "description": "No phonemes for this language yet."},
+          "expected": {"type": "null"},
+          "rulesVersion": {"type": "null"}
+        }
+      }
+    },
+    "phoneticChunks": {
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "words", "expected", "rulesVersion"],
+        "properties": {
+          "text": {"$ref": "#/$defs/text"},
+          "previous": {"$ref": "#/$defs/text", "description": "Text before the last change."},
+          "words": {
+            "type": ["array", "null"],
+            "description": "Expected phonemes per spoken word; null when they could not be computed.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "phones"],
+              "properties": {
+                "text": {"type": "string", "minLength": 1},
+                "phones": {"type": "array", "items": {"type": "string", "minLength": 1}}
+              }
+            }
+          },
+          "expected": {
+            "type": "array",
+            "description": "Places where a phonetic rule applies.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rule", "start", "end", "text", "expect", "typicalErrors", "confirmed"],
+              "properties": {
+                "rule": {"$ref": "common.schema.json#/$defs/key"},
+                "start": {"type": "integer", "minimum": 0},
+                "end": {"type": "integer", "minimum": 1},
+                "text": {"type": "string", "minLength": 1},
+                "expect": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                "typicalErrors": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                "confirmed": {"type": "boolean"}
+              }
+            }
+          },
+          "rulesVersion": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

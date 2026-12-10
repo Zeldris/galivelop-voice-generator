@@ -2,8 +2,9 @@
 """Compara los guiones del Portal con lo ya generado y, si se pide, escribe las listas de la tanda siguiente.
 
 Solo lectura sobre el Portal. Con --write escribe t<N>.tsv, gl<N>.tsv y en<N>.tsv en <datos>/proyectos/portal/escucha/tandas/
-(nunca lanza el motor ni toca final/). Stdlib sola.
-Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo]
+(nunca lanza el motor ni toca final/). Con --guardar-guiones copia los guiones, con los fonemas esperados del gallego, en
+<datos>/projects/portal/scripts.json (gvoice.script_store). Stdlib sola.
+Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo] [--guardar-guiones]
 """
 import argparse, fnmatch, glob, json, os, re, subprocess, sys
 
@@ -11,6 +12,7 @@ LANGS = (("es", "t"), ("gl", "gl"), ("en", "en"))
 DATOS = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/escucha/tandas")
 FINAL = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/final")
 PORTAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../../../Portal-Galivelop"))
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../.."))  # el paquete gvoice
 
 
 def norm(t):
@@ -194,11 +196,46 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None, tandas
     return filas
 
 
+def guardar_guiones(portal, paginas):
+    """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con los fonemas
+    esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban."""
+    sys.path.insert(0, REPO)
+    from gvoice import script_store
+    from gvoice.errors import GvoiceError
+
+    textos = {(l, f"{slug}/{clave}"): t[l] for (slug, clave), t in portal.items() if not paginas or slug in paginas
+              for l, _ in LANGS if isinstance(t.get(l), str)}
+    try:
+        r = script_store.update("portal", textos, pages=set(paginas) or None)
+    except GvoiceError as exc:
+        sys.exit(exc.message("es"))
+    print(f"Guiones guardados en {script_store.store_path('portal')}: "
+          f"{', '.join(f'{l} {r.stored.get(l, 0)}' for l, _ in LANGS)}. "
+          f"Esta vez: nuevos {len(r.new)}, cambiados {len(r.changed)}, quitados {len(r.removed)}, sin cambios {r.unchanged}.")
+    for l, clave in r.changed:
+        nota = ""
+        if l == "gl":
+            palabras = r.words.get(clave)
+            if palabras is None:
+                nota = ": sin fonemas anteriores o nuevos que comparar"
+            else:
+                nota = f": suena distinto: {', '.join(palabras)}" if palabras else ": mismos fonemas en cada palabra"
+        print(f"  cambiado {l} {clave}{nota}")
+    for l, clave in r.removed:
+        print(f"  quitado {l} {clave}")
+    if r.no_phonemes:
+        n = len(r.no_phonemes)
+        motivos = sorted({r.reasons[c].message("es") for c in r.no_phonemes})
+        print(f"  Sin fonemas (gl): {n} {'trozo' if n == 1 else 'trozos'}: {', '.join(r.no_phonemes[:10])}"
+              f"{'…' if n > 10 else ''}. Motivo: {'; '.join(motivos[:3])}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--portal", default=PORTAL); ap.add_argument("--rama", help="leer los guiones de esa rama del Portal en vez de su carpeta"); ap.add_argument("--tandas", default=DATOS); ap.add_argument("--final", default=FINAL)
     ap.add_argument("--pagina", action="append", default=[]); ap.add_argument("--write", action="store_true")
     ap.add_argument("--todo", action="store_true", help="incluir también lo que está al día")
+    ap.add_argument("--guardar-guiones", action="store_true", help="copiar los guiones y sus fonemas en los datos del proyecto")
     a = ap.parse_args(argv)
     if not a.rama and not os.path.isdir(f"{a.portal}/src/data/guiones"):
         sys.exit(f"No encuentro los guiones en {a.portal}/src/data/guiones (usa --portal)")
@@ -231,6 +268,8 @@ def main(argv=None):
                     if ll == l:
                         fh.write(f"{slug}\t{clave}\t{norm(tx)}\n")
         print(f"Escritas {', '.join(f'{p}{n}.tsv' for _, p in LANGS)} en {a.tandas}. Nada lanzado.")
+    if a.guardar_guiones:
+        guardar_guiones(portal, a.pagina)
     return 0
 
 

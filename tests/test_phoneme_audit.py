@@ -187,5 +187,126 @@ class Report(unittest.TestCase):
         self.assertEqual([(f.kind, f.rules, word) for f, word in built[0].findings], [("diff", (), "xa")])
 
 
+class ByWord(unittest.TestCase):
+    """Cases read word by word, through the report: ``said`` is what the recogniser wrote."""
+
+    def setUp(self):
+        self.rs = phonetics.load_rules("gl")
+
+    def found(self, said, *words):
+        built = R.build(self.rs, {"k": entry(*words)}, {"k": heard(*said.split())})
+        return [(f.kind, f.op, f.expected, f.heard, f.rules) for f, _ in built[0].findings]
+
+
+class RuleOnlyWhereItsSpellingIs(ByWord):
+    def test_the_eng_of_a_final_n_heard_as_n_is_no_fault(self):
+        for word, said in (("un", "u ŋ"), ("en", "e ŋ"), ("non", "n o ŋ"), ("Con", "k o ŋ")):
+            with self.subTest(word=word):
+                self.assertEqual(self.found(said.replace("ŋ", "n"), (word, said)), [])
+
+    def test_the_eng_of_a_final_n_before_a_g(self):
+        words = ("un", "u ŋ"), ("gato", "ɡ a t o")
+        self.assertEqual(self.found("u n ɡ a t o", *words), [])
+        self.assertEqual(self.found("u n ɡ ɡ a t o", *words), [])
+        self.assertEqual(self.found("u ŋ ɡ a t o", *words), [])
+
+    def test_nh_is_still_reported_at_the_start_and_inside_a_word(self):
+        for word, said in (("unha", "u ŋ a"), ("nha", "ŋ a")):
+            with self.subTest(word=word):
+                self.assertEqual(self.found(said.replace("ŋ", "n"), (word, said)),
+                                 [("rule", "sub", "ŋ", "n", ("gl-nh",))])
+
+    def test_another_sound_for_a_final_eng_names_no_rule(self):
+        self.assertEqual(self.found("u ɲ", ("un", "u ŋ")), [("diff", "sub", "ŋ", "ɲ", ())])
+
+    def test_s_outside_two_vowels_names_no_rule(self):
+        self.assertEqual(self.found("e z d e", ("esde", "e s d e")), [("diff", "sub", "s", "z", ())])
+        self.assertEqual(self.found("z o", ("so", "s o")), [("diff", "sub", "s", "z", ())])
+        self.assertEqual(self.found("o z", ("os", "o s")), [("diff", "sub", "s", "z", ())])
+
+    def test_each_s_of_a_word_by_its_own_place(self):
+        word = ("casas", "k a s a s")
+        self.assertEqual(self.found("k a z a s", word), [("rule", "sub", "s", "z", ("gl-s-sorda",))])
+        self.assertEqual(self.found("k a s a z", word), [("diff", "sub", "s", "z", ())])
+
+    def test_an_x_before_a_vowel_is_not_the_one_before_a_consonant(self):
+        self.assertEqual(self.found("t a ʃ i", ("taxi", "t a k s i")),
+                         [("diff", "del", "k", None, ()), ("diff", "sub", "s", "ʃ", ())])
+        self.assertEqual(self.found("s e ʃ t o", ("sexto", "s e k s t o")),
+                         [("rule", "sub", "ks", "ʃ", ("gl-x-implosiva",))])
+
+
+class UnitInsideOneWord(ByWord):
+    def test_o_and_u_of_two_words_are_not_ou(self):
+        self.assertEqual(self.found("d o n i", ("do", "d o"), ("uni", "u n i")), [("diff", "del", "u", None, ())])
+
+    def test_ou_inside_a_word_at_the_start_and_at_the_end(self):
+        for words, said in (((("ou", "o u"),), "o"), ((("ou", "o u"), ("pa", "p a")), "o p a"),
+                            ((("pa", "p a"), ("sou", "s o u")), "p a s o")):
+            with self.subTest(said=said):
+                self.assertEqual(self.found(said, *words), [("doubt", "sub", "ou", "o", ("gl-ou",))])
+
+    def test_k_and_s_of_two_words_are_not_ks(self):
+        got = self.found("t a ʃ i", ("tak", "t a k"), ("si", "s i"))
+        self.assertNotIn("ks", [f[2] for f in got])
+        self.assertEqual([f[1] for f in got], ["del", "sub"])
+
+
+class IgnoredNeighbours(unittest.TestCase):
+    def setUp(self):
+        self.rs = phonetics.load_rules("gl")
+
+    def found(self, expected, said, ignore):
+        return [(f.op, f.expected, f.heard, f.rules)
+                for f in A.audit_chunk(self.rs, expected.split(), heard(*said.split()), ignore)]
+
+    def test_a_fault_right_after_an_ignored_word_is_kept(self):
+        self.assertEqual(self.found("m ʃ a", "m k s a", {0}), [("sub", "ʃ", "ks", ("gl-x",))])
+
+    def test_a_fault_right_before_an_ignored_word_is_kept(self):
+        self.assertEqual(self.found("a ʃ m", "a k s m", {2}), [("sub", "ʃ", "ks", ("gl-x",))])
+
+    def test_a_unit_that_touches_an_ignored_phoneme_is_left_out(self):
+        for index in (1, 2):
+            with self.subTest(index=index):
+                self.assertEqual(self.found("p o u k o", "p o k o", {index}), [])
+
+    def test_a_lone_extra_sound_next_to_an_ignored_one_is_left_out(self):
+        self.assertEqual(self.found("m a", "m t a", {0}), [])
+        self.assertEqual(self.found("m a", "m t a", {1}), [])
+        self.assertEqual(self.found("m a", "t m a", {0}), [])
+        self.assertEqual(self.found("m a", "m a t", {1}), [])
+        self.assertEqual(self.found("m a", "m a t", {0}), [("ins", None, "t", ())])
+
+
+class MisheardNeighbour(unittest.TestCase):
+    def setUp(self):
+        self.rs = phonetics.load_rules("gl")
+
+    def found(self, expected, said):
+        return [(f.op, f.expected, f.heard, f.rules)
+                for f in A.audit_chunk(self.rs, expected.split(), heard(*said.split()))]
+
+    def test_a_split_eng_beside_a_misheard_vowel(self):
+        self.assertEqual(self.found("u ŋ a", "o n ɡ a"), [("sub", "u", "o", ())])
+        self.assertEqual(self.found("ŋ a", "n ɡ o"), [("sub", "a", "o", ())])
+        self.assertEqual(self.found("a ŋ", "o n ɡ"), [("sub", "a", "o", ())])
+
+    def test_ks_heard_as_one_beside_a_misheard_vowel(self):
+        self.assertEqual(self.found("e k s t", "i ʃ t"),
+                         [("sub", "e", "i", ()), ("sub", "ks", "ʃ", ("gl-x-implosiva",))])
+        self.assertEqual(self.found("a k s", "o ʃ"),
+                         [("sub", "a", "o", ()), ("sub", "ks", "ʃ", ("gl-x-implosiva",))])
+
+    def test_ks_heard_for_one_beside_a_misheard_vowel(self):
+        self.assertEqual(self.found("a ʃ e", "o k s e"), [("sub", "a", "o", ()), ("sub", "ʃ", "ks", ("gl-x",))])
+        self.assertEqual(self.found("ʃ a", "k s o"), [("sub", "ʃ", "ks", ("gl-x",)), ("sub", "a", "o", ())])
+
+    def test_nothing_expected_or_nothing_heard(self):
+        self.assertEqual(self.found("", ""), [])
+        self.assertEqual(self.found("k s", ""), [("del", "k", None, ()), ("del", "s", None, ())])
+        self.assertEqual(self.found("", "k s"), [("ins", None, "k", ()), ("ins", None, "s", ())])
+
+
 if __name__ == "__main__":
     unittest.main()

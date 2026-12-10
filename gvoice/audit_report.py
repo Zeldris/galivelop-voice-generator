@@ -30,7 +30,7 @@ def _chunk(rs: RuleSet, key: str, entry, heard: list, exceptions) -> Chunk:
     if not heard:  # a single warning, not one per missing phoneme
         return Chunk(key, "nothing_heard")
     ignore, skipped = phoneme_audit.foreign(words, exceptions)
-    found = phoneme_audit.audit_chunk(rs, expected, phoneme_audit.fold_heard(heard), ignore)
+    found = phoneme_audit.audit_chunk(rs, expected, phoneme_audit.fold_heard(heard), ignore, words)
     written = [w["text"] for w in words for _ in w["phones"]]
     # an extra sound after the last phoneme goes with the last word
     return Chunk(key, "checked", tuple((f, written[min(f.pos, len(written) - 1)]) for f in found), tuple(skipped))

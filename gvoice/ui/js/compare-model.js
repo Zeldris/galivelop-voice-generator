@@ -1,13 +1,13 @@
 /* Nuevo en gvoice (no copiado de gimg) (F5.5): lógica pura de la comparación A/B, sin DOM, para probarla con node.
    Qué dos tomas se comparan y a qué punto de la otra toma se pasa al cambiar. */
 
-import { hasAudio } from './take-model.js';
+import { isPlayable } from './take-model.js';
 
-/** Las dos tomas a comparar → `{a, b}` (ids de tomas con audio y distintas) o `null` si el pedido tiene menos de dos
-    con audio. `query` es la del hash (`a`, `b`, como texto): vale el id que sea de una toma con audio; `a` si no, la
+/** Las dos tomas a comparar → `{a, b}` (ids de tomas que se pueden oír y distintas) o `null` si el pedido tiene
+    menos de dos. `query` es la del hash (`a`, `b`, como texto): vale el id que sea de una toma con audio; `a` si no, la
     elegida (si tiene audio) o la primera con audio; `b`, si no vale (o es igual que `a`), la primera otra con audio. */
 export function pickPair(order, query = {}) {
-  const ids = ((order && order.attempts) || []).filter(hasAudio).map((x) => x.id).sort((x, y) => x - y);
+  const ids = ((order && order.attempts) || []).filter(isPlayable).map((x) => x.id).sort((x, y) => x - y);
   if (ids.length < 2) return null;
   const valid = (v) => (v === undefined || v === null || v === '' ? null : ids.includes(Number(v)) ? Number(v) : null);
   const q = query || {};

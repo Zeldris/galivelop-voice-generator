@@ -46,6 +46,39 @@ class GateBase(CheckBase):
         return orders.get(self.p, "narrator")["chosen"]
 
 
+class TakeGateTests(GateBase):
+    """What the interface is told (C7): ``orders.take_gate``, in the order detail."""
+
+    def gate(self, take=0):
+        return orders.detail(self.p, "narrator")["attempts"][take]["gate"]
+
+    def test_a_take_without_a_verdict_cannot_be_heard(self):
+        self.made(None)
+        self.assertEqual(self.gate(), {"playable": False, "verdict": "unchecked"})
+        self.assertNotIn("gate", orders.get(self.p, "narrator")["attempts"][0])  # a view, never stored
+
+    def test_the_verdict_says_whether_it_can_be_heard(self):
+        for verdict, playable in (("pass", True), ("fail", False), ("error", False)):
+            with self.subTest(verdict):
+                self.made(verdict)
+                self.assertEqual(self.gate(-1), {"playable": playable, "verdict": verdict})
+
+    def test_a_forced_take_can_be_heard(self):
+        self.made("fail")
+        self.choose(force=True)
+        self.assertEqual(self.gate(), {"playable": True, "verdict": "fail"})
+
+    def test_the_filter_off_lets_it_be_heard_and_on_again_does_not(self):
+        self.profile(check="off")
+        self.made()
+        self.assertEqual(self.gate(), {"playable": True, "verdict": "off"})
+        self.profile(check="required")
+        self.assertEqual(self.gate(), {"playable": False, "verdict": "unchecked"})
+
+    def test_a_take_the_filter_never_judges_has_no_verdict(self):
+        self.assertEqual(orders.take_gate({"id": 1, "origin": "clip"}), {"playable": True, "verdict": None})
+
+
 class ChooseTests(GateBase):
     def test_an_unchecked_take_is_refused_and_nothing_is_queued(self):
         self.made(None)

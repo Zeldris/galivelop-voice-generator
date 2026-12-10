@@ -13,11 +13,20 @@ import { api } from '../api.js';
 import { busy } from '../async-guard.js';
 import { icon } from './icons.js';
 import { createWaveform } from './waveform.js';
-import { bucketsFor, canChoose, canMakePrints, hasAudio, isPrintTake, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
+import { bucketsFor, canChoose, canMakePrints, hasAudio, isPlayable, isPrintTake, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
 import { warningList } from './sheet-warnings.js';
 
 const PRINT_KEY = { done: 'ui.take.print.done', running: 'ui.take.print.running', queued: 'ui.take.print.queued', pending: 'ui.take.print.pending' };
 const PRINT_MARK = { done: '✓', running: '…', queued: '…', pending: '○' };
+
+const VERDICT_CHIP = { pass: '.chip-fill-ok', fail: '.chip-bad', error: '.chip-bad', unchecked: '.chip-warn', off: '.chip-warn' };
+
+/** El código de un motivo o aviso del filtro en el idioma; uno sin texto se muestra tal cual, con su detalle. */
+function filterReason({ code, detail }) {
+  const key = `ui.take.reason.${code}`;
+  const name = t(key);
+  return [name === key ? code : name, detail].filter(Boolean).join(': ');
+}
 
 const MARK_KEY = { yes: 'ui.take.mark.yes', no: 'ui.take.mark.no', null: 'ui.take.mark.unheard' };
 
@@ -43,6 +52,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   });
   const noAudio = h('p.hint.take-noaudio', {}, t('ui.take.noAudio'));
   const checksBox = h('div.take-checks', { hidden: true });
+  const filterBox = h('div.take-filter', { hidden: true });
   const prints = type === 'voice' ? h('div.take-prints') : null;
   const candidateBtn = h('button.btn.btn-toggle', { type: 'button', onclick: () => toggleState('candidate') }, t('ui.take.markCandidate'));
   const discardBtn = h('button.btn.btn-toggle.btn-danger-toggle', { type: 'button', onclick: () => toggleState('discarded') }, h('span', { aria: { hidden: true } }, '✗ '), t('ui.take.markDiscard'));
@@ -67,7 +77,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   let lisDirty = false; let lisSig = null; let lisRows = new Map();
   const node = h('article.take-card', { tabindex: -1, data: { take: '' } },
     h('div.row-between', {}, title, badges), meta,
-    h('div.take-player', {}, play, time), wave.node, noAudio, audio, status, checksBox, prints,
+    h('div.take-player', {}, play, time), wave.node, noAudio, audio, status, filterBox, checksBox, prints,
     h('div.row.take-actions', {}, chooseBtn, candidateBtn, discardBtn), why,
     h('div.field.take-note', {}, h('label', { for: noteId }, t('ui.take.note')), noteBox, h('div.row', {}, saveBtn)),
     listeningBox);
@@ -152,7 +162,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   audio.addEventListener('error', () => { if (audio.getAttribute('src')) showError(t('ui.take.audioError')); });
 
   function seek(f) {
-    if (!hasAudio(take)) return;
+    if (!isPlayable(take)) return;
     const total = totalMs();
     if (!total) return;
     // without `src` the browser forgets a position set now when the source is assigned: remember it
@@ -161,11 +171,11 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   }
 
   async function toggle() {
-    if (!take || !hasAudio(take) || destroyed) return;
+    if (!take || !isPlayable(take) || destroyed) return;
     if (!audio.paused) { audio.pause(); return; }
     load();
     const ready = await srcReady;
-    if (!ready || destroyed || !alive()) return;
+    if (!ready || destroyed || !alive() || !isPlayable(take)) return;
     clearError();
     try { await audio.play(); } catch (e) { if (alive() && !destroyed) showError(t('ui.take.audioError')); }
   }
@@ -173,10 +183,10 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   /** Pide el audio (URL para el `<audio>`) y los picos, con la tarjeta ya en el documento (hace falta su ancho). Se puede
       llamar cuantas veces haga falta: cada pieza se pide una vez, y la URL se vuelve a pedir si falló. */
   function load() {
-    if (!take || !hasAudio(take) || destroyed) return;
+    if (!take || !isPlayable(take) || destroyed) return;
     if (!srcReady) {
       const mine = srcReady = api.audioUrl(project, key, take.id).then((u) => {
-        if (destroyed || !alive()) { api.revokeAudioUrl(u); return null; }
+        if (destroyed || !alive() || srcReady !== mine) { api.revokeAudioUrl(u); return null; }
         url = u; audio.src = u;
         return u;
       }).catch(() => { if (srcReady === mine) srcReady = null; if (alive() && !destroyed) showError(t('ui.take.audioError')); return null; });
@@ -184,11 +194,32 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     if (peaksStarted) return;
     peaksStarted = true;
     api.peaks(project, key, take.id, bucketsFor(wave.width())).then((r) => {
-      if (destroyed || !alive()) return;
+      if (destroyed || !alive() || !isPlayable(take)) return;
       durationMs = r.audioMs || durationMs;
       wave.setPeaks(r.peaks);
       paintTime();
     }).catch(() => { if (alive() && !destroyed && !status.firstChild) replace(status, h('p.field-error', {}, '✗ ', t('ui.take.peaksError'))); }); // never over an audio error
+  }
+
+  /** Suelta el audio y la onda de una toma que ya no se puede oír (el filtro volvió a juzgarla). */
+  function release() {
+    if (!audio.paused) audio.pause();
+    audio.removeAttribute('src');
+    if (url) api.revokeAudioUrl(url);
+    url = null; srcReady = null; pendingAt = null;
+    if (peaksStarted) wave.setPeaks([]);
+    peaksStarted = false;
+  }
+
+  function paintFilter() {
+    const verdict = (take.gate && take.gate.verdict) || null;
+    filterBox.hidden = !verdict;
+    const check = take.check || {};
+    const items = [...(check.reasons || []), ...(check.warnings || [])];
+    replace(filterBox, ...(!verdict ? [] : [
+      h('div.row', {}, h('b.label', {}, t('ui.take.filter')), h(`span.chip${VERDICT_CHIP[verdict] || ''}`, {}, t(`ui.take.verdict.${verdict}`))),
+      items.length ? h('ul.take-filter-reasons', {}, items.map((r) => h('li', {}, filterReason(r)))) : null,
+      take.forced ? h('p.hint', {}, t('ui.take.filterForced')) : null]));
   }
 
   function update(nextTake, view = {}) {
@@ -216,7 +247,8 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
       !sample && take.seed !== undefined && take.seed !== null ? t('ui.take.seed', { seed: take.seed })
         : (take.origin === 'clip' || isPrintTake(take) ? t('ui.take.noSeed') : null),
       hasAudio(take) ? mmss(take.audioMs) : null, take.device || null].filter(Boolean).join(' · '));
-    const audible = hasAudio(take);
+    const audible = isPlayable(take);
+    if (!audible) release();
     play.hidden = !audible; time.hidden = !audible; wave.node.hidden = !audible; noAudio.hidden = audible;
     setPlaying(!audio.paused);
     paintTime();
@@ -227,9 +259,10 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     chooseBtn.hidden = chosen && !makePrints;
     chooseBtn.disabled = !mayChoose();
     replace(chooseLabel, t(makePrints ? 'ui.take.makePrints' : 'ui.take.choose'));
-    replace(noAudio, t(isPrintTake(take) ? 'ui.take.printOnly' : 'ui.take.noAudio'));
-    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible && !isPrintTake(take) ? t('ui.take.chooseNoAudio') : null);
+    replace(noAudio, t(isPrintTake(take) ? 'ui.take.printOnly' : hasAudio(take) ? 'ui.take.notPlayable' : 'ui.take.noAudio'));
+    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible && !isPrintTake(take) ? t(hasAudio(take) ? 'ui.take.chooseFiltered' : 'ui.take.chooseNoAudio') : null);
     why.hidden = !why.firstChild;
+    paintFilter();
     const checks = takeChecks(take);
     checksBox.hidden = !checks;
     replace(checksBox, ...(!checks ? [] : [h('b.label', {}, t('ui.take.checks')),

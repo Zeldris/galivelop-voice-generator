@@ -73,3 +73,17 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   En una voz de otra variante se rechaza con `order.read_as_spanish_not_gl`; sin él, `engine.language_unsupported`.
 - `POST .../choose`: la respuesta lleva `warnings` (`[{code: "listening.eliminatory_failed", params: {ids}, message}]`)
   solo si la toma tiene un «no» en un criterio eliminatorio; elegir ocurre igualmente.
+
+## Filtro de tomas (0.3.0)
+
+- Cada toma generada la juzga el filtro en un trabajo `check` de la cola (`GET /api/queue`, `kind: "check"`, con
+  `take`). El veredicto se guarda en la toma: `check: {verdict: pass|fail|error|off, reasons: [{code, detail}],
+  warnings, metrics, verifier, at}`. Las tomas de clip, huella o muestra no pasan por él.
+- `GET .../orders/{key}`: cada toma trae además `gate: {playable, verdict}` (`orders.take_gate`, dentro de
+  `orders.detail`). `verdict`: `pass`, `fail`, `error`, `off` (perfil de máquina con `check: off`), `unchecked` (sin
+  juzgar) o `null` (el filtro no la juzga). `playable` es verdadero si el filtro la deja pasar o la toma está `forced`.
+  La interfaz solo pide el audio y los picos de una toma `playable`; sin el campo no la reproduce.
+- `POST .../choose` de otra toma que no pasa: 409 `order.choose_unchecked` o `order.choose_failed` (`attempt`, y en la
+  segunda `verdict` y `reasons`). `POST .../undo` hacia una: 409 `order.undo_unchecked` o `order.undo_failed`. La API no
+  fuerza: se hace con `gvoice choose --force` o `gvoice undo --force`, que guardan `forced: true` y `forcedReason` en la
+  toma.

@@ -141,7 +141,7 @@ esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la 
 | C4 | `verif/` en el repo (copias con origen), `gvoice_check.py`, `requirements.txt` fijo, `instalar.sh --verif` | Hecho (2026-12-10, `7278bb8`) |
 | C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | Hecho (2026-12-10) |
 | C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | Hecho (2026-12-10): trabajo `check`, candado y `check: off` (C6a); puerta en `choose` y `undo`, `--force`, `gvoice check` y veredicto en `order show` (C6b) |
-| C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | — |
+| C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | Hecho (2026-12-10): `orders.take_gate`/`detail` (`gate` por toma), tarjeta y comparación sin reproductor para lo que no pasó |
 | C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (`5340d80`) |
 
 **A 0.4.0:** reintento automático (semillas y luego `split`), diccionario de pronunciación desde las `notas`,

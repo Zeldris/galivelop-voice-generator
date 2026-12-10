@@ -52,14 +52,18 @@ export function noMoreTakesReason(order) {
 /** Una toma tiene audio cuando el motor ya midió su duración (`audioMs`); sin él no se puede ni oír ni elegir. */
 export function hasAudio(take) { return typeof take.audioMs === 'number' && take.audioMs > 0; }
 
+/** ¿Se puede oír? Lo decide el núcleo (`gate.playable` del detalle del pedido, `orders.take_gate`): con audio y que
+    haya pasado el filtro (o aceptada con `--force`). Sin el campo, no. */
+export const isPlayable = (take) => hasAudio(take) && !!take.gate && take.gate.playable === true;
+
 /** La toma de una huella importada (`origin: "print"`): sin audio, solo las huellas con que llegó. */
 export const isPrintTake = (take) => !!take && take.origin === 'print';
 
-/** ¿Se puede elegir? No la descartada ni la que no tiene audio, salvo la de huella (el servidor lo vuelve a comprobar
+/** ¿Se puede elegir? No la descartada, la que no tiene audio ni la que no se puede oír, salvo la de huella (el servidor lo vuelve a comprobar
     con un 409). */
 export function canChoose(order, take) {
   const s = takeState(order, take);
-  return s !== 'chosen' && s !== 'discarded' && (hasAudio(take) || isPrintTake(take));
+  return s !== 'chosen' && s !== 'discarded' && (isPlayable(take) || isPrintTake(take));
 }
 
 /** ¿Hay que ofrecer «hacer las huellas»? La toma elegida de una voz a la que le falta alguna sin nada en cola (se

@@ -24,6 +24,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   model that made the print.
 - UI: cloned voices show a "cloned" badge (and their source) and the clip text; they have no sheet and no "more
   takes", and their takes show "no seed". The simulator (`?mock=1`) has a cloned voice.
+- Take filter: every generated take is judged by an external engine (`verif/`, installed with
+  `bash instalar.sh --verif`) in a `check` job queued after it. The machine profile says `check: required` or `off`.
+- A take that does not pass is not elected: `choose` and `undo` refuse it unless `--force`, which records `forced` and
+  `forcedReason` on the take. `gvoice check <project> [<key>…]` queues the takes still to be judged and `order show`
+  prints the verdict, reasons and warnings.
+- UI: a take that has not passed the filter cannot be heard (no player, no A/B comparison, no choosing); it shows the
+  verdict and the reasons. A take accepted with `--force` can be heard. The order detail carries `gate` per take.
 
 - `gvoice ui` registers in grun as the `server` of `gvoice` with its port, so `grun doctor` and `grun status` see it.
 

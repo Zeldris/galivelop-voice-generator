@@ -24,6 +24,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   Solo vale con el modelo que hizo la huella.
 - Interfaz: las voces clonadas llevan el distintivo «clonada» (y su origen) y muestran el texto del clip; no tienen
   ficha ni «más tomas», y sus tomas dicen «sin semilla». El simulador (`?mock=1`) trae una voz clonada.
+- Filtro de tomas: un motor externo (`verif/`, se instala con `bash instalar.sh --verif`) juzga cada toma generada en
+  un trabajo `check` que se encola tras ella. El perfil de máquina dice `check: required` u `off`.
+- Una toma que no pasa no se elige: `choose` y `undo` la rechazan salvo con `--force`, que apunta `forced` y
+  `forcedReason` en la toma. `gvoice check <proyecto> [<clave>…]` encola las tomas que faltan por juzgar y `order show`
+  muestra el veredicto, los motivos y los avisos.
+- Interfaz: una toma que no ha pasado el filtro no se puede oír (sin reproductor, sin comparación A/B, sin elegirla);
+  muestra el veredicto y los motivos. Una aceptada con `--force` sí se oye. El detalle de un pedido lleva `gate` por toma.
 
 - `gvoice ui` se registra en grun como `server` de `gvoice` con su puerto, así `grun doctor` y `grun status` lo ven.
 

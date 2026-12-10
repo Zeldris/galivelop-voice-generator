@@ -86,6 +86,8 @@ export const CRITERIA = [['theta', true], ['accent', true], ['clean', true], ['t
 /* Las pruebas sin oído (0.4.2) de una toma: `checks` con las métricas de gvoice/checks.py y `warnings` [{code, params}]. */
 const checksOf = (extra = {}) => ({ audioMs: 4300, chars: 46, msPerChar: 93.5, peakDbfs: -3.2, rmsDbfs: -21.4, clippedRatio: 0,
   leadingSilenceMs: 120, longestInnerSilenceMs: 240, trailingSilenceMs: 180, warnings: [], ...extra });
+/* El `check` que guarda el filtro en una toma generada. */
+const checkOf = (verdict, reasons = []) => ({ verdict, reasons, warnings: [], metrics: {}, verifier: 'mock', at: ago(1000) });
 const orders = {
   [PROJECT]: [
     { key: 'narrator', type: 'voice', seed: 1234, testText: 'The law of the obelisks admits no exceptions.', designSheet: NARRATOR_SHEET,
@@ -109,7 +111,9 @@ const orders = {
       attempts: [{ id: 1, origin: 'print', state: 'new', seed: null, text: '', sourceSha256: 'b'.repeat(64), dir: 'attempts/1', note: '', createdAt: ago(1400), prints: { '0.6b-base': { madeAt: ago(1400), spkOnly: true } } }],
       chosen: 1, chosenHistory: [null], createdAt: ago(1400), updatedAt: ago(1400) },
     { key: 'narrator/intro-01', type: 'line', voice: 'narrator', text: 'Long ago, the valley was silent.', seed: 7,
-      attempts: [take(1, 7, 'Long ago, the valley was silent.', { state: 'candidate', voice: 'narrator', reference: 2 })],
+      attempts: [take(1, 7, 'Long ago, the valley was silent.', { state: 'candidate', voice: 'narrator', reference: 2 }),
+        take(2, 9, 'Long ago, the valley was silent.', { voice: 'narrator', reference: 2, queueEntry: 0,
+          check: checkOf('fail', [{ code: 'wer', detail: '31 %' }, { code: 'cuts', detail: '' }]) })],
       chosen: 1, chosenHistory: [null], createdAt: ago(2400), updatedAt: ago(2000) },
     { key: 'narrator/intro-02', type: 'line', voice: 'narrator', text: 'Then the obelisks rose.', seed: null,
       attempts: [take(1, 8, 'Then the obelisks rose.', { voice: 'narrator', reference: 1 })],
@@ -148,7 +152,7 @@ function finishEntry(entry) {
   }
   const id = Math.max(0, ...order.attempts.map((a) => a.id)) + 1;
   const extra = entry.kind === 'voice' ? { instruction: entry.instruction, prints: {} } : { voice: entry.voice, reference: entry.reference };
-  order.attempts.push(take(id, entry.seed, entry.text, { ...extra, createdAt: now() }));
+  order.attempts.push(take(id, entry.seed, entry.text, { ...extra, createdAt: now(), queueEntry: entry.id, check: checkOf('pass') }));
   order.updatedAt = now();
   entry.attemptId = id;
 }
@@ -176,10 +180,22 @@ function listeningSummary(a) {
   return { yes: CRITERIA.filter((c) => marks[c.id] === 'yes').length, no: CRITERIA.filter((c) => marks[c.id] === 'no').length, total: CRITERIA.length,
     noIds: CRITERIA.filter((c) => marks[c.id] === 'no').map((c) => c.id) };
 }
+/* El filtro de tomas como `orders.filter_block` y `orders.take_gate` con la máquina en `check: required` (lo comprueba
+   tests/test_ui_js.py): solo juzga las tomas que generó la cola (`queueEntry`). */
+const blocked = (a) => 'queueEntry' in a && !(a.check && a.check.verdict === 'pass');
+const verdictOf = (a) => (!('queueEntry' in a) ? null : !a.check || a.check.verdict === 'off' ? 'unchecked' : a.check.verdict);
+export const gateOf = (a) => ({ playable: !!a.forced || !blocked(a), verdict: verdictOf(a) });
+/* El error con que `choose` (`order.choose_*`) y `undo` (`order.undo_*`) rechazan la toma. */
+function refusal(lang, verb, a) {
+  const verdict = verdictOf(a);
+  if (verdict === 'unchecked') return fail(lang, 409, `order.${verb}_unchecked`, { attempt: a.id });
+  const reasons = [...new Set((a.check.reasons || []).map((r) => r.code))].join(', ') || '-';
+  return fail(lang, 409, `order.${verb}_failed`, { attempt: a.id, verdict, reasons });
+}
 /** La toma como la da el detalle de un pedido: la guardada, con `listening` (filas), `listeningNote` y `listeningSummary`. */
 async function takeView(lang, a) {
   const { listening, ...rest } = JSON.parse(JSON.stringify(a));
-  return { ...rest, listening: await listeningRows(lang, a), listeningNote: (listening && listening.note) || '', listeningSummary: listeningSummary(a) };
+  return { ...rest, gate: gateOf(a), listening: await listeningRows(lang, a), listeningNote: (listening && listening.note) || '', listeningSummary: listeningSummary(a) };
 }
 async function detail(lang, p, order) {
   const copy = view(p, order);
@@ -422,6 +438,7 @@ route('POST', '/api/projects/{p}/orders/{key}/choose', async (c) => {
   if (a.state === 'discarded') return fail(c.lang, 409, 'order.choose_discarded', { attempt: id });
   if (!('audioMs' in a) && a.origin !== 'print') return fail(c.lang, 409, 'order.choose_no_audio', { attempt: id });
   const old = o.chosen;
+  if (old !== id && blocked(a)) return refusal(c.lang, 'choose', a);
   if (old !== id) { o.chosenHistory.push(old); o.chosen = id; }
   const failed = eliminatoryFailed(a);   // como orders.choose: `warnings` solo si hay un «no» eliminatorio; elige igual
   const res = { old, new: id, entries: printsJob(c.params.p, o, id) };
@@ -434,6 +451,8 @@ route('POST', '/api/projects/{p}/orders/{key}/undo', async (c) => {
   if (!o.chosenHistory.length) return fail(c.lang, 409, 'order.history_empty', { order: o.key });
   const target = o.chosenHistory[o.chosenHistory.length - 1];
   if (target !== null && o.attempts.find((x) => x.id === target).state === 'discarded') return fail(c.lang, 409, 'order.undo_discarded', { attempt: target });
+  const back = target === null ? null : o.attempts.find((x) => x.id === target);
+  if (back && blocked(back) && !back.forced) return refusal(c.lang, 'undo', back);
   const old = o.chosen;
   o.chosenHistory.pop(); o.chosen = target;
   return ok({ old, new: target, entries: printsJob(c.params.p, o, target) });

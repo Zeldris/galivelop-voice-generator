@@ -154,7 +154,8 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - Los módulos copiados de `gimg` llevan en la cabecera `Copiado de gimg@<sha>` (D7).
 - **Skills propias** del proyecto: prefijo `gvg-`; `gw-` y las sin prefijo son del flujo y no se renombran.
 - **Ningún audio sin filtro:** cada audio se presenta a la persona con el informe del filtro automático, solo el que
-  pasa; si su oído y el filtro discrepan, se arregla el filtro.
+  pasa; si su oído y el filtro discrepan, se arregla el filtro. Lo aplica el código: `choose`/`undo` rechazan lo que no
+  pasa (salvo `--force`) y la interfaz no lo reproduce (`orders.take_gate`).
 - **Tests de la interfaz:** necesitan `node` ≥ 18 (en la Deck, `~/.local/bin/node`); sin él se saltan enteros.
 - **Al empezar, sin releer:** la bitácora ya la imprime el gancho de inicio; `pending.md` se lista con
   `grep -n '^- ' docs/records/pending.md | cut -c1-160` y se abre solo la entrada que toca.

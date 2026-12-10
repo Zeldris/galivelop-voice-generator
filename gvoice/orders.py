@@ -40,8 +40,8 @@ takes are not) is elected only with the verdict ``pass`` or ``off``, unless the 
 Every read-modify-write holds `fsutil.lock` of ``order.json``. All raise `GvoiceError` with codes ``order.*``.
 
 Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
-`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `filter_block`, `mark`, `note`, `choose`, `undo`, `reference`,
-`is_stale`, `stale_lines`, `get`, `list_orders`."""
+`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `filter_block`, `take_gate`, `mark`, `note`, `choose`, `undo`, `reference`,
+`is_stale`, `stale_lines`, `get`, `detail`, `list_orders`."""
 from __future__ import annotations
 
 import contextlib
@@ -806,6 +806,19 @@ def filter_block(attempt: dict):
             "params": {"attempt": attempt["id"], "verdict": verdict, "reasons": reasons}}
 
 
+def take_gate(attempt: dict) -> dict:
+    """What the interface is told about the take filter: ``{"playable", "verdict"}``. A take can be heard when
+    `filter_block` lets it through or it was accepted with ``--force``. `verdict` is ``None`` for a take the filter
+    never judges, else ``pass``, ``fail``, ``error``, ``off`` (filter off) or ``unchecked``."""
+    verdict = None
+    if "queueEntry" in attempt:
+        check = attempt.get("check")
+        verdict = check.get("verdict") if isinstance(check, dict) else None
+        if verdict is None or (verdict == "off" and limits.load_machine().get("check") != "off"):
+            verdict = "unchecked"
+    return {"playable": bool(attempt.get("forced")) or filter_block(attempt) is None, "verdict": verdict}
+
+
 def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:
     """Choose an attempt; returns ``{"old": id|None, "new": id}``. For a voice it makes the take the reference
     (the worker then makes its prints: F1.5). When the take has a "no" on an eliminatory criterion of its listening
@@ -882,6 +895,14 @@ def get(project: str, key: str) -> dict:
     """The order record (a fresh copy); ``order.unknown`` if it does not exist."""
     projects.get(project)
     return _read(project, key)
+
+
+def detail(project: str, key: str) -> dict:
+    """`get` as the order route of the API answers it: every take with its ``gate`` (`take_gate`)."""
+    record = get(project, key)
+    for item in record["attempts"]:
+        item["gate"] = take_gate(item)
+    return record
 
 
 def reference(project: str, voice: str):

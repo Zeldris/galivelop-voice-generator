@@ -68,5 +68,8 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   la nota y `""` la borra; una ficha que queda vacía se borra. Un criterio que no es del proyecto es 400
   `listening.criterion_unknown` (solo se puede borrar su marca si la toma la tiene), una marca que no es `yes`, `no` o
   `null` es 400 `api.bad_param` (`marks`). Responde con la toma, en la forma del detalle de arriba.
+- `POST .../orders`, pedido de línea: `readAsSpanish` (booleano, `false` por defecto) permite que Qwen, que no habla
+  gallego, lea en modo `Spanish` una línea de una voz `gl-ES`; la toma sigue siendo `gl-ES` y guarda `readAsSpanish`.
+  En una voz de otra variante se rechaza con `order.read_as_spanish_not_gl`; sin él, `engine.language_unsupported`.
 - `POST .../choose`: la respuesta lleva `warnings` (`[{code: "listening.eliminatory_failed", params: {ids}, message}]`)
   solo si la toma tiene un «no» en un criterio eliminatorio; elegir ocurre igualmente.

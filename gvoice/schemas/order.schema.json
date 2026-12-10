@@ -86,6 +86,11 @@
       "type": "boolean",
       "description": "line: speak sentence by sentence and join the pieces with a silence."
     },
+    "readAsSpanish": {
+      "type": "boolean",
+      "default": false,
+      "description": "line of a gl-ES voice only: the engine, which does not speak Galician, reads it in its Spanish mode; the take stays gl-ES."
+    },
     "print": {
       "type": "object",
       "additionalProperties": false,
@@ -188,7 +193,8 @@
           "voice": false,
           "text": false,
           "say": false,
-          "split": false
+          "split": false,
+          "readAsSpanish": false
         },
         "if": {
           "required": [

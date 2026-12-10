@@ -53,7 +53,7 @@ from pathlib import Path
 
 from grun import fsutil
 
-from . import checks, listening, paths, projects, sampling, schema, sheet
+from . import checks, listening, paths, projects, sampling, schema, sheet, speech_locale
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -262,8 +262,12 @@ def submit(project: str, order: dict) -> dict:
     sample = None
     if kind == "line":
         _fixed_voice(project, order["voice"])
+        if order.get("readAsSpanish"):
+            locale = _reference_and_locale(project, order["voice"])[1]
+            if locale != speech_locale.GALICIAN:
+                raise GvoiceError("order.read_as_spanish_not_gl", voice=order["voice"], locale=locale or "-")
         fields = {"voice": order["voice"], "text": order["text"]}
-        for name in ("say", "split"):
+        for name in ("say", "split", "readAsSpanish"):
             if name in order:
                 fields[name] = order[name]
     elif "clip" in order:
@@ -316,8 +320,8 @@ def submit(project: str, order: dict) -> dict:
                     record.pop(gone, None)
         if sample is not None:
             _check_sample_unchanged(key, record, sample, order["sample"]["text"], order["locale"])
-        if kind == "line":  # a resubmit replaces say and split: a missing one is cleared
-            for gone in ("say", "split"):
+        if kind == "line":  # a resubmit replaces say, split and readAsSpanish: a missing one is cleared
+            for gone in ("say", "split", "readAsSpanish"):
                 if gone not in fields:
                     record.pop(gone, None)
         record.update(fields)
@@ -504,6 +508,8 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
             extra["said"] = order["say"]
         if order.get("split"):
             extra["split"] = True
+        if order.get("readAsSpanish"):
+            extra["readAsSpanish"] = True
     effective = sampling.effective(project, order)
     return [dict(extra, seed=_rng.randrange(SEED_LIMIT) if base is None else base + i,
                  sampling=copy.deepcopy(effective)) for i in range(count)]
@@ -622,6 +628,8 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
                 record["said"] = spec["said"]
             if spec.get("split"):
                 record["split"] = True
+            if spec.get("readAsSpanish"):  # a gl-ES take the engine read in its Spanish mode
+                record["readAsSpanish"] = True
         if isinstance(spec.get("sampling"), dict):  # the effective values (a sample take has none)
             record["sampling"] = copy.deepcopy(spec["sampling"])
         if isinstance(spec.get("checks"), dict):  # 0.4.2: metrics and warnings of the audio (or its error)

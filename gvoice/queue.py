@@ -24,7 +24,7 @@ grun adds ``position`` and ``orphanCount`` (a worker that died with the entry ru
 order (lowest position, then lowest id), so the ``prints`` job of a voice that was just chosen goes before the lines
 asked for after it. ``error`` of a failed entry is ``{"code", "params"}`` (JSON); `error_text` renders it.
 
-Service functions (the queue sits above `orders`, which never imports it): `submit_order`, `new_takes`, `choose` and
+Service functions (the queue sits above `orders`, which never imports it): `submit_order`, `new_takes`, `check_takes`, `choose` and
 `undo` wrap the order's own, and queue the ``prints`` job when a voice take becomes the reference without all its
 prints (`enqueue_prints`)."""
 from __future__ import annotations
@@ -170,12 +170,14 @@ def enqueue_prints(project: str, key: str, take: int):
 
 @_gvoice_errors
 def enqueue_check(project: str, key: str, take: int):
-    """Queue the ``check`` job of take `take`; ``None`` when there is nothing to do: the take has a verdict already (the
-    ``off`` one included) or a ``check`` job for it is queued or running."""
+    """Queue the ``check`` job of take `take`; ``None`` when there is nothing to do: the take has been judged (``pass``
+    or ``fail``), the filter is off and it has a verdict (``off`` or ``error``), or a ``check`` job for it is queued or
+    running. With the filter on, an ``off`` or ``error`` verdict is judged again."""
     attempt = next((a for a in orders.get(project, key)["attempts"] if a["id"] == take), None)
     if attempt is None:
         raise GvoiceError("order.attempt_unknown", attempt=take, order=key)
-    if "check" in attempt:
+    if "check" in attempt and (attempt["check"].get("verdict") in ("pass", "fail")
+                               or limits.load_machine().get("check") == "off"):
         return None
     queue = _queue()
     with fsutil.lock(paths.data_dir() / "queue.check"):  # as in `enqueue_prints`
@@ -184,6 +186,19 @@ def enqueue_check(project: str, key: str, take: int):
                                                                                                        take):
                 return None
         return queue.enqueue([_item("check", project, key, take=take)], batch=False)[0]
+
+
+def check_takes(project: str, keys=()) -> list:
+    """``gvoice check``: `enqueue_check` for every take the filter still has to judge in the orders `keys` of `project`
+    (all of them without keys). Only generated takes (``queueEntry``) that are not discarded; with ``check: off`` in the
+    machine profile, nothing. An unknown key raises before anything is queued. Returns the new entries."""
+    records = [orders.get(project, key) for key in keys] if keys else orders.list_orders(project)
+    if limits.load_machine().get("check") == "off":
+        return []
+    found = [enqueue_check(project, record["key"], attempt["id"])
+             for record in records for attempt in record["attempts"]
+             if "queueEntry" in attempt and attempt["state"] != "discarded"]
+    return [entry for entry in found if entry]
 
 
 @_gvoice_errors
@@ -320,14 +335,14 @@ def new_takes(project: str, key: str, count: int = 1, *, seed=None) -> list:
     return enqueue(project, key, orders.attempt_specs(project, key, count, seed=seed))
 
 
-def choose(project: str, key: str, attempt_id: int) -> dict:
+def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:
     """`orders.choose` and, for a voice, the ``prints`` job of the take if it lacks any print. Returns
     ``{"old", "new", "entries"}`` (``entries``: the job queued, if any). Choosing the take that is already chosen
     queues the job again when prints are still missing and none is queued, so a failed enqueue can be repeated."""
     kind = orders.get(project, key)["type"]
     if kind == "voice":  # only a voice queues a job
         engine.check_configured()
-    result = orders.choose(project, key, attempt_id)
+    result = orders.choose(project, key, attempt_id, force=force)
     job = enqueue_prints(project, key, attempt_id) if kind == "voice" else None
     return dict(result, entries=[job] if job else [])
 

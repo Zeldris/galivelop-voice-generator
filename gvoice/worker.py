@@ -426,9 +426,10 @@ class VoiceRunner:
 
     def _check_settled(self, entry: dict):
         """The take id when its ``check`` job has nothing to run (so it needs no machine lock), else ``None``: the
-        take was discarded (it stays unchecked) or the profile has the filter off (verdict ``off``)."""
+        take was discarded (it stays unchecked), this very entry already stored its verdict (its worker died before
+        closing it) or the profile has the filter off (verdict ``off``)."""
         attempt = self._checked_take(entry)
-        if attempt["state"] == "discarded":
+        if attempt["state"] == "discarded" or _judged_by(attempt, entry):
             return entry["take"]
         if self.machine.get("check") != "off":
             return None
@@ -457,10 +458,11 @@ class VoiceRunner:
         except (GvoiceError, engine_mod.EngineError) as exc:
             error = _error_of(exc)
             reason = {"code": error["code"], "detail": queue.error_text(error, "en")}
-            orders.set_check(project, key, take, orders.check_record("error", [reason]))
+            orders.set_check(project, key, take, dict(orders.check_record("error", [reason]), **_stamp(entry)))
             raise
-        orders.set_check(project, key, take, orders.check_record(
-            found["verdict"], found["reasons"], found["warnings"], found["metrics"], found["verifier"]))
+        record = orders.check_record(
+            found["verdict"], found["reasons"], found["warnings"], found["metrics"], found["verifier"])
+        orders.set_check(project, key, take, dict(record, **_stamp(entry)))
 
     def _queue_check(self, entry: dict, take) -> None:
         """After a ``voice`` or ``line`` take. If it cannot be queued the take stays unchecked, and it says so."""
@@ -499,6 +501,16 @@ class VoiceRunner:
                     result=ctx["result"], operation=_OPERATION[entry["kind"]]))
             except Exception as exc:
                 print(i18n.t("worker.log_failed", self.lang, id=entry_id, reason=exc), file=sys.stderr)
+
+
+def _stamp(entry: dict) -> dict:
+    """Which ``check`` entry wrote a verdict: a later one (``gvoice check``) judges the take again."""
+    return {"queueEntry": entry["id"], "enqueuedAt": entry.get("enqueuedAt")}
+
+
+def _judged_by(attempt: dict, entry: dict) -> bool:
+    check = attempt.get("check") or {}
+    return {name: check.get(name) for name in ("queueEntry", "enqueuedAt")} == _stamp(entry)
 
 
 _CLASSIFIER = grun_worker.Worker(None, None, app="gvoice", load_profile=None)

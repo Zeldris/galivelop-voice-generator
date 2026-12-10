@@ -93,7 +93,7 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 - `order.schema.json`: `voice` lleva `designSheet`+`testText` **o** `clip: {audio, text, source?}` (ruta dentro del
   proyecto, D25; WAV PCM de 3 a 30 s leído con `wave`). `line` acepta `say` (texto para el motor; si falta, `text`) y
   `split` (frase a frase con 450 ms de silencio, `gvoice/wavjoin.py`).
-- Intento: `origin: design|clip|print`, `sourceSha256`, `said`, `forced`, y `check: {verdict: pass|fail|error|off,
+- Intento: `origin: design|clip|print`, `sourceSha256`, `said`, `forced` (con `forcedReason`: el código y los datos del rechazo), y `check: {verdict: pass|fail|error|off,
   reasons:[{code, detail}], warnings, metrics, verifier, at}`. Las tomas `clip` (voz humana) no pasan por la puerta.
 - Perfil de máquina: `check: required|off` (`off` para tests y máquinas sin filtro; la interfaz lo avisa).
 - Filtro: `<datos>/engine/verif/venv/bin/python verif/gvoice_check.py`, todo el lote por stdin
@@ -140,7 +140,7 @@ esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la 
 | C3 | `say` y `split` en `line` (`wavjoin.py`) | Hecho (`8998492`) |
 | C4 | `verif/` en el repo (copias con origen), `gvoice_check.py`, `requirements.txt` fijo, `instalar.sh --verif` | Hecho (2026-12-10, `7278bb8`) |
 | C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | Hecho (2026-12-10) |
-| C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | C6a hecho (2026-12-10): trabajo `check`, candado y `check: off`. Falta C6b: puerta, `--force`, `gvoice check`, veredicto en `order show` |
+| C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | Hecho (2026-12-10): trabajo `check`, candado y `check: off` (C6a); puerta en `choose` y `undo`, `--force`, `gvoice check` y veredicto en `order show` (C6b) |
 | C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | — |
 | C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (`5340d80`) |
 

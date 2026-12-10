@@ -29,8 +29,9 @@ while args and args[0].startswith("--"):
         name, value = args[0][6:].split("=", 1)
         env[name] = value
     args = args[1:]
+child = None
+signal.signal(signal.SIGTERM, lambda *a: child and child.send_signal(signal.SIGTERM))
 child = subprocess.Popen(args, env=env, start_new_session=True)
-signal.signal(signal.SIGTERM, lambda *a: child.send_signal(signal.SIGTERM))
 code = child.wait()
 sys.exit(code if code >= 0 else 128 - code)
 """ % sys.executable
@@ -95,6 +96,17 @@ class Base(unittest.TestCase):
     def pids(self):
         return [int(p) for p in self.pidfile.read_text().split()]
 
+    def expire_once_started(self):
+        """A clock for `verifier` that stands still until the pidfile has its two pids and then jumps past any limit,
+        so a time limit cannot expire before the processes it has to kill exist (60 real seconds at most)."""
+        cap = time.monotonic() + 60
+
+        def monotonic():
+            started = self.pidfile.exists() and len(self.pidfile.read_text().split()) == 2
+            return 1000.0 if started or time.monotonic() > cap else 0.0
+
+        return mock.patch.object(verifier, "time", mock.Mock(monotonic=monotonic, sleep=time.sleep))
+
 
 class Answers(Base):
     def test_one_verdict_per_id_and_the_whole_batch_on_stdin(self):
@@ -151,14 +163,15 @@ class Processes(Base):
     def test_timeout_kills_the_group(self):
         os.environ["FAKE_VERIF_HANG"] = "1"
         started = time.monotonic()
-        self.error("verifier.timeout", timeout_s=1)
+        with self.expire_once_started():
+            self.error("verifier.timeout", timeout_s=1)
         self.assertLess(time.monotonic() - started, 10)
         for pid in self.pids():
             self.assertTrue(gone(pid), pid)
 
     def test_timeout_kills_what_ignores_sigterm(self):
         os.environ["FAKE_VERIF_HANG"] = "ignore-term"
-        with mock.patch.object(verifier, "KILL_GRACE_S", 0.2):
+        with mock.patch.object(verifier, "KILL_GRACE_S", 0.2), self.expire_once_started():
             self.error("verifier.timeout", timeout_s=1)
         for pid in self.pids():
             self.assertTrue(gone(pid), pid)
@@ -303,7 +316,8 @@ class Flatpak(Base):
             with self.subTest(mode):
                 os.environ["FAKE_VERIF_HANG"] = mode
                 self.pidfile.unlink(missing_ok=True)
-                self.error("verifier.timeout", timeout_s=1)
+                with self.expire_once_started():
+                    self.error("verifier.timeout", timeout_s=1)
                 for pid in self.pids():
                     self.assertTrue(gone(pid), pid)
                 self.kill_leftovers()

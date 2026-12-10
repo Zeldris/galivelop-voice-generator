@@ -72,7 +72,8 @@ class VerdictTests(CheckBase):
         self.assertEqual((queue.list_entries()[1]["take"], queue.list_entries()[1]["attemptId"]), (1, 1))
         check = self.narrator()["check"]
         self.assertEqual((check["verdict"], check["reasons"], check["verifier"]), ("pass", [], "fake_verif/1"))
-        self.assertEqual(sorted(check), ["at", "metrics", "reasons", "verdict", "verifier", "warnings"])
+        self.assertEqual(sorted(check), ["at", "enqueuedAt", "metrics", "queueEntry", "reasons", "verdict",
+                                         "verifier", "warnings"])
         (item,), = self.requests()
         self.assertTrue(os.path.isabs(item["audio"]))
         self.assertEqual(Path(item["audio"]), orders.attempt_audio(self.p, "narrator", self.narrator()))

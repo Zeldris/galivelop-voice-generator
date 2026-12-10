@@ -103,7 +103,9 @@ def _build(lang: str) -> argparse.ArgumentParser:
     note.add_argument("--note", metavar="TEXT", help=t("cli.arg.rate_note"))
     note.add_argument("--clear-note", action="store_true", help=t("cli.arg.rate_clear_note"))
 
-    leaf(top, "choose", "cli.cmd.choose", project, okey, attempt)
+    leaf(top, "choose", "cli.cmd.choose", project, okey, attempt,
+         opt("--force", "cli.arg.force", action="store_true"))
+    leaf(top, "check", "cli.cmd.check", project, arg("keys", "cli.arg.keys", nargs="*"))
     leaf(top, "undo", "cli.cmd.undo", project, okey)
 
     g = group(top, "queue", "cli.cmd.queue")
@@ -236,6 +238,26 @@ def _show_checks(out: _Out, a: dict) -> None:
 MARK_TEXTS = {"yes": "cli.out.listening_yes", "no": "cli.out.listening_no", None: "cli.out.listening_unheard"}
 
 
+VERDICT_TEXTS = {"pass": "cli.out.verdict_pass", "fail": "cli.out.verdict_fail", "error": "cli.out.verdict_error",
+                 "off": "cli.out.verdict_off", None: "cli.out.verdict_unchecked"}
+
+
+def _show_filter(out: _Out, a: dict) -> None:
+    """What the take filter said of a take (nothing for a take it never judges) and whether it was forced."""
+    check = a.get("check")
+    if check is None and "queueEntry" not in a:
+        return
+    check = check or {}
+    out.line("cli.out.attempt_filter", verdict=out.t(VERDICT_TEXTS[check.get("verdict")]))
+    for key, items in (("cli.out.attempt_filter_reason", check.get("reasons", ())),
+                       ("cli.out.attempt_filter_warning", check.get("warnings", ()))):
+        for item in items:
+            out.line(key, code=item["code"], detail=item.get("detail", ""))
+    if a.get("forced"):
+        was = (a.get("forcedReason") or {}).get("params", {}).get("verdict")
+        out.line("cli.out.attempt_forced", verdict=out.t(VERDICT_TEXTS[was]))
+
+
 def _show_listening_summary(out: _Out, project: str, a: dict) -> None:
     found = listening.summary(project, a)
     if found:
@@ -355,6 +377,7 @@ def _order(args, sub, out: _Out) -> None:
             if a.get("sampling"):
                 out.line("cli.out.attempt_sampling", sampling=_sampling_text(a["sampling"]))
             _show_checks(out, a)
+            _show_filter(out, a)
             _show_listening_summary(out, args.project, a)
             if a.get("note"):
                 out.line("cli.out.attempt_note", note=a["note"])
@@ -373,7 +396,7 @@ def _attempt(args, sub, out: _Out) -> None:
 
 def _choose_undo(args, out: _Out) -> None:
     if args.cmd == "choose":
-        result = queue.choose(args.project, args.key, args.attempt)
+        result = queue.choose(args.project, args.key, args.attempt, force=args.force)
     else:
         result = queue.undo(args.project, args.key)
     if out.as_json:
@@ -381,10 +404,22 @@ def _choose_undo(args, out: _Out) -> None:
         return
     out.line("cli.out.chosen" if args.cmd == "choose" else "cli.out.undone",
              new=out.none(result["new"]), old=out.none(result["old"]))
+    if result.get("forced"):
+        out.line("cli.out.forced", reason=queue.error_text(result["forced"], out.lang))
     for w in result.get("warnings", []):
         out.line("cli.out.warning_chosen", text=sheet.Warning(w["code"], w["params"]).message(out.lang))
     if result["entries"]:
         _queued(out, result["entries"])
+
+
+def _check(args, out: _Out) -> None:
+    """``check``: queue the take filter for the takes that still need it."""
+    entries = queue.check_takes(args.project, args.keys)
+    off = limits.load_machine().get("check") == "off"
+    if off and not out.as_json:
+        out.line("cli.out.check_off")
+        return
+    _queued(out, entries, check="off" if off else "required")
 
 
 def _queue(args, sub, out: _Out) -> None:
@@ -493,6 +528,8 @@ def _run(args, out: _Out) -> int:
         _attempt(args, sub, out)
     elif cmd in ("choose", "undo"):
         _choose_undo(args, out)
+    elif cmd == "check":
+        _check(args, out)
     elif cmd == "take" and sub == "rate":
         _rate(args, out)
     elif cmd == "take":

@@ -33,10 +33,14 @@ key ``a`` (a key segment cannot hold ``@``). Beside ``order.json``, one folder p
 
 This module neither enqueues nor runs the engine (queue and worker, F1.5): `add_attempt` and `set_prints` are what
 the worker calls with an `EngineResult`. `choose` and `undo` return the old and new chosen ids.
+
+Both go through the take filter (`filter_block`): a generated take (one with ``queueEntry``; clip, print and sample
+takes are not) is elected only with the verdict ``pass`` or ``off``, unless the machine profile has ``check: off``.
+``choose(..., force=True)`` elects it anyway and records ``forced: true`` and ``forcedReason`` on the take.
 Every read-modify-write holds `fsutil.lock` of ``order.json``. All raise `GvoiceError` with codes ``order.*``.
 
 Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
-`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `mark`, `note`, `choose`, `undo`, `reference`,
+`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `filter_block`, `mark`, `note`, `choose`, `undo`, `reference`,
 `is_stale`, `stale_lines`, `get`, `list_orders`."""
 from __future__ import annotations
 
@@ -53,7 +57,7 @@ from pathlib import Path
 
 from grun import fsutil
 
-from . import checks, listening, paths, projects, sampling, schema, sheet, speech_locale
+from . import checks, limits, listening, paths, projects, sampling, schema, sheet, speech_locale
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -784,22 +788,53 @@ def check_choosable(attempt: dict) -> None:
         raise GvoiceError("order.choose_no_audio", attempt=attempt["id"])
 
 
-def choose(project: str, key: str, attempt_id: int) -> dict:
+def filter_block(attempt: dict):
+    """Why the take filter keeps `attempt` from being elected, as ``{"code", "params"}`` of the error, or ``None``.
+    Only a take the queue generated (``queueEntry``) goes through the filter; ``pass`` and ``off`` are elected, and so
+    is anything when the machine profile has ``check: off``."""
+    if "queueEntry" not in attempt:
+        return None
+    check = attempt.get("check")
+    verdict = check.get("verdict") if isinstance(check, dict) else None
+    if verdict in ("pass", "off") or limits.load_machine().get("check") == "off":
+        return None
+    if verdict is None:
+        return {"code": "order.choose_unchecked", "params": {"attempt": attempt["id"]}}
+    reasons = ", ".join(dict.fromkeys(r["code"] for r in check.get("reasons", ()))) or "-"
+    return {"code": "order.choose_failed",
+            "params": {"attempt": attempt["id"], "verdict": verdict, "reasons": reasons}}
+
+
+def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:
     """Choose an attempt; returns ``{"old": id|None, "new": id}``. For a voice it makes the take the reference
     (the worker then makes its prints: F1.5). When the take has a "no" on an eliminatory criterion of its listening
     sheet, the result also has ``warnings`` (``[{code: "listening.eliminatory_failed", params: {ids}}]``; absent else).
 
     The previous chosen (even ``None``) is pushed to ``chosenHistory``. A discarded attempt and one without audio
     (print-only takes apart) cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``,
-    no push)."""
+    no push).
+
+    A take the filter blocks (`filter_block`) raises ``order.choose_unchecked`` or ``order.choose_failed`` unless
+    `force`, which stores ``forced`` and ``forcedReason`` on it and adds ``forced`` (the reason) to the result. The
+    already chosen take is not asked again: choosing it elects nothing new."""
     def change(order):
         item = _attempt(order, attempt_id)
         check_choosable(item)
         old = order["chosen"]
+        blocked = filter_block(item)
+        if blocked and force:
+            item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
+        elif blocked and old != attempt_id:
+            raise GvoiceError(blocked["code"], **blocked["params"])
+        elif (item.get("check") or {}).get("verdict") == "pass":  # an older --force no longer says anything
+            item.pop("forced", None)
+            item.pop("forcedReason", None)
         if old != attempt_id:
             order["chosenHistory"].append(old)
             order["chosen"] = attempt_id
         result = {"old": old, "new": attempt_id}
+        if blocked and force:
+            result["forced"] = blocked
         warned = listening.warnings(project, item)  # a "no" on an eliminatory criterion warns, never blocks
         if warned:
             result["warnings"] = warned
@@ -812,15 +847,21 @@ def undo(project: str, key: str) -> dict:
     """Pop the last chosen from the history (may be ``None``); returns ``{"old", "new"}``.
 
     Errors with ``order.history_empty`` if there is nothing to undo and ``order.undo_discarded`` if the previous
-    chosen is discarded. Undoing a voice goes back to the previous reference: its prints are still beside the take
+    chosen is discarded, and with the error of `filter_block` if the filter blocks it, unless it was chosen with
+    ``--force`` for that same reason. Undoing a voice goes back to the previous reference: its prints are still beside the take
     if they were made, so no work is repeated (see `missing_prints`)."""
     def change(order):
         if not order["chosenHistory"]:
             raise GvoiceError("order.history_empty", order=order["key"])
         old = order["chosen"]
         target = order["chosenHistory"][-1]
-        if target is not None and _attempt(order, target)["state"] == "discarded":
-            raise GvoiceError("order.undo_discarded", attempt=target)
+        if target is not None:
+            item = _attempt(order, target)
+            if item["state"] == "discarded":
+                raise GvoiceError("order.undo_discarded", attempt=target)
+            blocked = filter_block(item)
+            if blocked and item.get("forcedReason") != blocked:
+                raise GvoiceError(blocked["code"], **blocked["params"])
         order["chosenHistory"].pop()
         order["chosen"] = target
         return {"old": old, "new": target}

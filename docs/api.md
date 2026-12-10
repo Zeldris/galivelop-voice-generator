@@ -23,6 +23,8 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   elegida, si cambia la huella o su modelo; si ya existe, la elige (409 `order.choose_discarded` si está
   descartada); sus tomas no tienen audio y se pueden elegir. Reenviar el mismo clip o huella con otro `locale` cambia el
   de su toma (las frases anteriores salen desfasadas). Elegir otra vez la toma ya elegida encola las huellas que falten.
+- Crear una voz diseñada (`designSheet`) sin `locale` se rechaza con 400 `order.locale_required`, sin guardar nada. Un
+  pedido ya guardado sin `locale` se sigue cargando y se puede reenviar.
 - Un segmento vacío en la ruta (`/api/projects//orders`) es 404 `api.not_found`; una sola barra final se tolera.
 - El cuerpo de una petición se lee según `Content-Length` y se descarta mientras F4 no lo use: por encima de 1 MiB, 413
   `api.body_too_large`; un `Content-Length` no numérico o negativo, 400 `api.bad_param`.

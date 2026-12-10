@@ -131,12 +131,20 @@ export function sheetFromFields(f) {
   return { sheet, badLine: bad };
 }
 
+/** La variante de un pedido de voz (obligatoria al crearlo, de ficha o de muestra). */
+function voiceLocale(f, order, bad) {
+  const locale = String(f.locale ?? '').trim();
+  if (!locale) bad('locale', 'required');
+  else if (!LOCALES.includes(locale)) bad('locale', 'locale', { locales: LOCALES.join(', ') });
+  else order.locale = locale;
+}
+
 /** Clave de una frase: `<voz>/<id>`. */
 export const lineKey = (voice, id) => `${String(voice || '').trim()}/${String(id || '').trim()}`;
 
 /**
  * Construye el cuerpo de POST …/orders a partir de los campos del formulario (todo texto, como salen de los inputs):
- *   voice: {type, key, testText, sheet: {gender…personality}, extra, seed, count}
+ *   voice: {type, key, locale, testText, sheet: {gender…personality}, extra, seed, count}
  *   voice con muestra (origin 'sample'): {type, key, origin, locale, sampleAudio, sampleText, sampleSource,
  *     sampleLicense}; sin ficha, texto de prueba, semilla ni tomas (se ignoran): pide `count` 1, que el servidor no usa
  *   line:  {type, voice, lineId, text, seed, count}
@@ -158,10 +166,7 @@ export function buildOrder(f, existingKeys = null) {
 
   if (type === 'voice' && f.origin === 'sample') {
     voiceKey(f, order, existingKeys, bad);
-    const locale = String(f.locale ?? '').trim();
-    if (!locale) bad('locale', 'required');
-    else if (!LOCALES.includes(locale)) bad('locale', 'locale', { locales: LOCALES.join(', ') });
-    else order.locale = locale;
+    voiceLocale(f, order, bad);
     const sample = {};
     for (const [field, name, max] of [['sampleAudio', 'audio', null], ['sampleText', 'text', MAX_SAMPLE_TEXT],
       ['sampleSource', 'source', MAX_SAMPLE_SOURCE], ['sampleLicense', 'license', MAX_SAMPLE_LICENSE]]) {
@@ -177,6 +182,7 @@ export function buildOrder(f, existingKeys = null) {
 
   if (type === 'voice') {
     voiceKey(f, order, existingKeys, bad);
+    voiceLocale(f, order, bad);
     const testText = String(f.testText ?? '').trim();
     if (!testText) bad('testText', 'required');
     else if (testText.length > MAX_TEST_TEXT) bad('testText', 'too_long', { max: MAX_TEST_TEXT });

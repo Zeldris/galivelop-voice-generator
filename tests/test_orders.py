@@ -80,6 +80,9 @@ class Base(unittest.TestCase):
     def made_line(self, key="narrator/intro-01", seed=3):
         spec = orders.attempt_specs(self.p, key, seed=seed)[0]
         spec["result"] = {"audio_ms": 500}
+        reference = next(a for a in orders.get(self.p, spec["voice"])["attempts"] if a["id"] == spec["reference"])
+        if "locale" in reference:  # as the worker does: a line is spoken with its reference take's locale
+            spec["locale"] = reference["locale"]
         return orders.add_attempt(self.p, key, spec)
 
     def code(self, call, *args, **kw):
@@ -89,6 +92,27 @@ class Base(unittest.TestCase):
 
 
 class SubmitTests(Base):
+    def test_a_new_designed_voice_needs_a_locale(self):
+        order = self.voice()
+        del order["locale"]
+        err = self.code(orders.submit, self.p, order)
+        self.assertEqual(err.code, "order.locale_required")
+        for lang in ("es", "en"):
+            self.assertIn("narrator", err.message(lang))
+            self.assertIn("gl-ES", err.message(lang))
+        self.assertEqual(orders.list_orders(self.p), [])
+
+    def test_a_stored_designed_voice_without_locale_still_loads_and_resubmits(self):
+        orders.submit(self.p, self.voice())
+        path = orders._order_file(self.p, "narrator")
+        record = json.loads(Path(path).read_text())
+        del record["locale"]
+        Path(path).write_text(json.dumps(record))
+        order = self.voice()
+        del order["locale"]
+        self.assertNotIn("locale", orders.get(self.p, "narrator"))
+        self.assertNotIn("locale", orders.submit(self.p, order))
+
     def test_create_voice(self):
         rec = orders.submit(self.p, self.voice())
         self.assertEqual((rec["key"], rec["type"], rec["attempts"], rec["chosen"], rec["chosenHistory"]),
@@ -693,6 +717,7 @@ class StaleTests(Base):
         orders.submit(self.p, self.line(key="orc/grunt", voice="orc", text="Grr."))
         spec = orders.attempt_specs(self.p, "orc/grunt")[0]
         spec["result"] = {"audio_ms": 100}
+        spec["locale"] = "en-US"
         orders.choose(self.p, "orc/grunt", orders.add_attempt(self.p, "orc/grunt", spec))
         orders.choose(self.p, "narrator", self.take(seed=9))
         self.assertEqual(orders.stale_lines(self.p, "narrator"), [])
@@ -721,6 +746,10 @@ class StaleTests(Base):
         self.assertEqual(orders.stale_lines(self.p, "narrator"), ["narrator/intro-01"])
 
     def test_old_take_without_locale_matches_a_voice_without_it(self):
+        def drop(record):  # as stored before a designed voice needed a locale
+            for each in [record] + record["attempts"]:
+                each.pop("locale", None)
+        orders._modify(self.p, "narrator", drop)
         n = self.made_line()
         orders.choose(self.p, "narrator/intro-01", n)
         self.assertNotIn("locale", orders.get(self.p, "narrator/intro-01")["attempts"][0])

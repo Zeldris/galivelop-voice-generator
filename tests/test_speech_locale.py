@@ -91,6 +91,11 @@ class FlowTests(WorkerBase):
         order.pop("$schema")
         return order
 
+    def old_voice(self):
+        """A designed voice stored without locale, from before creating one needed it."""
+        orders.submit(self.p, self.voice())
+        orders._modify(self.p, "narrator", lambda record: record.pop("locale"))
+
     def test_locale_is_stored_and_resubmit_without_it_keeps_it(self):
         self.assertEqual(orders.submit(self.p, self.lectora())["locale"], "es-ES")
         self.assertEqual(orders.get(self.p, "lectora-es")["locale"], "es-ES")
@@ -125,7 +130,8 @@ class FlowTests(WorkerBase):
         self.assertIn(ES_ES, orders.get(self.p, "lectora-es")["attempts"][0]["instruction"])
 
     def test_voice_without_locale_has_no_language_and_no_phrase(self):
-        self.push("narrator", seed=7)
+        self.old_voice()
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
         eng, seen = self.spy()
         self.run_worker(engine=eng)
         job, = seen["design"]
@@ -162,7 +168,11 @@ class FlowTests(WorkerBase):
         self.assertEqual(orders.get(self.p, "narrator/intro-01")["attempts"][0]["locale"], "en-GB")
 
     def test_line_of_a_voice_without_locale_has_no_language(self):
-        self.voice_done()
+        self.old_voice()
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
+        self.run_worker()
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
         orders.submit(self.p, self.line())
         queue.new_takes(self.p, "narrator/intro-01", seed=3)
         eng, seen = self.spy()

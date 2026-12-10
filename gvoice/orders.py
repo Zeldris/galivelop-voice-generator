@@ -244,7 +244,8 @@ def submit(project: str, order: dict) -> dict:
     (``order.voice_unknown`` / ``order.voice_not_fixed``). Resubmitting the same key replaces seed (a missing ``seed``
     clears it), testText and designSheet (voice) or voice and text (line), and keeps attempts, chosen and history;
     its type cannot change (``order.type_changed``). Does not enqueue. A voice resubmitted without ``locale`` keeps
-    the one it has (the UI form has no such field, so a resubmit must not wipe it); a new ``locale`` replaces it.
+    the one it has; a new ``locale`` replaces it. A new voice from a design sheet needs a ``locale``
+    (``order.locale_required``): without one the take filter could not judge its takes.
 
     A ``voice`` carries a ``designSheet`` + ``testText`` or a ``clip`` (``{audio, text, source?}``, ``audio`` relative
     to the project root: a PCM WAV of 3 to 30 s). A clip becomes take 1 (``origin: "clip"``, the audio copied to
@@ -306,6 +307,8 @@ def submit(project: str, order: dict) -> dict:
         except GvoiceError as exc:
             if exc.code != "order.unknown":
                 raise
+            if "designSheet" in fields and "locale" not in fields:  # only a new one: stored voices without it go on
+                raise GvoiceError("order.locale_required", order=key, locales=", ".join(speech_locale.LOCALES))
             record = {"key": key, "type": kind, "createdAt": now, "attempts": [], "chosen": None,
                       "chosenHistory": []}
         if record["type"] != kind:

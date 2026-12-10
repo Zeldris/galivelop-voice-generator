@@ -281,7 +281,7 @@ process.exit(0);
 
     def build(self, fields):
         """Run the real buildOrder on ``fields`` (a dict of form values) and return {body, errors}."""
-        return self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps(fields)}));")
+        return self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps({'locale': 'es-ES', **fields})}));")
 
     def assert_valid_order(self, body):
         errors = schema.validate(body["order"], schema.load_schema("order"))
@@ -296,12 +296,12 @@ process.exit(0);
         self.assertEqual(got["errors"], [])
         self.assertEqual(got["body"]["count"], 3)
         self.assertEqual(got["body"]["order"], {
-            "type": "voice", "key": "narrator", "testText": "The law admits no exceptions.", "seed": 1234,
+            "type": "voice", "key": "narrator", "locale": "es-ES", "testText": "The law admits no exceptions.", "seed": 1234,
             "designSheet": {"gender": "male", "age": "middle-aged adult", "tone": "authoritative", "extra": {"breathing": "audible between sentences"}}})
         self.assert_valid_order(got["body"])
         # without seed or extra attributes: no `seed` and no `extra`, and still valid (an empty sheet is allowed)
         minimal = self.build({"type": "voice", "key": "orc/boss", "testText": "Blood.", "seed": "", "count": ""})
-        self.assertEqual(minimal["body"]["order"], {"type": "voice", "key": "orc/boss", "testText": "Blood.", "designSheet": {}})
+        self.assertEqual(minimal["body"]["order"], {"type": "voice", "key": "orc/boss", "locale": "es-ES", "testText": "Blood.", "designSheet": {}})
         self.assertEqual(minimal["body"]["count"], 1)
         self.assert_valid_order(minimal["body"])
 
@@ -323,6 +323,21 @@ process.exit(0);
             "audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}, "count": 1})
         self.assert_valid_order(got["body"])
         self.assertEqual(self.build({**self.SAMPLE, "locale": "en-GB"})["body"]["order"]["locale"], "en-GB")
+
+    def test_a_designed_voice_needs_a_locale(self):
+        got = self.build({**self.VOICE, "locale": " "})
+        self.assertIsNone(got["body"])
+        self.assertEqual([(e["field"], e["code"]) for e in got["errors"]], [("locale", "required")])
+        bad = self.build({**self.VOICE, "locale": "fr-FR"})
+        self.assertEqual([(e["field"], e["code"]) for e in bad["errors"]], [("locale", "locale")])
+        mock = self.run_js(self.mock_script("""
+const url = '/api/projects/example-world/orders';
+const order = { type: 'voice', key: 'wizard', testText: 'Fly.', designSheet: {} };
+const send = async (o) => { const r = await call('POST', url, { order: o, count: 1 }); return [r.status, r.code || null]; };
+out({ none: await send(order), made: await send({ ...order, locale: 'en-GB' }), again: await send(order),
+  locale: (await call('GET', url + '/wizard')).json.locale });
+"""))
+        self.assertEqual(mock, {"none": [400, "order.locale_required"], "made": [200, None], "again": [200, None], "locale": "en-GB"})
 
     def test_build_sample_voice_rejects_missing_locale_and_fields_with_their_reason(self):
         got = self.build({**self.SAMPLE, "locale": " "})
@@ -385,7 +400,7 @@ process.exit(0);
         self.assertEqual(long_line["errors"], [{"field": "lineId", "code": "too_long", "params": {"max": 100}}])
 
     def codes(self, fields, existing=None):
-        got = self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps(fields)}, {json.dumps(existing)} === null ? null : new Set({json.dumps(existing)})));")
+        got = self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps({'locale': 'es-ES', **fields})}, {json.dumps(existing)} === null ? null : new Set({json.dumps(existing)})));")
         return got, [(e["field"], e["code"]) for e in got["errors"]]
 
     def test_line_voice_is_a_key_with_slashes(self):
@@ -485,7 +500,7 @@ out({
         got = self.run_js(self.mock_script("""
 const { buildOrder } = await mod('js/order-model.js');
 const send = async (fields) => { const { body } = buildOrder(fields); const r = await call('POST', '/api/projects/example-world/orders', body); return { status: r.status, code: r.code, entries: r.json.entries && r.json.entries.length }; };
-const voice = await send({ type: 'voice', key: 'wizard', testText: 'Fly.', sheet: { age: 'elderly man' }, count: '2' });
+const voice = await send({ type: 'voice', locale: 'es-ES', key: 'wizard', testText: 'Fly.', sheet: { age: 'elderly man' }, count: '2' });
 const line = await send({ type: 'line', voice: 'narrator', lineId: 'outro', text: 'The end.', count: '1' });
 const orphan = await send({ type: 'line', voice: 'wizard', lineId: 'a', text: 'x', count: '1' });
 const list = await call('GET', '/api/projects/example-world/orders?chosen=false');

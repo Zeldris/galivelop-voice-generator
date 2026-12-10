@@ -314,6 +314,10 @@ route('POST', '/api/projects/{p}/orders', async (c) => {
     // el audio del simulador es siempre el mismo: como orders.submit, otra transcripción o variante exige otro audio
     if (record && record.attempts.some((a) => a.source === 'sample' && (a.text !== sample.text.trim() || a.locale !== spec.locale))) return fail(c.lang, 409, 'order.sample_changed', { order: spec.key });
   } else if (record && record.sample) return fail(c.lang, 409, 'order.origin_changed', { order: spec.key, was: 'sample', new: 'sheet' });
+  if (!record && spec.type === 'voice' && !sample && !spec.locale) {   // como orders.submit: solo al crear
+    return fail(c.lang, 400, 'order.locale_required', { order: spec.key, locales: LOCALES.join(', ') });
+  }
+  if (spec.type === 'voice' && spec.locale !== undefined && !LOCALES.includes(spec.locale)) return fail(c.lang, 400, 'api.bad_param', { name: 'order' });
   if (!record) {
     record = { key: spec.key, type: spec.type, attempts: [], chosen: null, chosenHistory: [], createdAt: now() };
     orders[p].push(record);
@@ -327,7 +331,7 @@ route('POST', '/api/projects/{p}/orders', async (c) => {
     }
     return ok({ order: { ...view(p, record), warnings: [] }, entries: [], warnings: [] });
   }
-  Object.assign(record, spec.type === 'voice' ? { testText: spec.testText, designSheet: spec.designSheet } : { voice: spec.voice, text: spec.text }, { seed: spec.seed ?? null, updatedAt: now() });
+  Object.assign(record, spec.type === 'voice' ? { testText: spec.testText, designSheet: spec.designSheet } : { voice: spec.voice, text: spec.text }, spec.type === 'voice' && spec.locale ? { locale: spec.locale } : {}, { seed: spec.seed ?? null, updatedAt: now() });
   const entries = [];
   for (let i = 0; i < count; i++) entries.push(enqueueTake(p, record, record.seed === null ? null : record.seed + i));
   const warnings = record.type === 'voice' ? await warnView(c.lang, warningsOf(record.designSheet)) : [];

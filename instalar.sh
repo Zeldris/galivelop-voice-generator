@@ -2,6 +2,8 @@
 # Instala el motor real (qwentts.cpp) para galivelop-voice-generator (D17). Sin root. Idempotente. bash 3.2.
 #
 # Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run] [--help]
+#      bash instalar.sh --verif [--dry-run]    instala solo el filtro de tomas (verif/) en <datos>/engine/verif:
+#      venv, NISQA (pesos CC BY-NC-SA 4.0) y el modelo DNSMOS. GVOICE_VERIF_PYTHON elige el Python del venv.
 #
 # Entorno (se detecta; GVOICE_INSTALL_ENV=native|steamos|flatpak lo fuerza):
 #   flatpak  dentro de un Flatpak (VS Code en la Deck): el compilador del SDK ya está; los binarios se prueban en
@@ -20,11 +22,17 @@ SDK="org.freedesktop.Sdk//25.08"
 FLATHUB_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
 SPIRV_REPO="https://github.com/KhronosGroup/SPIRV-Headers"
 SPIRV_COMMIT="fbf86836"   # el del banco de la Deck (docs/investigacion/2026-10-25-banco-deck.md)
+# Filtro de tomas: el NISQA y el DNSMOS del venv con el que se calibraron los umbrales (2026-12-10).
+NISQA_REPO="https://github.com/gabrielmittag/NISQA.git"
+NISQA_COMMIT="fe84f0f252abec382b24367d5b22498a7ce34dbb"
+DNSMOS_URL="https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx"
+DNSMOS_SHA256="269fbebdb513aa23cddfbb593542ecc540284a91849ac50516870e1ac78f6edd"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CPU_ONLY=0
 SKIP_MODELS=0
 DRY=0
+VERIF=0
 
 # --- idioma de los mensajes ----------------------------------------------------------------------------------
 UI_LANG=es
@@ -44,19 +52,23 @@ usage() {
   if [ "$UI_LANG" = en ]; then
     cat <<'USAGE'
 Usage: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
+       bash instalar.sh --verif [--dry-run]
 
   --cpu-only      build only the CPU version (no Vulkan)
   --skip-models   do not download or verify the models (`python3 -m gvoice models fetch`)
   --dry-run       print every command ("DRY-RUN: ..." lines) without running it or touching the disk or the network
+  --verif         install only the take filter (verif/); NISQA weights are CC BY-NC-SA 4.0
   -h, --help      this help
 USAGE
   else
     cat <<'USAGE'
 Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
+       bash instalar.sh --verif [--dry-run]
 
   --cpu-only      compila solo la versión CPU (sin Vulkan)
   --skip-models   no baja ni verifica los modelos (`python3 -m gvoice models fetch`)
   --dry-run       imprime cada orden (líneas "DRY-RUN: ...") sin ejecutarla ni tocar disco ni red
+  --verif         instala solo el filtro de tomas (verif/); los pesos de NISQA son CC BY-NC-SA 4.0
   -h, --help      esta ayuda
 USAGE
   fi
@@ -70,6 +82,7 @@ while [ $# -gt 0 ]; do
     --cpu-only) CPU_ONLY=1 ;;
     --skip-models) SKIP_MODELS=1 ;;
     --dry-run) DRY=1 ;;
+    --verif) VERIF=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "instalar.sh: $(m 'opción desconocida' 'unknown option'): $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -254,6 +267,43 @@ build() {  # build <cpu|vulkan>
   collect "$dir"
 }
 
+# --- filtro de tomas (--verif) -------------------------------------------------------------------------------
+sha256_of() { python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
+
+install_verif() {
+  local dir="$ENGINE/verif" py="${GVOICE_VERIF_PYTHON:-}" model
+  if [ -z "$py" ]; then
+    if have python3.13; then py=python3.13; else py=python3; fi   # las versiones fijadas son de Python 3.13
+  fi
+  model="$dir/dnsmos/sig_bak_ovr.onnx"
+  say "$(m "AVISO de licencia: los pesos de NISQA son CC BY-NC-SA 4.0 (sin uso comercial). Solo para comprobar audios en esta máquina; no se distribuyen." \
+           "LICENCE warning: the NISQA weights are CC BY-NC-SA 4.0 (no commercial use). Only to check audio on this machine; they are not distributed.")"
+  run mkdir -p "$dir/dnsmos"
+  if [ ! -x "$dir/venv/bin/python" ]; then
+    run "$py" -m venv "$dir/venv"
+  fi
+  run "$dir/venv/bin/python" -m pip install -r "$ROOT/verif/requirements.txt"
+  if [ ! -d "$dir/nisqa/.git" ]; then
+    tool git clone "$NISQA_REPO" "$dir/nisqa"
+  fi
+  tool git -C "$dir/nisqa" checkout "$NISQA_COMMIT"
+  if [ ! -f "$model" ]; then
+    run curl -fL -o "$model.part" "$DNSMOS_URL"
+    if [ "$DRY" = 0 ] && [ "$(sha256_of "$model.part")" != "$DNSMOS_SHA256" ]; then
+      rm -f "$model.part"
+      die "$(m "el modelo DNSMOS descargado no es el esperado (sha256)" "the downloaded DNSMOS model is not the expected one (sha256)")"
+    fi
+    run mv "$model.part" "$model"
+  fi
+  if [ "$DRY" = 1 ]; then
+    say "$(m "--dry-run: no se ha instalado nada. El filtro quedaría en $dir" "--dry-run: nothing was installed. The filter would go to $dir")"
+  else
+    say "$(m "filtro instalado en $dir" "filter installed in $dir")"
+  fi
+  say "$(m "aparte: ffmpeg, whisper.cpp y sus modelos; sin ellos el filtro da veredicto error" \
+           "separate: ffmpeg, whisper.cpp and its models; without them the filter gives the verdict error")"
+}
+
 # --- prueba de arranque --------------------------------------------------------------------------------------
 smoke() {  # smoke <carpeta>
   local dir="$1" out rc=0
@@ -276,6 +326,11 @@ if [ "$DRY" = 1 ]; then
   say "$(m entorno environment): $ENV_KIND $(m '(--dry-run: solo se imprimen las órdenes)' '(--dry-run: the commands are only printed)')"
 else
   say "$(m entorno environment): $ENV_KIND"
+fi
+if [ "$VERIF" = 1 ]; then
+  if [ "$ENV_KIND" = steamos ]; then ensure_sdk; fi
+  install_verif
+  exit 0
 fi
 case "$ENV_KIND" in
   steamos) ensure_sdk ;;

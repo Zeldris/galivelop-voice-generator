@@ -1,0 +1,17 @@
+{
+  "$comment": "Grafías aceptadas por lengua, [guion o texto del motor, lo que escribe el ASR]: el WER se calcula con y sin ellas y vale el menor. De lote.py, lote_gl.py y lote_en.py de las tandas del Portal (2026-12-10); sin los nombres propios del Portal.",
+  "es": [
+    ["Estim Dek", "Steam Deck"], ["Clod Koud", "Claude Code"], ["Cláient Cénter", "Client Center"],
+    ["Cláient Cátcher", "Client Catcher"], ["lids", "leads"], ["yei iúnit", "JUnit"], ["Mokíto", "Mockito"],
+    ["vai test", "Vitest"], ["Olama", "Ollama"], ["Uirtz", "Wirtz"]
+  ],
+  "gl": [
+    ["Stim Dek", "Steam Deck"], ["Módel Átlas", "Model Atlas"], ["Divéloper", "Developer"],
+    ["Evaliuéitor", "Evaluator"], ["Cláient Cénter", "Client Center"], ["Cláient Cátcher", "Client Catcher"],
+    ["lids", "leads"], ["unha liña", "un galiña"], ["unha lista", "un galista"], ["unha soa", "un gaso á"],
+    ["vinteún", "vinte e un"]
+  ],
+  "en": [
+    ["zero point ten", "0.10"], ["zero point eleven", "0.11"]
+  ]
+}

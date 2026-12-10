@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Check result",
+  "description": "What the take filter (verif/gvoice_check.py) writes on stdout for a batch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "results"],
+  "properties": {
+    "version": {"const": 1},
+    "results": {"type": "array", "items": {"$ref": "#/$defs/result"}}
+  },
+  "$defs": {
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "verdict", "reasons", "warnings", "metrics", "verifier"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "verdict": {"enum": ["pass", "fail", "error"]},
+        "reasons": {"type": "array", "items": {"$ref": "#/$defs/reason"}},
+        "warnings": {"type": "array", "items": {"$ref": "#/$defs/reason"}},
+        "metrics": {"type": "object"},
+        "verifier": {"type": "string", "minLength": 1}
+      },
+      "if": {"properties": {"verdict": {"const": "pass"}}},
+      "then": {"properties": {"reasons": {"maxItems": 0}}},
+      "else": {"properties": {"reasons": {"minItems": 1}}}
+    },
+    "reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "detail"],
+      "properties": {
+        "code": {"enum": ["level", "wer", "omission", "duration", "pronunciation", "cuts", "clicks", "rhythm", "nisqa", "dnsmos", "locale_uncalibrated"]},
+        "detail": {"type": "string"}
+      }
+    }
+  }
+}

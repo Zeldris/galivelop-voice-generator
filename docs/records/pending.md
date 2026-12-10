@@ -161,5 +161,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **C7, leve de la revisión (2026-12-10):** `api-mock.js:459` el simulador deshace hacia cualquier toma `forced`; el núcleo la rechaza si cambió el motivo.
 - **C7, leves de la revisión (2026-12-10):** `take-card.js` `release()` y `compare-view.js` `releaseAudio` quitan `src` sin `audio.load()`; `docs/api.md` § undo no dice que una `forced` con el mismo motivo se acepta; comentarios «con audio» desfasados en `compare-model.js:7` y `order-view.js:162`.
 - **Q-29, leve de la revisión (2026-12-10):** las voces clonadas o de huella sin `locale` (y las diseñadas ya guardadas sin él) siguen llegando al filtro como `und`.
+- **P7, leves de la revisión (2026-12-10):** `gl-gu` nunca se nombra (la «u» que suena llega como inserción y solo las
+  sustituciones pasan por `_explain`); `ACCEPTED` en `phoneme_audit.py` repite que /ɟ/ vale para «ll», ya en `gl-ll` de
+  `gl.json`; `gl-s-sorda` no cuenta las vocales acentuadas («música»: s→z sale sin regla); «web» no está en
+  `FOREIGN_WORDS`; un sonido que sobra al final de una palabra se atribuye a la siguiente.
+- **Test intermitente** (2026-12-10, P7): `test_worker…test_killed_worker_leaves_no_lock…` falló una vez
+  (`machine_lock.busy()` False) y aislado pasó 2 de 2.
 - **P6, leve de la revisión (2026-12-10):** `testMap` de `.claude/gw.json` no lleva `verif/phonemes.py` ni `tests/fake_phonemes.py` a `test_recognizer.py` (archivo protegido: pedir permiso a la persona).
 - **P6, observación de la revisión (2026-12-10):** `recognizer.recognize` no toma el candado de la máquina ni vigila memoria (pico 2,2 GB): quien lo llame (P7/P9) pone candado y `on_tick`; su bucle de proceso es casi copia del de `verifier.check`.

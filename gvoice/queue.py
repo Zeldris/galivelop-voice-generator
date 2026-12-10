@@ -347,11 +347,11 @@ def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> d
     return dict(result, entries=[job] if job else [])
 
 
-def undo(project: str, key: str) -> dict:
+def undo(project: str, key: str, *, force: bool = False) -> dict:
     """`orders.undo` and, for a voice that goes back to a take without all its prints, the ``prints`` job of it."""
     kind = orders.get(project, key)["type"]
     if kind == "voice":
         engine.check_configured()
-    result = orders.undo(project, key)
+    result = orders.undo(project, key, force=force)
     job = enqueue_prints(project, key, result["new"]) if kind == "voice" and result["new"] is not None else None
     return dict(result, entries=[job] if job else [])

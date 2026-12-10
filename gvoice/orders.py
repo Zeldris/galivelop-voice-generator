@@ -790,15 +790,16 @@ def check_choosable(attempt: dict) -> None:
 
 def filter_block(attempt: dict):
     """Why the take filter keeps `attempt` from being elected, as ``{"code", "params"}`` of the error, or ``None``.
-    Only a take the queue generated (``queueEntry``) goes through the filter; ``pass`` and ``off`` are elected, and so
-    is anything when the machine profile has ``check: off``."""
+    Only a take the queue generated (``queueEntry``) goes through the filter; ``pass`` is elected, and so is anything
+    when the machine profile has ``check: off``. A take stored as ``off`` (generated with the filter off) has not been
+    judged: with the filter on it is unchecked."""
     if "queueEntry" not in attempt:
         return None
     check = attempt.get("check")
     verdict = check.get("verdict") if isinstance(check, dict) else None
-    if verdict in ("pass", "off") or limits.load_machine().get("check") == "off":
+    if verdict == "pass" or limits.load_machine().get("check") == "off":
         return None
-    if verdict is None:
+    if verdict in (None, "off"):
         return {"code": "order.choose_unchecked", "params": {"attempt": attempt["id"]}}
     reasons = ", ".join(dict.fromkeys(r["code"] for r in check.get("reasons", ()))) or "-"
     return {"code": "order.choose_failed",
@@ -843,28 +844,36 @@ def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> d
     return _modify(project, key, change)
 
 
-def undo(project: str, key: str) -> dict:
+def undo(project: str, key: str, *, force: bool = False) -> dict:
     """Pop the last chosen from the history (may be ``None``); returns ``{"old", "new"}``.
 
     Errors with ``order.history_empty`` if there is nothing to undo and ``order.undo_discarded`` if the previous
-    chosen is discarded, and with the error of `filter_block` if the filter blocks it, unless it was chosen with
-    ``--force`` for that same reason. Undoing a voice goes back to the previous reference: its prints are still beside the take
+    chosen is discarded. If the filter blocks it (`filter_block`) and it was not chosen with ``--force`` for that same
+    reason, it errors with ``order.undo_unchecked`` or ``order.undo_failed`` unless `force`, which stores ``forced``
+    and ``forcedReason`` as `choose` does (the codes there are those of `filter_block`) and adds ``forced`` to the
+    result. Undoing a voice goes back to the previous reference: its prints are still beside the take
     if they were made, so no work is repeated (see `missing_prints`)."""
     def change(order):
         if not order["chosenHistory"]:
             raise GvoiceError("order.history_empty", order=order["key"])
         old = order["chosen"]
         target = order["chosenHistory"][-1]
+        blocked = None
         if target is not None:
             item = _attempt(order, target)
             if item["state"] == "discarded":
                 raise GvoiceError("order.undo_discarded", attempt=target)
             blocked = filter_block(item)
-            if blocked and item.get("forcedReason") != blocked:
-                raise GvoiceError(blocked["code"], **blocked["params"])
+            if blocked and force:
+                item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
+            elif blocked and item.get("forcedReason") != blocked:
+                raise GvoiceError(blocked["code"].replace("choose_", "undo_"), **blocked["params"])
         order["chosenHistory"].pop()
         order["chosen"] = target
-        return {"old": old, "new": target}
+        result = {"old": old, "new": target}
+        if blocked and force:
+            result["forced"] = blocked
+        return result
 
     return _modify(project, key, change)
 

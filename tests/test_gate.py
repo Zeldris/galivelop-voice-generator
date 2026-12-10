@@ -62,12 +62,17 @@ class ChooseTests(GateBase):
                 self.assertEqual((error.params["verdict"], error.params["reasons"]),
                                  (verdict, {"fail": "wer", "error": "level"}[verdict]))
 
-    def test_pass_and_off_are_chosen(self):
+    def test_a_take_that_passes_is_chosen(self):
         self.made("pass")
         self.assertEqual(self.choose()["new"], 1)
+        self.assertNotIn("forced", self.narrator())
+
+    def test_a_take_made_with_the_filter_off_is_unchecked_once_it_is_on(self):
+        self.made(None)
         orders.set_check(self.p, "narrator", 1, orders.check_record("off"))
-        orders.undo(self.p, "narrator")
-        self.assertNotIn("forced", self.choose())
+        self.refused("order.choose_unchecked", self.choose)
+        self.profile(check="off")
+        self.assertEqual(self.choose()["new"], 1)
         self.assertNotIn("forced", self.narrator())
 
     def test_a_profile_with_the_filter_off_does_not_block(self):
@@ -137,8 +142,10 @@ class UndoTests(GateBase):
     def test_undo_does_not_bring_back_a_take_that_no_longer_passes(self):
         self.two()
         orders.set_check(self.p, "narrator", 1, orders.check_record("fail", [{"code": "wer", "detail": ""}]))
-        self.refused("order.choose_failed", queue.undo, self.p, "narrator")
+        self.refused("order.undo_failed", queue.undo, self.p, "narrator")
         orders.set_check(self.p, "narrator", 1, orders.check_record("off"))
+        self.refused("order.undo_unchecked", queue.undo, self.p, "narrator")
+        orders.set_check(self.p, "narrator", 1, orders.check_record("pass"))
         self.assertEqual(queue.undo(self.p, "narrator")["new"], 1)
 
     def test_undo_to_a_take_chosen_with_the_filter_off(self):
@@ -147,7 +154,7 @@ class UndoTests(GateBase):
         self.choose(1)
         self.choose(2)
         self.profile(check="required")
-        self.refused("order.choose_unchecked", queue.undo, self.p, "narrator")
+        self.refused("order.undo_unchecked", queue.undo, self.p, "narrator")
 
     def test_undo_brings_back_a_forced_take_unless_its_verdict_changed(self):
         self.made(None, count=2)
@@ -156,7 +163,18 @@ class UndoTests(GateBase):
         self.assertEqual(queue.undo(self.p, "narrator")["new"], 1)
         self.choose(2, force=True)
         orders.set_check(self.p, "narrator", 1, orders.check_record("fail", [{"code": "wer", "detail": ""}]))
-        self.refused("order.choose_failed", queue.undo, self.p, "narrator")
+        self.refused("order.undo_failed", queue.undo, self.p, "narrator")
+
+    def test_undo_force_goes_back_and_records_why(self):
+        self.two()
+        orders.set_check(self.p, "narrator", 1, orders.check_record("fail", [{"code": "wer", "detail": ""}]))
+        out = self.cli("undo", self.p, "narrator", code=1)
+        self.assertIn("gvoice undo --force", out)
+        self.assertEqual(self.chosen(), 2)
+        self.assertIn("Chosen with --force", self.cli("undo", self.p, "narrator", "--force"))
+        take = self.narrator()
+        reason = {"code": "order.choose_failed", "params": {"attempt": 1, "verdict": "fail", "reasons": "wer"}}
+        self.assertEqual((self.chosen(), take["forced"], take["forcedReason"]), (1, True, reason))
 
     def test_undo_to_nothing_is_not_gated(self):
         self.made(None)
@@ -265,10 +283,11 @@ class ShowTests(GateBase):
         self.assertEqual(self.chosen(), 1)
 
     def test_texts_in_both_languages(self):
-        for code in ("order.choose_unchecked", "order.choose_failed"):
-            for lang in ("es", "en"):
-                text = i18n.t("error." + code, lang, attempt=1, verdict="fail", reasons="wer")
-                self.assertIn("--force", text)
+        for command in ("choose", "undo"):
+            for code in ("unchecked", "failed"):
+                for lang in ("es", "en"):
+                    text = i18n.t(f"error.order.{command}_{code}", lang, attempt=1, verdict="fail", reasons="wer")
+                    self.assertIn(f"gvoice {command} --force", text)
 
 
 if __name__ == "__main__":

@@ -106,7 +106,8 @@ def _build(lang: str) -> argparse.ArgumentParser:
     leaf(top, "choose", "cli.cmd.choose", project, okey, attempt,
          opt("--force", "cli.arg.force", action="store_true"))
     leaf(top, "check", "cli.cmd.check", project, arg("keys", "cli.arg.keys", nargs="*"))
-    leaf(top, "undo", "cli.cmd.undo", project, okey)
+    leaf(top, "undo", "cli.cmd.undo", project, okey,
+         opt("--force", "cli.arg.undo_force", action="store_true"))
 
     g = group(top, "queue", "cli.cmd.queue")
     leaf(g, "list", "cli.cmd.queue_list", opt("--state", "cli.arg.queue_state", choices=queue.STATES))
@@ -398,7 +399,7 @@ def _choose_undo(args, out: _Out) -> None:
     if args.cmd == "choose":
         result = queue.choose(args.project, args.key, args.attempt, force=args.force)
     else:
-        result = queue.undo(args.project, args.key)
+        result = queue.undo(args.project, args.key, force=args.force)
     if out.as_json:
         out.data(dict(result, entries=[queue.entry_view(e, out.lang) for e in result["entries"]]))
         return

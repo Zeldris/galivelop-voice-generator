@@ -657,6 +657,7 @@
   "ui.take.filterForced": "Aceptada con --force: se puede oír porque se aceptó a propósito.",
   "ui.take.notPlayable": "No se puede oír: no ha pasado el filtro.",
   "ui.take.chooseFiltered": "Sin pasar el filtro no se puede elegir.",
+  "ui.take.chooseForcedOnly": "Se puede oír, pero para elegirla hay que usar gvoice choose --force en la terminal.",
   "warning.take.too_fast": "La toma es muy rápida ({value} ms por carácter, por debajo de {limit}): puede comerse palabras o sonar atropellada.",
   "warning.take.too_slow": "La toma es muy lenta ({value} ms por carácter, por encima de {limit}): puede arrastrarse o llevar pausas largas.",
   "warning.take.long_silence": "Hay un silencio de {value} ms dentro de la toma (límite {limit} ms).",

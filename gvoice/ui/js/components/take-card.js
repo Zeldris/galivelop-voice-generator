@@ -13,7 +13,7 @@ import { api } from '../api.js';
 import { busy } from '../async-guard.js';
 import { icon } from './icons.js';
 import { createWaveform } from './waveform.js';
-import { bucketsFor, canChoose, canMakePrints, hasAudio, isPlayable, isPrintTake, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
+import { bucketsFor, canChoose, canMakePrints, hasAudio, isEligible, isPlayable, isPrintTake, isSampleTake, LISTENING_MARKS, listeningRows, printStates, takeChecks, takeState } from '../take-model.js';
 import { warningList } from './sheet-warnings.js';
 
 const PRINT_KEY = { done: 'ui.take.print.done', running: 'ui.take.print.running', queued: 'ui.take.print.queued', pending: 'ui.take.print.pending' };
@@ -260,7 +260,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
     chooseBtn.disabled = !mayChoose();
     replace(chooseLabel, t(makePrints ? 'ui.take.makePrints' : 'ui.take.choose'));
     replace(noAudio, t(isPrintTake(take) ? 'ui.take.printOnly' : hasAudio(take) ? 'ui.take.notPlayable' : 'ui.take.noAudio'));
-    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible && !isPrintTake(take) ? t(hasAudio(take) ? 'ui.take.chooseFiltered' : 'ui.take.chooseNoAudio') : null);
+    replace(why, chosen ? null : state === 'discarded' ? t('ui.take.chooseDiscarded') : !audible && !isPrintTake(take) ? t(hasAudio(take) ? 'ui.take.chooseFiltered' : 'ui.take.chooseNoAudio') : audible && !isEligible(take) ? t('ui.take.chooseForcedOnly') : null);
     why.hidden = !why.firstChild;
     paintFilter();
     const checks = takeChecks(take);

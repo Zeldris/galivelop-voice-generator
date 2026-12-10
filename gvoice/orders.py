@@ -810,8 +810,9 @@ def filter_block(attempt: dict):
 
 
 def take_gate(attempt: dict) -> dict:
-    """What the interface is told about the take filter: ``{"playable", "verdict"}``. A take can be heard when
-    `filter_block` lets it through or it was accepted with ``--force``. `verdict` is ``None`` for a take the filter
+    """What the interface is told about the take filter: ``{"playable", "eligible", "verdict"}``. A take can be heard
+    when `filter_block` lets it through or it was accepted with ``--force``; it can be chosen without ``--force``
+    only when `filter_block` lets it through (`eligible`). `verdict` is ``None`` for a take the filter
     never judges, else ``pass``, ``fail``, ``error``, ``off`` (filter off) or ``unchecked``."""
     verdict = None
     if "queueEntry" in attempt:
@@ -819,7 +820,8 @@ def take_gate(attempt: dict) -> dict:
         verdict = check.get("verdict") if isinstance(check, dict) else None
         if verdict is None or (verdict == "off" and limits.load_machine().get("check") != "off"):
             verdict = "unchecked"
-    return {"playable": bool(attempt.get("forced")) or filter_block(attempt) is None, "verdict": verdict}
+    eligible = filter_block(attempt) is None
+    return {"playable": bool(attempt.get("forced")) or eligible, "eligible": eligible, "verdict": verdict}
 
 
 def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:

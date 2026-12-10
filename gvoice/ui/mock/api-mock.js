@@ -184,7 +184,7 @@ function listeningSummary(a) {
    tests/test_ui_js.py): solo juzga las tomas que generó la cola (`queueEntry`). */
 const blocked = (a) => 'queueEntry' in a && !(a.check && a.check.verdict === 'pass');
 const verdictOf = (a) => (!('queueEntry' in a) ? null : !a.check || a.check.verdict === 'off' ? 'unchecked' : a.check.verdict);
-export const gateOf = (a) => ({ playable: !!a.forced || !blocked(a), verdict: verdictOf(a) });
+export const gateOf = (a) => ({ playable: !!a.forced || !blocked(a), eligible: !blocked(a), verdict: verdictOf(a) });
 /* El error con que `choose` (`order.choose_*`) y `undo` (`order.undo_*`) rechazan la toma. */
 function refusal(lang, verb, a) {
   const verdict = verdictOf(a);

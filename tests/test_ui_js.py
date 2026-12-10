@@ -2225,7 +2225,7 @@ out(r);
 const m = await mod('js/take-model.js');
 const { keyAction } = await mod('js/components/shortcuts.js');
 const order = { chosen: 2, chosenHistory: [null, 1] };
-const gate = { playable: true };
+const gate = { playable: true, eligible: true };
 const takes = [{ id: 1, state: 'discarded', audioMs: 10, gate }, { id: 2, state: 'candidate', audioMs: 10, gate }, { id: 3, state: 'new', gate }, { id: 4, state: 'new', audioMs: 5, gate }];
 const entries = [{ kind: 'prints', take: 4, state: 'running' }, { kind: 'prints', take: 3, state: 'queued' }, { kind: 'line', state: 'queued' }, { kind: 'check', take: 4, state: 'queued' }];
 out({
@@ -2258,7 +2258,7 @@ out({
         got = self.run_js("""
 const m = await mod('js/take-model.js');
 const { pickPair } = await mod('js/compare-model.js');
-const t = (id, playable) => ({ id, state: 'new', audioMs: 10, ...(playable === undefined ? {} : { gate: { playable } }) });
+const t = (id, playable) => ({ id, state: 'new', audioMs: 10, ...(playable === undefined ? {} : { gate: { playable, eligible: playable } }) });
 const takes = [t(1, true), t(2, false), t(3), t(4, true)];
 const order = { chosen: null, attempts: takes };
 out({ playable: takes.map(m.isPlayable), choose: takes.map((x) => m.canChoose(order, x)),
@@ -2296,6 +2296,23 @@ out(r);
                 self.assertIn(verdict, seen["box"])
                 self.assertIn(reason, seen["box"])
                 self.assertTrue(seen["okBox"])  # a take the filter never judges says nothing
+
+    def test_a_forced_take_can_be_heard_but_not_chosen_from_the_interface(self):
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
+const m = await mod('js/take-model.js');
+const real = api.order;
+api.order = async (...a) => { const o = structuredClone(await real(...a)); o.attempts[1].forced = true; o.attempts[1].gate = mock.gateOf(o.attempts[1]); return o; };
+const view = await mountLoose('narrator/intro-01');
+await until(() => audioOf(view, 2).src);
+const card = cardOf(view, 2);
+const o = await api.order('example-world', 'narrator/intro-01');
+out({ playable: m.isPlayable(o.attempts[1]), choose: m.canChoose(o, o.attempts[1]),
+  disabled: card.find((e) => e.tag === 'button' && e.className.includes('btn-primary'))[0].disabled,
+  why: card.find((e) => e.className.split(' ').includes('take-why'))[0].textContent });
+view.cleanup();
+""")
+        self.assertEqual((got["playable"], got["choose"], got["disabled"]), (True, False, True))
+        self.assertIn("gvoice choose --force", got["why"])
 
     def test_a_player_is_released_when_the_filter_stops_its_take(self):
         got = self.run_js(self.ORDER_ENV + self.LOOSE + """
@@ -2337,7 +2354,7 @@ out({ status: res.status, code: res.json.error.code, message: res.json.error.mes
     def test_compare_model_picks_the_pair_and_the_switch_point(self):
         got = self.run_js("""
 const { pickPair, switchPoint } = await mod('js/compare-model.js');
-const t = (id, audioMs = 1000) => (audioMs === null ? { id } : { id, audioMs, gate: { playable: true } });
+const t = (id, audioMs = 1000) => (audioMs === null ? { id } : { id, audioMs, gate: { playable: true, eligible: true } });
 const order = (chosen, ...attempts) => ({ chosen, attempts });
 const four = order(3, t(1), t(2, null), t(3), t(4));
 out({

@@ -257,7 +257,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-29
 - Refs: C6
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: Una voz diseñada sin locale va al filtro como 'und', queda en error y con la puerta de C6b pediría --force. a) exigir locale al crear la voz; b) suponer un idioma por defecto
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-10

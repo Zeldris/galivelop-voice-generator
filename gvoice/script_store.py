@@ -4,7 +4,7 @@
 `<slug>/<nn-section>`. Every chunk keeps its text with the whitespace normalised; a Galician one also keeps the
 phonemes Cotovía expects per word (`words`) and where the rules of `gvoice.phonetics` apply (`expected`, with their
 `rulesVersion`). The other languages have no phonemes yet (P9). Text is stored in NFC, so `expected` positions
-match it. A chunk whose text changed keeps in `previous` the text and phonemes it had, until the next change, so the
+match it, and without soft hyphens, which would hide a word from the rules. A chunk whose text changed keeps in `previous` the text and phonemes it had, until the next change, so the
 audit can see it; while a changed text still has no phonemes, `previous` stays the last one that had them.
 
 `update` brings the store up to date with the scripts of today and says what differs.
@@ -132,7 +132,7 @@ def update(project: str, texts: dict, pages=None, keep=()) -> Report:
     report = Report()
     wanted, held = {}, set()
     for (lang, key), text in texts.items():
-        text = " ".join(unicodedata.normalize("NFC", text).split())
+        text = " ".join(unicodedata.normalize("NFC", text).replace("\u00ad", "").split())
         if not _valid_key(lang, key):
             report.skipped.append((lang, key))
             held.add((lang,) + _split(key)[:2])

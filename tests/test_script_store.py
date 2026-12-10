@@ -237,6 +237,12 @@ class Store(unittest.TestCase):
         report = S.update("p", {("gl", "a/01-x"): "rúa xente"})
         self.assertEqual((report.changed, report.unchanged), ([], 1))
 
+    def test_soft_hyphen_is_not_stored_and_does_not_hide_a_word_from_the_rules(self):
+        S.update("p", {("gl", "a/01-x"): "un\u00adha casa"})
+        gl = self.entry("gl", "a/01-x")
+        self.assertEqual(gl["text"], "unha casa")
+        self.assertIn("gl-nh", [e["rule"] for e in gl["expected"]])
+
     def test_invalid_key_is_skipped_and_the_rest_saved(self):
         for bad in ("a/02-sección", "a/02-Y", "a/02-y_z", "a/../x", "a/" + "x" * 100):
             with self.subTest(bad):

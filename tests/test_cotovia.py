@@ -42,6 +42,16 @@ class ParseTest(unittest.TestCase):
         self.assertEqual([w.text for w in words], ["1,5", "A"])
         self.assertEqual("".join(words[0].phones), "uŋkomaθiŋko")
 
+    def test_ll_or_y_comes_from_the_expanded_form(self):
+        output = "1000000\tuN miZoN\nYago\tZa^Go\n"
+        for expanded in ("un millón yago \n", ""):  # without it, the written word has to do
+            with self.subTest(expanded=expanded):
+                words = cotovia.parse(output, expanded)
+                self.assertEqual("".join(words[0].phones), "uŋmiʎoŋ")
+                self.assertEqual(words[1].phones[0], "ʝ")
+        # a word whose expansion differs from its spelling
+        self.assertEqual(cotovia.parse("X\tZa\n", "ya")[0].phones, ("ʝ", "a"))
+
     def test_line_without_tab_is_an_error(self):
         with self.assertRaises(GvoiceError) as ctx:
             cotovia.parse("cotovia: cannot open the data\n")
@@ -70,6 +80,35 @@ class TranscribeTest(unittest.TestCase):
         self.assertEqual(cotovia.transcribe("A “rúa”\nnova…"), [cotovia.Word("rúa", ("r", "u", "a"))])
         self.assertEqual(self.got.read_bytes(), 'A "rúa" nova...\n'.encode("latin-1"))
 
+    def test_the_expanded_text_is_asked_for_ll_and_y(self):
+        pre = self.tmp / "pre.txt"
+        pre.write_bytes("ya\n".encode("latin-1"))
+        self.out.write_bytes(b"X\tZa\n")
+        with mock.patch.dict(os.environ, {"FAKE_COTOVIA_PRE": str(pre)}):
+            self.assertEqual(cotovia.transcribe("X"), [cotovia.Word("X", ("ʝ", "a"))])
+
+    def test_what_cotovia_would_lose_is_written_out(self):
+        for text, sent in (("Straße", "Strasse"), ("5 m² e 1 km³", "5 metros cadrados e 1 quilómetro cúbico"),
+                           ("1,5m²", "1,5 metros cadrados"), ("20 °C, 1°F", "20 graos Celsius, 1 grao Fahrenheit"),
+                           ("3×4 ±1", "3 por 4 máis menos 1"), ("o 1.º e a 2.ª, n.º 5", "o 1º e a 2ª, n.º 5"),
+                           ("mun\u00addo", "mundo"), ("ola\tmundo\r\n\x0cxa", "ola mundo xa"),
+                           ("col·legi Paral·lel · AL·LOT", "colegi Paralel · ALOT"),
+                           ("o 2º curso, n.º C", "o 2º curso, n.º C")):
+            with self.subTest(text=text):
+                cotovia.transcribe(text)
+                self.assertEqual(self.got.read_bytes(), (sent + "\n").encode("latin-1"))
+
+    def test_what_has_no_single_reading_is_an_error(self):
+        for text, chars in (("Øre", "Ø"), ("Åland", "Å"), ("m²", "²"), ("x²", "²"), ("a 20°", "°"), ("½ hora", "½"),
+                            ("2× máis", "×"), ("£5", "£"), ("Steam®", "®"), ("o 5 º", "º"),
+                            ("ola\x00 mundo enteiro", "U+0000"), ("a\x7fb\x9f", "U+007F U+009F"),
+                            ("a\u200bb\ufeff", "U+200B U+FEFF"), ("ca¸sa", "¸"), ("ca¨sa", "¨"),
+                            ("ca¦sa", "¦"), ("ca¯sa", "¯"), ("ca·sa", "·"), ("a 20ºC", "º"), ("a 20º C", "º"),
+                            ("a 20 ºF", "º"), ("en (ºC)", "º"), ("a 1.ºC", "º")):
+            with self.subTest(text=text):
+                self.assertEqual(self.assertCode("cotovia.bad_text", text).params["chars"], chars)
+                self.assertFalse(self.got.exists())
+
     def test_nothing_to_say_runs_nothing(self):
         self.assertEqual(cotovia.transcribe(" ¡…! "), [])
         self.assertFalse(self.got.exists())
@@ -97,6 +136,14 @@ class RealCotoviaTest(unittest.TestCase):
             words = cotovia.transcribe("A xente quere unha rúa.")
         self.assertEqual([w.text for w in words], ["A", "xente", "quere", "unha", "rúa"])
         self.assertEqual("".join(words[1].phones), "ʃente")
+
+    def test_ll_and_y_of_expansions_with_the_installed_binary(self):
+        with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: ""}):
+            words = cotovia.transcribe("Sr. Yago, 1.000.000 de ç e 3.º")
+        said = {w.text: "".join(w.phones) for w in words}
+        self.assertEqual((said["1000000"], said["Yago"][0]), ("uŋmiʎon", "ʝ"))
+        self.assertIn("ʎ", said["ç"])
+        self.assertTrue(said["3º"].startswith("teɾ"), said)
 
 
 if __name__ == "__main__":

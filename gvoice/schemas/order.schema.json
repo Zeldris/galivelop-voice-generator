@@ -34,7 +34,7 @@
     },
     "locale": {
       "$ref": "common.schema.json#/$defs/locale",
-      "description": "voice: language variant (required with a sample, and to create a voice from a design sheet; optional with a clip or a print); a line takes the one of its voice."
+      "description": "voice: language variant (required to create a voice, and always with a sample; may be left out when resubmitting one that exists); a line takes the one of its voice."
     },
     "designSheet": {
       "$ref": "design-sheet.schema.json",

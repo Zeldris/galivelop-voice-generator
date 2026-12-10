@@ -32,8 +32,8 @@ It leaves `qwen-tts` and `qwen-codec` in `<data>/engine/bin-cpu/` and `bin-vulka
 ```sh
 python3 -m gvoice project add <folder>               # folder with galivelop-voices.json
 python3 -m gvoice order submit <project> examples/order-voice.json   # shows the design sheet warnings
-python3 -m gvoice voice clone <project> reader clips/voice.wav --text clips/voice.txt   # voice from a clip (take 1; `--locale`, `--source`)
-python3 -m gvoice voice import-print <project> storyteller storyteller.spk --model 0.6b-base   # voice from a bare speaker print; its lines are only made with that model
+python3 -m gvoice voice clone <project> reader clips/voice.wav --text clips/voice.txt --locale es-ES   # voice from a clip (take 1; `--source`; `--locale` required for a new voice)
+python3 -m gvoice voice import-print <project> storyteller storyteller.spk --model 0.6b-base --locale es-ES   # voice from a bare speaker print; its lines are only made with that model
 python3 -m gvoice work                               # process the queue until it is empty
 python3 -m gvoice order show <project> narrator      # takes, voice prints and stale lines
 python3 -m gvoice choose <project> narrator 1        # fixes the voice and queues its prints
@@ -81,7 +81,7 @@ Schemas in `gvoice/schemas/`:
 | Document | Schema |
 |---|---|
 | Project configuration `galivelop-voices.json` | `project-config.schema.json` |
-| Order (`voice` or `line`; `sound` is reserved for F7). A new `voice` requires `locale`, with a design sheet or a sample (`es-ES`, `es-419`, `en-US`, `en-GB`, `gl-ES`): it sets the engine language and a fixed phrase in the instruct; a `line` takes the one of its voice. Example: `examples/order-voice-lectora-es.json` | `order.schema.json` |
+| Order (`voice` or `line`; `sound` is reserved for F7). A new `voice` requires `locale`, whether it comes from a design sheet, a sample, a clip or a print (`es-ES`, `es-419`, `en-US`, `en-GB`, `gl-ES`): it sets the engine language and a fixed phrase in the instruct; a `line` takes the one of its voice. Example: `examples/order-voice-lectora-es.json` | `order.schema.json` |
 | Machine profile | `machine-profile.schema.json` |
 | Design sheet (the 12 keys plus `extra`) | `design-sheet.schema.json` |
 | Effect chain (closed vocabulary) | `effect-chain.schema.json` |

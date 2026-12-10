@@ -398,7 +398,7 @@ class CorrectedClipTests(WorkerBase):
             w.setsampwidth(2)
             w.setframerate(8000)
             w.writeframes(b"\x10\x00" * 8000 * 4)
-        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "locale": "es-ES", "clip": {"audio": "voz.wav", "text": text}})
 
     def test_text_corrected_while_the_prints_job_runs_redoes_them(self):
         self.clip("viejo")
@@ -491,7 +491,7 @@ class LineTests(WorkerBase):
         spk = self.tmp / "world" / "lectora.spk"
         spk.parent.mkdir(parents=True, exist_ok=True)
         spk.write_bytes(b"FAKE-SPK\nabc\n")
-        orders.submit(self.p, {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "locale": "es-ES", "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
         orders.submit(self.p, self.line())
         queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
         seen = []
@@ -510,7 +510,7 @@ class LineTests(WorkerBase):
         spk = self.tmp / "world" / "lectora.spk"
         spk.parent.mkdir(parents=True, exist_ok=True)
         spk.write_bytes(b"FAKE-SPK\nabc\n")
-        orders.submit(self.p, {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": "1.7b-base"}})
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "locale": "es-ES", "print": {"spk": "lectora.spk", "model": "1.7b-base"}})
         orders.submit(self.p, self.line())
         queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
         self.run_worker()
@@ -525,7 +525,7 @@ class LineTests(WorkerBase):
         spk = self.tmp / "world" / "lectora.spk"
         spk.parent.mkdir(parents=True, exist_ok=True)
         spk.write_bytes(b"FAKE-SPK\nabc\n")
-        record = orders.submit(self.p, {"key": "narrator", "type": "voice",
+        record = orders.submit(self.p, {"key": "narrator", "type": "voice", "locale": "es-ES",
                                         "print": {"spk": "lectora.spk", "model": "0.6b-base"}})
         orders.submit(self.p, self.line())
         queue.enqueue(self.p, "narrator/intro-01", orders.attempt_specs(self.p, "narrator/intro-01", seed=3))
@@ -603,7 +603,7 @@ class LineTests(WorkerBase):
 
     def test_an_imported_take_cannot_be_replayed(self):
         make_wav(self.tmp / "world" / "voz.wav", ms=5000)
-        orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": "Hola."}})
+        orders.submit(self.p, {"key": "narrator", "type": "voice", "locale": "es-ES", "clip": {"audio": "voz.wav", "text": "Hola."}})
         with self.assertRaises(GvoiceError) as ctx:
             replay.replay(self.p, "narrator", 1)
         self.assertEqual(ctx.exception.code, "take.replay_imported")

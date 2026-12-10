@@ -100,7 +100,7 @@ class VerdictTests(CheckBase):
     def test_a_clip_take_is_not_checked(self):
         (self.root / "clips").mkdir()
         make_wav(self.root / "clips" / "a.wav", ms=4000)
-        order = {"key": "human", "type": "voice", "clip": {"audio": "clips/a.wav", "text": "Hola."}}
+        order = {"key": "human", "type": "voice", "locale": "es-ES", "clip": {"audio": "clips/a.wav", "text": "Hola."}}
         queue.submit_order(self.p, order)
         queue.choose(self.p, "human", 1)
         self.run_worker()

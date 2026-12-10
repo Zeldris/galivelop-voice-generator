@@ -27,6 +27,13 @@ def make_wav(path, ms=500, rate=16000, value=0):
     return str(path)
 
 
+def with_locale(project, order):
+    """A voice that does not exist yet needs a locale; a resubmit is left as it is."""
+    if all(o["key"] != order["key"] for o in orders.list_orders(project)):
+        order.setdefault("locale", "es-ES")
+    return order
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -101,6 +108,20 @@ class SubmitTests(Base):
             self.assertIn("narrator", err.message(lang))
             self.assertIn("gl-ES", err.message(lang))
         self.assertEqual(orders.list_orders(self.p), [])
+
+    def test_a_new_clip_or_print_voice_needs_a_locale_too(self):
+        for fields in ({"clip": {"audio": "a.wav", "text": "Hola."}}, {"print": {"spk": "a.spk", "model": "0.6b-base"}}):
+            with wave.open(str(self.tmp / "world" / "a.wav"), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(8000)
+                w.writeframes(b"\x10\x00" * 8000 * 4)
+            (self.tmp / "world" / "a.spk").write_bytes(b"FAKE-SPK\n")
+            order = dict(fields, key="nova", type="voice")
+            with self.assertRaises(GvoiceError) as ctx:
+                orders.submit(self.p, order)
+            self.assertEqual(ctx.exception.code, "order.locale_required")
+            self.assertNotIn("nova", [o["key"] for o in orders.list_orders(self.p)])
 
     def test_a_stored_designed_voice_without_locale_still_loads_and_resubmits(self):
         orders.submit(self.p, self.voice())
@@ -586,8 +607,8 @@ class ClonedVoiceResubmitTests(Base):
         return name
 
     def printed(self, model="0.6b-base", data=b"FAKE-SPK\nabc\n", name="lectora.spk"):
-        return orders.submit(self.p, {"key": "narrator", "type": "voice",
-                                      "print": {"spk": self.put(name, data), "model": model}})
+        return orders.submit(self.p, with_locale(self.p, {"key": "narrator", "type": "voice",
+                                                          "print": {"spk": self.put(name, data), "model": model}}))
 
     def clip(self, text):
         with wave.open(str(self.tmp / "world" / "voz.wav"), "wb") as w:
@@ -595,7 +616,8 @@ class ClonedVoiceResubmitTests(Base):
             w.setsampwidth(2)
             w.setframerate(8000)
             w.writeframes(b"\x10\x00" * 8000 * 4)
-        return orders.submit(self.p, {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}})
+        order = {"key": "narrator", "type": "voice", "clip": {"audio": "voz.wav", "text": text}}
+        return orders.submit(self.p, with_locale(self.p, order))
 
     def test_a_print_take_can_be_chosen_again(self):
         self.printed()
@@ -631,8 +653,8 @@ class ClonedVoiceResubmitTests(Base):
 class PrintReimportTests(Base):
     def printed(self, model):
         (self.tmp / "world" / "lectora.spk").write_bytes(b"FAKE-SPK\nabc\n")
-        return orders.submit(self.p, {"key": "narrator", "type": "voice",
-                                      "print": {"spk": "lectora.spk", "model": model}})
+        order = {"key": "narrator", "type": "voice", "print": {"spk": "lectora.spk", "model": model}}
+        return orders.submit(self.p, with_locale(self.p, order))
 
     def test_reimporting_an_earlier_print_chooses_its_take(self):
         self.printed("0.6b-base")
@@ -801,7 +823,7 @@ class ClipTests(Base):
     def clip_order(self, audio="clip.wav", **changes):
         order = {"key": "narrator", "type": "voice", "clip": {"audio": audio, "text": "Hola a todos."}}
         order.update(changes)
-        return order
+        return with_locale(self.p, order)
 
     def test_say_and_split_are_for_lines_and_a_resubmit_clears_them(self):
         self.fixed_voice()
@@ -923,7 +945,7 @@ class PrintOnlyTests(ClipTests):
     def print_order(self, spk="lectora.spk", **changes):
         order = {"key": "lectora", "type": "voice", "print": {"spk": spk, "model": "0.6b-base"}}
         order.update(changes)
-        return order
+        return with_locale(self.p, order)
 
     def test_print_makes_take_one_chosen_without_audio(self):
         rec = orders.submit(self.p, self.print_order(self.spk(), locale="es-ES"))

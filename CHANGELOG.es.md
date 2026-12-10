@@ -36,8 +36,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
-- Crear una voz desde una ficha de diseño exige `locale` (`order.locale_required`; el formulario de la interfaz lo pide),
-  para que ninguna nueva llegue al filtro de tomas sin idioma. Los pedidos guardados sin él se siguen cargando.
+- Crear una voz (de ficha, de clip o de huella) exige `locale` (`order.locale_required`; el formulario de la interfaz lo
+  pide, `voice clone` y `voice import-print` lo toman de `--locale`), para que ninguna nueva llegue al filtro de tomas
+  sin idioma. Los pedidos guardados sin él se siguen cargando.
 - grun vendorizado desde galivelop-runtime 0.6 (grun 0.1.0): reservas, plazas, registro de apps y `grun status`.
 
 ### Retirado

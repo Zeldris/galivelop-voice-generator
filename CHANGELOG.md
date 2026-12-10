@@ -36,8 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Creating a voice from a design sheet needs a `locale` (`order.locale_required`; the UI form asks for it), so that no
-  new one reaches the take filter without a language. Stored orders without it still load.
+- Creating a voice (design sheet, clip or print) needs a `locale` (`order.locale_required`; the UI form asks for it,
+  `voice clone` and `voice import-print` take `--locale`), so that no new one reaches the take filter without a
+  language. Stored orders without it still load.
 - grun vendored from galivelop-runtime 0.6 (grun 0.1.0): holds, slots, the app registry and `grun status`.
 
 ### Removed

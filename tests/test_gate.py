@@ -150,7 +150,7 @@ class ChooseTests(GateBase):
     def test_a_take_the_queue_did_not_make_is_not_gated(self):
         (self.root / "clips").mkdir()
         make_wav(self.root / "clips" / "a.wav", ms=4000)
-        queue.submit_order(self.p, {"key": "human", "type": "voice",
+        queue.submit_order(self.p, {"key": "human", "type": "voice", "locale": "es-ES",
                                     "clip": {"audio": "clips/a.wav", "text": "Hola."}})
         self.assertEqual(queue.choose(self.p, "human", 1)["new"], 1)
 
@@ -259,7 +259,7 @@ class CheckCommandTests(GateBase):
     def test_a_clip_take_is_not_queued(self):
         (self.root / "clips").mkdir()
         make_wav(self.root / "clips" / "a.wav", ms=4000)
-        queue.submit_order(self.p, {"key": "human", "type": "voice",
+        queue.submit_order(self.p, {"key": "human", "type": "voice", "locale": "es-ES",
                                     "clip": {"audio": "clips/a.wav", "text": "Hola."}})
         self.assertEqual(self.queued(), [])
 

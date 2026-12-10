@@ -236,3 +236,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: aplazado: primero avanzar el desarrollo del generador, los audios se generan después
 - Answered: 2026-12-10
+
+## Q-27
+- Refs: C4
+- Status: answered
+- Asked: 2026-12-10
+- Question: El filtro ya admite gl-ES. ¿Puede el generador hacer audio gallego con Qwen (receta aprobada de oído: lectora-es en modo Spanish)? a) dejarlo en error; b) permitirlo con una opción explícita en el pedido
+- Recommendation: b
+- Answer: b
+- Answered: 2026-12-10

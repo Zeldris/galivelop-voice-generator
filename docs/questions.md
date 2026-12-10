@@ -221,7 +221,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-26
 - Refs: P-nrc5aa
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: P-nrc5aa (portal-galivelop pide 24 audios de voz, es/gl/en): ¿a) aceptar y hacerlo ahora, b) aceptar para después de P-b55kqz (hoja de marca), c) rechazar?
 - Recommendation: a
+- Answer: aplazado: primero avanzar el desarrollo del generador, los audios se generan después
+- Answered: 2026-12-10

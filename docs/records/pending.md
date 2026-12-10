@@ -9,6 +9,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - **P-b55kqz** (image-generator): `docs/marca.md` con enlace fijo a la hoja (`galivelop-image-generator@518b554`, `docs/marcas/galivelop-voice-generator/hoja.md` y `biblia.md`), sin copiar tablas; línea `Palette:` en `.claude/gw/gw-media-content.md` (acento `#ce3c71`, fondo `#fbfcfd`, superficie `#ffffff`, borde `#b9cbd6`, texto `#13212b`, apagado `#4a5c69`, texto sobre acento `#ffffff`; fuentes «Big Shoulders Display», Literata, «JetBrains Mono»), con los tokens y el test de reglas de la entrega; logo = monograma `galivelop-voice-generator.svg` de `public/marca/monogramas/` del Portal (no los logos viejos de image-generator); mandar a image-generator con `gvsd send` la lista de iconos de F5. Detalle: `galivelop-image-generator@518b554:docs/proposals/galivelop-voice-generator/entrega-hoja-2026-11-12.md`. Entrega: los tres en `main`.
   - **P-gcwtmq** (world-maker-fantasy): release con F3 (0.6.0) y F4 (0.8.0) y su guía de integración, anunciada con `gvsd announce`; contestado en el Hilo que hoy es la 0.8.0.
 - **Test intermitente en el `pre-push`** (2026-12-08, árbol de `6ff5ce0`): un test falló una vez dentro del gancho y no se repitió en dos pasadas a mano ni en el segundo push; sin nombre porque la salida se recortó con `tail`. Si vuelve, guardar la salida entera de `push.sh` y apuntar cuál es (retro 2026-12-08 gw-0.10.2-gvsd, P2).
+- **B7** (barrido de `gvoice/worker.py`, para la siguiente versión sin empezar; retro 2026-12-08 grun 0.6, P4): el
+  docstring de `run` sin `worker.lock_failed` (~460); `sum(...) or None` convierte una carga de 0 ms en «desconocida»
+  (~184); un locale desconocido lanza `ValueError` sin traducir (~183); `_wait_for_memory` duplicado en `bench`; los
+  nombres repetidos de `orders.pending_audio_path` y `_split_line` (~116). Cada leve sigue en su entrada de abajo.
 - **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
   `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
   `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.
@@ -135,3 +139,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
   - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
   - `cli.py` `take replay`: `except Exception` sin traceback; añadir traza a stderr con variable de depuración. `checks.py`: sin tope de duración al cargar el WAV.
+- Leves de la revisión de P-pr8qdt (`grun` 0.6, 2026-12-08), sin arreglar:
+  - `gvoice/worker.py` ~460: el docstring de `run` solo nombra `worker.already_running`; grun 0.6 también lanza `worker.lock_failed`.
+  - `gvoice/server.py` ~217: `os.path.abspath(str(paths.data_dir()))` se evalúa fuera de `registered` (que nunca lanza): con `GVOICE_DATA_HOME` relativo y el directorio actual borrado, o sin `HOME`, `serve` muere tras «listening». Calcular `data` en `try/except` (o sin `abspath`).
+  - `tests/test_ui.py`: la clase `Registry` está tras `if __name__ == "__main__"`; con `python3 tests/test_ui.py` no corre (con discover sí). Subirla.
+  - Etiquetas: «grun 0.6» (versión de runtime) frente a «grun 0.1.0» (`grun/VENDOR.json`); escribir las dos donde se nombre.

@@ -8,7 +8,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/portal-2026-12-05`, desde `main` (`651e3c2`) |
+| **Rama** | `v/fonemas-0.5.0` (lleva `main` y `v/grun-0.6` desde el 2026-12-10) |
 | **Fase / tarea** | **0.3.0** (`docs/plan.md` § Versiones): D19 vía 1, capa 1 (clonado desde referencia peninsular) + B1 (barrido de leves de `gvoice/effects.py`). Investigación de partida: `docs/investigacion/2026-11-17-motores-via1-deck.md` |
 | **Último punto estable** | 0.2.0 publicada: PR #7 fusionado con CI de GitHub en verde (vuelve a funcionar), `v0.1.0` y `v0.2.0` con su release. Retro: `docs/records/retro-2026-11-17-v0-2-0.md`. Conectores MCP Claude Docs y easel desactivados por la persona. **Limpieza 2026-11-21:** borrados de `~/.local/share/galivelop-voice` Chatterbox (modelos, venv, compilación), StyleTTS2-Celtia y aHoTTS; quedan Qwen, whisper, `verif`, Matcha-Celtia y Nós (35→12 GiB) |
 | **Tarea en curso (2026-12-06)** | Pedido del Portal del 2026-12-06 (rama `claude/monogramas-gvade` del Portal, `d2abe54`; `docs/records/pedido-voces-2026-12-06.md`): 93 audios = 31 trozos × es, gl y en. **Preparado, sin lanzar por orden de la persona**: listas `t7.tsv`, `gl7.tsv`, `en7.tsv` y `cadena-2026-12-07.sh` en `<datos>/proyectos/portal/escucha/tandas/`. Sustituye al pedido del 12-05: `t6`/`gl6`/`en6` (y lo hecho en ellas) ya no valen, sus textos cambiaron. Presupuesto de compactaciones: 1 |
@@ -17,7 +17,9 @@
 | **0.5.0 adelantada (2026-12-06, rama `v/fonemas-0.5.0` desde la del Portal)** | Hecho: P1 (tabla de pasos P1-P10 en `docs/plan.md` § Pasos de 0.5.0; investigación traída a esta rama), P2 (`gvoice/schemas/phonetics.schema.json`, `gvoice/phonetics/gl.json` con 12 reglas del gallego, `tests/test_phonetics.py`) P7 núcleo (`gvoice/phoneme_audit.py`: `audit_chunk`, `Finding`), P8 (`gvoice/ear_notes.py`) y P3 (`gvoice/phonetics.py`: `load_rules(idioma, strict)`, `expected`, `same`; errores `phonetics.*` es/en; 2026-12-06). Falta: P4 Cotovía y P6 reconocedor (estos dos esperan a la Deck libre), P5 guiones a fonemas y `gvv-portal-content`, P7-P10. Check: tests relacionados en verde; la batería completa estaba corriendo al hacer el commit (mirar su resultado). |
 | **Flujo 0.10.2 y gvsd (2026-12-08)** | Galivelop-workflow v0.10.2 y GVSDealer activado en `claude/gw-0.10.2-gvsd` (PR #25 fusionado en `main` `13804e8` el 2026-12-08 con CI verde, por orden de la persona; revisión sin hallazgos, retro `docs/records/retro-2026-12-08-gw-0.10.2-gvsd.md` aplicada) y fusionado en esta rama. `gvsd.enabled`, skills `gvsd-send`/`gvsd-inbox`; Buzón vacío. Lo propio de actualizar el flujo, en `.claude/gw/gw-update.md` |
 | **Envíos con gvsd (2026-12-08)** | Recopilado lo que había que pedir a otros repos (lo viejo para el flujo ya lo recogió su `gw-harvest` hasta `651e3c2`). Enviado: **P-9qprhr** (Portal: copiar los 93 MP3 del pedido del 12-06, numeración `02-vistazo`/`07-avance`, guiones letra a letra, cubre los pedidos viejos de `PEDIDOS-AL-PORTAL.md`), **P-56k88a** (Portal: versión solo en `vistazo` y guiones adelantados), **P-2f68gs** (flujo: `gw-opt-ai` con voz), **P-w9fwez** (flujo: P3 y P4 de la retro del 12-08). Se cierran al comprobar su Entrega (`gvsd close`). Buzón: aceptadas P-pr8qdt (`grun` 0.6), P-b55kqz (marca) y P-gcwtmq (WMF: F3+F4, contestado que hoy es la 0.8.0); detalle en `pending.md`. `fsync` de `_write_bytes`: se arregla aquí |
-| **Siguiente paso** | Q-24 = a (2026-12-08): P-pr8qdt (`grun` 0.6) en rama `v/grun-0.6` desde `main`; luego P-b55kqz, P4/P6 de 0.5.0, C4-C7 y release 0.3.0 |
+| **P-pr8qdt `grun` 0.6 (2026-12-08, rama `v/grun-0.6` desde `main`)** | Hecho y revisado (ver «Hecho»; leves en `pending.md`, B7). **Fusionado en `main` (PR #26, `f8debdf`, 2026-12-09), entregado con `gvsd deliver` y respondido en el hilo** |
+| **Voces del Portal (2026-12-09)** | **Hecho y entregado:** P-r7h664 y P-3nvy3g, 48 audios en `final/` y `final-mp3/` (es, gl, en), `gvsd deliver --commit 9518bef` y respuesta en el hilo. Copia de lo sustituido: `<datos>/proyectos/portal/escucha/final-antes-2026-12-09/`; informe: `escucha/revision-2026-12-09/INFORME.tsv`. Excepción de velocidad oída por la persona: client-center 01, client-catcher 01 y 03 en gl. Pendiente suelto: el filtro deja pasar uniones gl con WER 22-39 % sin aviso (whisper omite frases que sí están) |
+| **Siguiente paso** | Q-26 y confirmación de la persona (2026-12-10): C4-C7 (filtro de tomas en el repo, `docs/plan.md` § Pasos de 0.3.0), luego P4 y P6 de 0.5.0 y después los 24 audios de P-nrc5aa (sin aceptar ni rechazar en gvsd). P-b55kqz, en cualquier hueco |
 | **Check** | Verde en la Deck sobre el árbol de `ac67e5d`; CI del PR #19 verde en `08d5db2` |
 
 ## Para la próxima publicación
@@ -26,11 +28,11 @@ Nada todavía: el diseño ya está en `main` (PR #2).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — Flujo a Galivelop-workflow v0.10.2 y GVSDealer activado: PR #25 fusionado en `main` (`13804e8`) y en `v/fonemas-0.5.0`.
-2. 2026-12-07 — Repesca gl del pedido del 12-06 aprobada de oído: galivelop-artifacts/03-resumen, galivelop-worlds/05-tecnica e inicio/02-proyectos en final/. Pedido del Portal del 12-06 completo.
-3. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
-4. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
-5. 2026-12-05 — 0.3.0 (primera parte) fusionada en `main` (PR #18).
+1. 2026-12-09 — P-pr8qdt: grun vendorizado desde runtime 0.6 (bb11404), servidor registrado en grun, GVOICE_STATE_HOME retirado; revisión (1 medio arreglado, 4 leves) y retro aplicadas (712e54b, B7)
+2. 2026-12-08 — Flujo a Galivelop-workflow v0.10.2 y GVSDealer activado: PR #25 fusionado en `main` (`13804e8`) y en `v/fonemas-0.5.0`.
+3. 2026-12-07 — Repesca gl del pedido del 12-06 aprobada de oído: galivelop-artifacts/03-resumen, galivelop-worlds/05-tecnica e inicio/02-proyectos en final/. Pedido del Portal del 12-06 completo.
+4. 2026-12-07 — Pedido del Portal del 12-06: 92 audios aprobados de oído y en final/ (es 31, gl 28, en 31, más inicio/05-participa es y models/02-vistazo gl); 30 sustituidos, copia en escucha/sustituidas-2026-12-07/.
+5. 2026-12-05 — B5 (leves de voces por huella, `worker.py` y la cola) y su retro, fusionados en `main` (PR #19).
 
 ## Pendiente
 

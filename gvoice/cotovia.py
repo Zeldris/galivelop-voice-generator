@@ -4,7 +4,7 @@ Cotovía (UVigo, GPL-3.0+) is an external process, never imported or shipped: ``
 extracted Debian packages (docs/investigacion/2026-12-10-cotovia-deck.md). ``GVOICE_COTOVIA_SCRIPT`` names a script
 that replaces the binary and runs with this interpreter (tests, `tests/fake_cotovia.py`).
 
-`transcribe(text)` returns one `Word` per written word, with the phonemes of what it expands to (numbers,
+`transcribe(text)` returns one `Word` per word Cotovía is given, with the phonemes of what it expands to (numbers,
 abbreviations). Cotovía drops or splits some latin-1 characters without a word: they are replaced by their reading when
 there is only one, and are an error otherwise, as control characters are. The phonemes are phonemic: Cotovía writes the soft b/d/g apart (``B D G``), which is not a fault to report, so they fold into b/d/ɡ.
 It also writes ``ll`` and ``y`` with one symbol (``Z``); the expanded text (``-p``) tells them apart (/ʎ/ and /ʝ/).
@@ -37,7 +37,12 @@ PUNCTUATION = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "�
 
 
 # latin-1 characters Cotovía drops, or splits a word at, and that have no single reading (checked on 0.5, 2026-12-10)
-UNREADABLE = frozenset("¢£¤¥§©®¬°²³¶¹¼½¾×÷ÃÅÆÐÕØÝÞãåæðõøýþÿ")
+UNREADABLE = frozenset("¢£¤¥¦§¨©®¬¯°²³¶¸¹¼½¾×÷ÃÅÆÐÕØÝÞãåæðõøýþÿ")
+# "20ºC" is read "binte ok" and "20º C" as an ordinal: degrees written with the wrong sign, or a class group
+ORDINAL_SCALE = re.compile(r"(?:\d ?|(?<![\w.]))º ?[CcFf](?!\w)")
+# "·" splits a word; between two "l" it is the Catalan geminate, said as one /l/
+GEMINATE = re.compile(r"(?<=[Ll])·[Ll]")
+INNER_DOT = re.compile(r"(?<=[^\W\d_])·(?=[^\W\d_])")
 STRAY_ORDINAL = re.compile(r"(?<!\S)[ºª]")
 NUMBER = r"(?<![\w.,])(\d+(?:[.,]\d+)*)"
 POWER = re.compile(NUMBER + r" ?(km|hm|dam|dm|cm|mm|m)([²³])(?!\w)")
@@ -50,7 +55,7 @@ SCALES = {"C": "Celsius", "F": "Fahrenheit"}
 
 @dataclass(frozen=True)
 class Word:
-    text: str        # the word as written (a number stays in figures)
+    text: str        # the word Cotovía was given: figures stay, what `_readable` wrote out comes written out
     phones: tuple    # IPA phonemes
 
 
@@ -83,6 +88,7 @@ def _readable(text: str) -> str:
     text = DEGREES.sub(degrees, POWER.sub(power, text))
     text = re.sub(r"(?<=\d) ?× ?(?=\d)", " por ", text)
     text = re.sub(r"(?<=\d)\.(?=[ºª])", "", text)  # "1.º" is read as "un"
+    text = GEMINATE.sub("", text)
     text = text.replace("ß", "ss").replace("ẞ", "SS").replace("±", " máis menos ")
     return " ".join(text.split())
 
@@ -90,9 +96,13 @@ def _readable(text: str) -> str:
 def _encode(text: str) -> bytes:
     text = _readable(text)
     # a NUL would end the text there; the other controls have no reading either
-    bad = {"U+%04X" % ord(c) if unicodedata.category(c) == "Cc" else c
+    bad = {c if c.isprintable() else "U+%04X" % ord(c)
            for c in text if ord(c) > 255 or c in UNREADABLE or unicodedata.category(c) == "Cc"}
     bad.update(STRAY_ORDINAL.findall(text))
+    if ORDINAL_SCALE.search(text):
+        bad.add("º")
+    if INNER_DOT.search(text):
+        bad.add("·")
     if bad:
         raise GvoiceError("cotovia.bad_text", chars=" ".join(sorted(bad)))
     return (text + "\n").encode("latin-1")

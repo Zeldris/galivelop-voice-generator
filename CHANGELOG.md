@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Line orders accept `readAsSpanish`: Qwen, which does not speak Galician, reads a line of a `gl-ES` voice in its
+  Spanish mode; the take stays `gl-ES`.
 - Lines accept `say` (what the engine is given when it must differ from `text`; the attempt keeps both) and
   `split` (speak sentence by sentence and join the pieces with 450 ms of silence).
 - `gvoice voice clone <project> <key> <clip.wav> --text <file> [--locale] [--source]`: a voice from a clip of a

@@ -1,5 +1,6 @@
 """verif/gvoice_check.py (0.3.0, C4): the stdin/stdout contract and the decision logic, with a fake backend (no
 torch, whisper or venv)."""
+import ast
 import io
 import json
 import os
@@ -82,6 +83,30 @@ class Base(unittest.TestCase):
 
     def codes(self, result):
         return sorted({r["code"] for r in result["reasons"]})
+
+
+class PinTests(unittest.TestCase):
+    """A clean `instalar.sh --verif` installs only what the lockfiles name."""
+
+    def test_every_third_party_import_is_pinned_with_its_hash(self):
+        # torch comes from its own index (requirements-torch.txt), the rest from PyPI. NISQA is not a package: it is
+        # cloned at NISQA_COMMIT by instalar.sh and run, never imported here; what it imports is not checked.
+        pinned = set()
+        for name in ("requirements.txt", "requirements-torch.txt"):
+            text = (ROOT / "verif" / name).read_text(encoding="utf-8")
+            pinned.update(re.findall(r"^([A-Za-z0-9._-]+)==\S+ \\\n +--hash=sha256:", text, re.M))
+        sources = list((ROOT / "verif").glob("*.py"))
+        local = {p.stem for p in sources} | {"gvoice"}
+        imported = set()
+        for source in sources:
+            for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    imported.update(a.name.split(".")[0] for a in node.names)
+                elif isinstance(node, ast.ImportFrom) and not node.level:
+                    imported.add(node.module.split(".")[0])
+        third_party = imported - local - set(sys.stdlib_module_names)
+        self.assertIn("transformers", third_party)  # the walk sees the imports inside functions
+        self.assertEqual(sorted(third_party - pinned), [])
 
 
 class ContractTests(Base):

@@ -4,11 +4,12 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import phoneme_audit, phonetics, recognizer
+from gvoice import paths, phoneme_audit, phonetics, recognizer
 from gvoice.engine import Cancelled
 from tests.test_orders import make_wav
 from tests.test_verifier import gone
@@ -90,8 +91,19 @@ class FailureTests(Base):
         with mock.patch.dict(os.environ, {"FAKE_PHONEMES_CRASH": "1"}):
             self.assertIn("it broke", self.error("failed").message("en"))
 
+    def expire_once_started(self):
+        """A clock for `recognizer` that stands still until the pidfile has its two pids and then jumps past any limit
+        (60 real seconds at most), as in tests/test_verifier.py."""
+        cap = time.monotonic() + 60
+
+        def monotonic():
+            started = self.pidfile.exists() and len(self.pidfile.read_text().split()) == 2
+            return 1000.0 if started or time.monotonic() > cap else 0.0
+
+        return mock.patch.object(recognizer, "time", mock.Mock(monotonic=monotonic, sleep=time.sleep))
+
     def test_the_time_limit_kills_the_group(self):
-        with mock.patch.dict(os.environ, {"FAKE_PHONEMES_HANG": "1"}):
+        with mock.patch.dict(os.environ, {"FAKE_PHONEMES_HANG": "1"}), self.expire_once_started():
             self.error("timeout", timeout_s=2.0)
         self.assertTrue(self.pidfile.exists(), "the fake did not start")
         for pid in self.pidfile.read_text().split():
@@ -173,15 +185,28 @@ class DecodeTests(unittest.TestCase):
         self.assertIn("expected", err.getvalue())
 
 
-@unittest.skipUnless(os.environ.get("GVOICE_SMOKE_PHONEMES"),
-                     "loads the 1.3 GB model: set GVOICE_SMOKE_PHONEMES=1 with the filter installed")
 class RealRecognizerTests(unittest.TestCase):
-    def test_a_real_run_gives_ordered_phonemes(self):
-        with tempfile.TemporaryDirectory(dir=str(ROOT)) as tmp:  # visible from the Flatpak host, unlike /tmp
-            audio = Path(tmp) / "a.wav"
-            make_wav(audio)
-            self.assertIsInstance(recognizer.recognize([{"id": "a", "audio": str(audio)}])["a"], list)
+    """Smoke test against the real recogniser on an approved take of the Portal. It loads the 1.3 GB model (some
+    seconds, about 2 GB of memory). Skipped only without the filter venv, the model or an approved take: CI has none of
+    the three (it does not download the model), so it runs only on a machine with `instalar.sh --verif`."""
 
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {recognizer.SCRIPT_ENV: ""})
+        env.start()
+        self.addCleanup(env.stop)
+        try:
+            recognizer.command(1)
+        except recognizer.RecognizerError as exc:
+            self.skipTest(exc.message("en"))
+        takes = (paths.data_dir() / "proyectos" / "portal" / "final").rglob("*.wav")
+        self.take = min(takes, key=lambda p: (p.stat().st_size, str(p)), default=None)
+        if self.take is None:
+            self.skipTest("no approved take with real speech")
+
+    def test_a_real_run_hears_speech(self):
+        heard = recognizer.recognize([{"id": "a", "audio": str(self.take)}])["a"]
+        self.assertGreater(len(heard), 3, self.take)
+        self.assertTrue(all(phoneme and start <= end for phoneme, start, end in heard), heard)
 
 if __name__ == "__main__":
     unittest.main()

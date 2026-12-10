@@ -19,7 +19,7 @@ máquina **no estaba en reposo** (carga media de 5,7 a 7,1): en reposo debería 
   7,0 s en total.
 - 257,3 s de audio en 102,2 s: **0,40 s de cómputo (reloj) por segundo de audio** (de 0,34 a 0,51; el tiempo de CPU es
   unas tres veces el de reloj). A ese ritmo, las 376 tomas de `final/` (9.325 s) son algo más de una hora.
-- Pico de memoria residente: **2,2 GB** (1,66 GB con tomas de 6 s; no sube con la longitud a partir de 30 s).
+- Pico de memoria residente: **2,2 GB** (1,66–1,78 GB con tomas de 6 s; no sube con la longitud a partir de 30 s).
 
 | Toma | Audio (s) | Cómputo (s) | Pico RSS (MB) | Fonemas |
 |---|---|---|---|---|

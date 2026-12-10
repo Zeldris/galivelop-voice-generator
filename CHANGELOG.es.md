@@ -11,6 +11,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- Los pedidos de línea aceptan `readAsSpanish`: Qwen, que no habla gallego, lee una línea de una voz `gl-ES` en su
+  modo español; la toma sigue siendo `gl-ES`.
 - Las frases (`line`) aceptan `say` (lo que se le da al motor cuando debe diferir de `text`; el intento guarda ambos) y
   `split` (decir frase a frase y unir las partes con 450 ms de silencio).
 - `gvoice voice clone <proyecto> <clave> <clip.wav> --text <archivo> [--locale] [--source]`: una voz desde un clip de

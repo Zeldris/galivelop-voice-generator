@@ -1412,3 +1412,4 @@
 {"agent":"general-purpose","branch":"v/fonemas-0.5.0","cacheRead":696054,"cacheWrite":116876,"date":"2026-12-10","input":20,"model":"claude-sonnet-5-5","output":11693,"recorded":"2026-12-10T11:56:22Z","refs":[],"session":"14a25bbb"}
 {"agent":"gw-reviewer","branch":"v/fonemas-0.5.0","cacheRead":252774,"cacheWrite":29761,"date":"2026-12-10","input":14,"model":"claude-sonnet-5-5","output":4049,"recorded":"2026-12-10T11:56:22Z","refs":[],"session":"14a25bbb"}
 {"agent":"main","branch":"v/fonemas-0.5.0","cacheRead":400645,"cacheWrite":5107,"date":"2026-12-10","input":10,"model":"claude-sonnet-5-5","output":1680,"recorded":"2026-12-10T11:56:22Z","refs":[],"session":"14a25bbb"}
+{"agent":"main","branch":"v/fonemas-0.5.0","cacheRead":415358,"cacheWrite":4671,"date":"2026-12-10","input":12,"model":"claude-sonnet-5-5","output":2410,"recorded":"2026-12-10T12:06:24Z","refs":[],"session":"14a25bbb"}

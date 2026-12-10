@@ -2210,7 +2210,7 @@ const m = await mod('js/take-model.js');
 const { keyAction } = await mod('js/components/shortcuts.js');
 const order = { chosen: 2, chosenHistory: [null, 1] };
 const takes = [{ id: 1, state: 'discarded', audioMs: 10 }, { id: 2, state: 'candidate', audioMs: 10 }, { id: 3, state: 'new' }, { id: 4, state: 'new', audioMs: 5 }];
-const entries = [{ kind: 'prints', take: 4, state: 'running' }, { kind: 'prints', take: 3, state: 'queued' }, { kind: 'line', state: 'queued' }];
+const entries = [{ kind: 'prints', take: 4, state: 'running' }, { kind: 'prints', take: 3, state: 'queued' }, { kind: 'line', state: 'queued' }, { kind: 'check', take: 4, state: 'queued' }];
 out({
   states: takes.map((t) => m.takeState(order, t)), canChoose: takes.map((t) => m.canChoose(order, t)),
   undo: [m.undoTarget(order), m.undoTarget({ chosenHistory: [null] }), m.undoTarget({ chosenHistory: [] }), m.undoTarget({})],

@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -39,7 +40,9 @@ SCRIPT_ENV = "GVOICE_VERIF_SCRIPT"
 HOME_ENV = "GVOICE_VERIF_HOME"
 SCRIPT = Path(__file__).resolve().parent.parent / "verif" / "gvoice_check.py"
 HOST_ENV = ("GVOICE_WHISPER_CLI", "GVOICE_WHISPER_MODEL", "GVOICE_WHISPER_MODEL_GL")  # forwarded if set
-DEFAULT_TIMEOUT_S = 1800.0  # for the whole batch
+# time limit of a batch: loading the models, plus each take and each second of its audio (the filter takes about 64 s of
+# CPU per minute of audio, docs/plan.md 0.3.0 "Riesgos", 2026-11-24: the factor leaves a wide margin)
+TIMEOUT_BASE_S, TIMEOUT_TAKE_S, TIMEOUT_PER_AUDIO_S = 600.0, 60.0, 5.0
 TICK_S = 0.05
 KILL_GRACE_S = 3.0  # more than HOST_KILL_AFTER_S: flatpak-spawn lives while the host command does
 HOST_KILL_AFTER_S = 1
@@ -152,9 +155,27 @@ def _parse(raw: bytes, ids: list) -> dict:
     return {r["id"]: r for r in data["results"]}
 
 
-def check(items, timeout_s: float = DEFAULT_TIMEOUT_S, should_cancel: Callable[[], bool] = lambda: False,
+def _audio_seconds(path: str) -> float:
+    """The length of a take; of a file `wave` cannot read, as if it were 16-bit mono at 24 kHz; 0 if there is none."""
+    try:
+        with wave.open(path, "rb") as w:
+            return w.getnframes() / w.getframerate()
+    except (wave.Error, EOFError, OSError, ZeroDivisionError):
+        try:
+            return os.path.getsize(path) / 48000
+        except OSError:
+            return 0.0
+
+
+def batch_timeout_s(batch) -> float:
+    """The time limit of one run over `batch` (items with ``audio``)."""
+    return TIMEOUT_BASE_S + sum(TIMEOUT_TAKE_S + TIMEOUT_PER_AUDIO_S * _audio_seconds(i["audio"]) for i in batch)
+
+
+def check(items, timeout_s: Optional[float] = None, should_cancel: Callable[[], bool] = lambda: False,
           on_tick: Optional[Callable[[subprocess.Popen], None]] = None) -> dict:
     """Judge a batch of ``{"id", "audio", "text", "locale"}`` and return ``{id: result}`` (check-result.schema.json).
+    Without `timeout_s` the limit is `batch_timeout_s` of the batch.
 
     Ids must be different (`ValueError`). An empty batch starts nothing. Raises `VerifierError` or `Cancelled`."""
     batch = [{"id": i["id"], "audio": os.path.abspath(i["audio"]), "text": i["text"], "locale": i["locale"]}
@@ -164,6 +185,8 @@ def check(items, timeout_s: float = DEFAULT_TIMEOUT_S, should_cancel: Callable[[
         raise ValueError("repeated id in the batch: %r" % ids)
     if not batch:
         return {}
+    if timeout_s is None:
+        timeout_s = batch_timeout_s(batch)
     argv = command(timeout_s)
     with tempfile.TemporaryDirectory(prefix="gvoice-check-") as tmp:
         work = Path(tmp)

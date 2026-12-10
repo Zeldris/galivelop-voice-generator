@@ -2,7 +2,7 @@
 
 The queue itself (the file and its transaction, order, recovery of orphans by ``worker.lock``, the limit of finished
 entries, the states) is `grun.queue.Queue` (R3, D-10: the file of gimg/gvoice is read as it is, no migration). This module
-is the thin layer that is gvoice's: the three kinds of job (``kind``), the services above `orders`, the error texts and
+is the thin layer that is gvoice's: the four kinds of job (``kind``), the services above `orders`, the error texts and
 the cleaning of the pending audio of a dead worker. Errors raised by grun (`GrunError`) come out as `GvoiceError`
 (`errors.from_grun`), rendered with the texts of gvoice.
 
@@ -15,7 +15,9 @@ the cleaning of the pending audio of a dead worker. Errors raised by grun (`Grun
 * ``line``: a take of a line (``voice`` and ``reference``: the voice it was made for and the take of it it is made with; the engine's ``line`` with the
   voice print of the production model, `production_model`);
 * ``prints``: the voice prints (one per model that `orders.missing_prints` says the take lacks) of take ``take`` of a
-  voice (``revision``: the take's when queued, if its text was ever corrected); ``attemptId`` is that take when done.
+  voice (``revision``: the take's when queued, if its text was ever corrected); ``attemptId`` is that take when done;
+* ``check``: the take filter on take ``take`` of an order (`enqueue_check`, queued by the worker after each take it
+  generates); the verdict goes to the take (`orders.set_check`); ``attemptId`` is that take when done.
 
 grun adds ``position`` and ``orphanCount`` (a worker that died with the entry running twice fails it with
 ``queue.orphaned``); a take is never a batch, so there is no ``batch``. One worker takes the queued entries in arrival
@@ -41,7 +43,7 @@ from .errors import GvoiceError
 KEEP_TERMINAL = 200
 TERMINAL = grun_queue.TERMINAL
 STATES = grun_queue.STATES
-KINDS = ("voice", "line", "prints")
+KINDS = ("voice", "line", "prints", "check")
 
 
 def queue_path() -> Path:
@@ -60,6 +62,8 @@ _LEFTOVER = re.compile(r"\.pending\.wav.*|\.part\d+\.wav|\.\.(pending|part\d+)\.
 def clean_pending(entry: dict) -> None:
     """Delete what a dead worker left of `entry`: the pending audio and parts of a take, the temporary files of a print.
     (grun calls it for each entry it recovers and swallows what it raises.)"""
+    if entry["kind"] == "check":  # it writes nothing of its own: the filter works in the system's temporary folder
+        return
     if entry["kind"] in ("voice", "line"):
         pending = orders.pending_audio_path(entry["project"], entry["key"], entry["id"])
         found = [item for item in pending.parent.glob(".*") if _LEFTOVER.fullmatch(item.name)]
@@ -110,7 +114,7 @@ def production_model(project: str, machine: dict | None = None) -> str:
 
 
 def _item(kind: str, project: str, key: str, **fields) -> dict:
-    """What gvoice gives grun for one entry: every entry carries ``seed`` and ``text`` (``None`` for ``prints``)."""
+    """What gvoice gives grun for one entry: every entry carries ``seed`` and ``text`` (``None`` for ``prints`` and ``check``)."""
     return dict({"kind": kind, "project": project, "key": key, "seed": None, "text": None}, **fields)
 
 
@@ -162,6 +166,24 @@ def enqueue_prints(project: str, key: str, take: int):
                 return None
         return queue.enqueue([_item("prints", project, key, take=take,
                                     **({"revision": revision} if revision else {}))], batch=False)[0]
+
+
+@_gvoice_errors
+def enqueue_check(project: str, key: str, take: int):
+    """Queue the ``check`` job of take `take`; ``None`` when there is nothing to do: the take has a verdict already (the
+    ``off`` one included) or a ``check`` job for it is queued or running."""
+    attempt = next((a for a in orders.get(project, key)["attempts"] if a["id"] == take), None)
+    if attempt is None:
+        raise GvoiceError("order.attempt_unknown", attempt=take, order=key)
+    if "check" in attempt:
+        return None
+    queue = _queue()
+    with fsutil.lock(paths.data_dir() / "queue.check"):  # as in `enqueue_prints`
+        for entry in queue.list_entries(["queued", "running"]):
+            if entry.get("kind") == "check" and (entry["project"], entry["key"], entry.get("take")) == (project, key,
+                                                                                                       take):
+                return None
+        return queue.enqueue([_item("check", project, key, take=take)], batch=False)[0]
 
 
 @_gvoice_errors

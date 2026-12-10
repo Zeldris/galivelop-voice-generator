@@ -36,7 +36,7 @@ the worker calls with an `EngineResult`. `choose` and `undo` return the old and 
 Every read-modify-write holds `fsutil.lock` of ``order.json``. All raise `GvoiceError` with codes ``order.*``.
 
 Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
-`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `mark`, `note`, `choose`, `undo`, `reference`,
+`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `mark`, `note`, `choose`, `undo`, `reference`,
 `is_stale`, `stale_lines`, `get`, `list_orders`."""
 from __future__ import annotations
 
@@ -573,6 +573,23 @@ def missing_prints(project: str, key: str, attempt_id: int) -> list:
     return [m for m in models if not all(p.is_file() for p in print_paths(project, key, attempt, m))]
 
 
+def check_record(verdict: str, reasons=(), warnings=(), metrics=None, verifier: str = "") -> dict:
+    """The ``check`` of a take (0.3.0): what the take filter said of it. `verdict` is ``pass``, ``fail``, ``error``
+    (it could not judge; `reasons` says why) or ``off`` (the machine profile has the filter off)."""
+    return {"verdict": verdict, "reasons": copy.deepcopy(list(reasons)), "warnings": copy.deepcopy(list(warnings)),
+            "metrics": copy.deepcopy(metrics or {}), "verifier": verifier, "at": _now()}
+
+
+def set_check(project: str, key: str, attempt_id: int, check: dict) -> dict:
+    """Store `check` (`check_record`) on take `attempt_id`, replacing the one it has. Returns the attempt (a copy)."""
+    def change(order):
+        item = _attempt(order, attempt_id)
+        item["check"] = copy.deepcopy(check)
+        return copy.deepcopy(item)
+
+    return _modify(project, key, change)
+
+
 def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     """Append an attempt in state ``new`` (used by the worker after generating); returns its id.
 
@@ -583,7 +600,8 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     the attempt records ``queueEntry`` and the call is idempotent per entry (an existing one's id is returned).
     ``result``, an `EngineResult` (or its dict), is stored as the D16 metadata: ``device``, ``engineVersion``,
     ``engineCommit``, ``model``, ``durationMs``, ``audioMs``, ``loadMs`` and ``command``; the seed stored is the
-    spec's, and so are ``sampling`` (the effective values), ``checks`` and ``sha256`` (0.4.2, `checks.for_take`), when the spec has them. Nothing is read or written on disk: the audio is the caller's job."""
+    spec's, and so are ``sampling`` (the effective values), ``checks`` and ``sha256`` (0.4.2, `checks.for_take`) and
+    ``check`` (`check_record`), when the spec has them. Nothing is read or written on disk: the audio is the caller's job."""
     if entry_id is not None and (type(entry_id) is not int or entry_id < 1):
         raise GvoiceError("order.spec_invalid", missing="entry_id")
     current = get(project, key)
@@ -636,6 +654,8 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
             record["checks"] = copy.deepcopy(spec["checks"])
         if isinstance(spec.get("sha256"), str):
             record["sha256"] = spec["sha256"]
+        if isinstance(spec.get("check"), dict):  # the filter is off: there is no ``check`` job for this take
+            record["check"] = copy.deepcopy(spec["check"])
         if spec.get("locale"):  # the language the take was spoken in (a line: its reference take's)
             record["locale"] = spec["locale"]
         if entry_id is not None:

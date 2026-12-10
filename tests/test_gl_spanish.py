@@ -31,7 +31,7 @@ class ReadAsSpanish(CliBase):
         self.log = self.tmp / "calls.jsonl"
         env = mock.patch.dict(os.environ, {
             "GVOICE_ENGINE": "qwentts", engine_qwentts.BIN_ENV: str(bins), "GRUN_MEMINFO": str(meminfo),
-            "GVOICE_MODELS_HOME": str(self.tmp / "models"), "GVOICE_MACHINE_PROFILE": "steam-deck",
+            "GVOICE_MODELS_HOME": str(self.tmp / "models"),
             "FAKE_QT_LOG": str(self.log)})
         env.start()
         self.addCleanup(env.stop)

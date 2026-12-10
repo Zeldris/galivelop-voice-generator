@@ -14,7 +14,7 @@ from unittest import mock
 
 from gvoice import __version__, cli, models, queue
 from gvoice.errors import GvoiceError
-from tests.test_queue import closed_url
+from tests.test_queue import check_off, closed_url
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = (ROOT / "examples" / "galivelop-voices.json").read_text()
@@ -36,6 +36,7 @@ class CliBase(unittest.TestCase):
         self.addCleanup(env.stop)
         for name in ("GVOICE_MACHINE_PROFILE", "GVOICE_DEBUG", "GVOICE_FAKE_FAIL", "GVOICE_FAKE_DELAY"):
             os.environ.pop(name, None)
+        check_off(self.tmp / "cfg")
         self.root = self.tmp / "proj"
         self.root.mkdir()
         (self.root / "galivelop-voices.json").write_text(CONFIG)

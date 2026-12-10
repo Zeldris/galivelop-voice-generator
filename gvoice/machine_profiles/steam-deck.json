@@ -4,6 +4,7 @@
   "minFreeMemoryMb": 4096,
   "watchMemoryMb": 1536,
   "timeoutS": 900,
+  "check": "required",
   "engine": {
     "device": "Vulkan0",
     "fallbackDevice": "cpu"

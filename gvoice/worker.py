@@ -1,4 +1,4 @@
-"""The queue worker of gvoice: `grun.worker.Worker` plus the three kinds of job that are gvoice's (R3, D-9).
+"""The queue worker of gvoice: `grun.worker.Worker` plus the four kinds of job that are gvoice's (R3, D-9).
 
 grun does the generic part: one worker per data folder (``<data>/worker.lock``), recovery of the entries a dead worker
 left, signals (SIGTERM and SIGHUP end the worker through `SystemExit`), the machine lock (``<state>/gpu.lock``, D8), the
@@ -20,6 +20,13 @@ What stays here is the adapter, `VoiceRunner`, which is grun's engine (``run``) 
 * ``prints``: for each model `orders.missing_prints` says the take lacks: engine ``voiceprint`` on the take's audio ->
   ``orders.set_prints``. A model that fails stops the job (the ones already made stay); so does a take whose text was
   corrected meanwhile (``order.print_text_changed``: that print is deleted).
+* ``check``: the take filter (`verifier.check`) on one take; the verdict goes to its ``check``. A discarded take is
+  left without one; with ``check: off`` in the machine profile the verdict is ``off``; neither runs anything nor takes
+  the machine lock. A filter that fails (`verifier.VerifierError`, ``engine.low_memory``, no audio) stores the verdict
+  ``error`` with its reason and fails the entry; a cancel kills the filter and stores nothing.
+
+After each ``voice`` or ``line`` take the worker queues its ``check`` (`queue.enqueue_check`); with ``check: off`` the
+take is stored with the verdict ``off`` and there is no job.
 
 A take runs with the effective sampling it was queued with (``sampling`` of the entry, completed with
 `sampling.effective`: an entry from before 0.4.1 has none) and also stores ``sha256`` of its audio and ``checks``
@@ -39,7 +46,7 @@ Memory (D15, F2.3): only an engine that watches memory (`Engine.watches_memory`,
 aborts below ``watchMemoryMb`` (``engine.low_memory``).
 
 Log (D16, `log`): one line for every operation that fails or succeeds (a ``prints`` job writes one per model); a
-cancel writes none. It is written by `_WorkerQueue.finish` just before the entry is closed (best effort: it never
+cancel writes none, and neither does a ``check``. It is written by `_WorkerQueue.finish` just before the entry is closed (best effort: it never
 fails the entry; ``worker.log_failed`` on stderr) and, for ``prints``, per model by the runner. The entry ``error`` is
 the one grun makes, plus ``"errors"`` (schema errors) when a `GvoiceError` carries them (`_for_grun`)."""
 from __future__ import annotations
@@ -61,7 +68,7 @@ from grun.errors import GrunError
 
 from . import engine as engine_mod
 from . import (checks, errors, i18n, limits, log, machine_lock, orders, paths, queue, sampling, speech_locale,
-               wavjoin)
+               verifier, wavjoin)
 from .errors import GvoiceError
 
 MEMORY_POLL_S = 0.5  # how often a job waiting for memory looks again
@@ -292,6 +299,8 @@ class VoiceRunner:
             raise GvoiceError("queue.corrupt", path=str(queue.queue_path()))
         project, key = entry["project"], entry["key"]
         orders.get(project, key)
+        if entry["kind"] == "check":
+            return self._check_settled(entry)
         if entry["kind"] == "prints":
             return None
         existing = orders.attempt_for_entry(project, key, entry["id"])
@@ -299,8 +308,9 @@ class VoiceRunner:
 
     @_for_grun
     def add_attempt(self, entry: dict, result):
-        """The result exists: store the take (``voice``, ``line``) and return its id; for ``prints``, the take."""
-        if entry["kind"] == "prints":
+        """The result exists: store the take (``voice``, ``line``) and return its id; for ``prints`` and ``check``,
+        the take."""
+        if entry["kind"] in ("prints", "check"):
             return entry["take"]
         tmp = self.ctx["tmp"]
         final = tmp.parent / "audio.wav"
@@ -309,6 +319,8 @@ class VoiceRunner:
         except OSError as exc:
             raise GvoiceError("worker.audio_move", reason=str(exc))
         take = dict(self.ctx["take"])
+        if self.machine.get("check") == "off":
+            take["check"] = orders.check_record("off")
         try:  # the take is recorded whatever the analysis says (a bad WAV is ``checks: {"error": ...}``)
             take.update(checks.for_take(entry["project"], final, take.get("said") or entry["text"]))  # what was spoken
         except Exception:
@@ -330,6 +342,8 @@ class VoiceRunner:
         try:
             if entry["kind"] == "prints":
                 return self._prints(entry, machine, should_cancel)
+            if entry["kind"] == "check":
+                return self._check(entry, machine, should_cancel)
             return self._take(entry, machine, should_cancel)
         except BaseException as exc:
             ctx["stats"] = getattr(exc, "stats", None)
@@ -401,12 +415,67 @@ class VoiceRunner:
             _log_line(entry, machine, provider, result=result, model=model, text=attempt["text"])
         return take
 
+    # -- the take filter -------------------------------------------------------------------------------------------
+
+    def _checked_take(self, entry: dict) -> dict:
+        order = orders.get(entry["project"], entry["key"])
+        attempt = next((a for a in order["attempts"] if a["id"] == entry["take"]), None)
+        if attempt is None:
+            raise GvoiceError("order.attempt_unknown", attempt=entry["take"], order=entry["key"])
+        return attempt
+
+    def _check_settled(self, entry: dict):
+        """The take id when its ``check`` job has nothing to run (so it needs no machine lock), else ``None``: the
+        take was discarded (it stays unchecked) or the profile has the filter off (verdict ``off``)."""
+        attempt = self._checked_take(entry)
+        if attempt["state"] == "discarded":
+            return entry["take"]
+        if self.machine.get("check") != "off":
+            return None
+        if "check" not in attempt:
+            orders.set_check(entry["project"], entry["key"], entry["take"], orders.check_record("off"))
+        return entry["take"]
+
+    def _check(self, entry: dict, machine: dict, should_cancel) -> None:
+        """The ``check`` job: the filter on one take (a batch of one); its verdict goes to the take."""
+        project, key, take = entry["project"], entry["key"], entry["take"]
+        attempt = self._checked_take(entry)
+        try:
+            audio = orders.attempt_audio(project, key, attempt)
+            if not audio.is_file():
+                raise GvoiceError("worker.take_without_audio", take=take, voice=key)
+            watch = None
+            if getattr(self.engine, "watches_memory", False):
+                from .engine_qwentts import MemoryWatch
+                watch = MemoryWatch(machine)
+            # a take without locale (a voice that names none) goes as ``und``: the filter says it cannot judge it
+            item = {"id": str(take), "audio": os.path.abspath(audio), "text": attempt["text"],
+                    "locale": attempt.get("locale") or "und"}
+            found = verifier.check([item], should_cancel=should_cancel, on_tick=watch)[str(take)]
+        except engine_mod.Cancelled:
+            raise
+        except (GvoiceError, engine_mod.EngineError) as exc:
+            error = _error_of(exc)
+            reason = {"code": error["code"], "detail": queue.error_text(error, "en")}
+            orders.set_check(project, key, take, orders.check_record("error", [reason]))
+            raise
+        orders.set_check(project, key, take, orders.check_record(
+            found["verdict"], found["reasons"], found["warnings"], found["metrics"], found["verifier"]))
+
+    def _queue_check(self, entry: dict, take) -> None:
+        """After a ``voice`` or ``line`` take. If it cannot be queued the take stays unchecked, and it says so."""
+        try:
+            queue.enqueue_check(entry["project"], entry["key"], take)
+        except Exception as exc:
+            print(i18n.t("worker.check_not_queued", self.lang, id=entry["id"], reason=exc), file=sys.stderr)
+
     # -- the log ---------------------------------------------------------------------------------------------------
 
-    def closing(self, q, entry_id, state: str, error) -> None:
+    def closing(self, q, entry_id, state: str, error, take=None) -> None:
         """Called by `_WorkerQueue.finish` before the entry is closed: the pending audio of a failed or cancelled
-        entry goes, and the D16 line of a ``voice`` or ``line`` is written (``failed`` or ``done``; ``prints`` wrote
-        its own). Never raises."""
+        entry goes, a done ``voice`` or ``line`` queues the ``check`` of its `take` (before the entry is closed: a
+        worker that dies in between runs the entry again and queues it then), and its D16 line is written (``failed``
+        or ``done``; ``prints`` wrote its own, ``check`` has none). Never raises."""
         try:
             entry = q.get(entry_id)
         except Exception:
@@ -414,7 +483,9 @@ class VoiceRunner:
         if state != "done":
             with contextlib.suppress(Exception):
                 queue.clean_pending(entry)
-        if entry["kind"] == "prints" or state == "cancelled":
+        if state == "done" and entry["kind"] in ("voice", "line") and take is not None:
+            self._queue_check(entry, take)
+        if entry["kind"] in ("prints", "check") or state == "cancelled":
             return
         ctx = self.ctx if self.ctx and self.ctx["id"] == entry_id else {"spec": {}, "result": None, "stats": None}
         provider = self.engine.provider
@@ -459,7 +530,7 @@ class _WorkerQueue(grun_queue.Queue):
 
     def finish(self, entry_id, state, error=None, attempt_id=None):
         if self.runner is not None:
-            self.runner.closing(self, entry_id, state, error)
+            self.runner.closing(self, entry_id, state, error, attempt_id)
         return super().finish(entry_id, state, error=error, attempt_id=attempt_id)
 
 

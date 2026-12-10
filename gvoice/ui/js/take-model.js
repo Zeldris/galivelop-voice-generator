@@ -94,7 +94,7 @@ export function printStates(take, models, entries) {
 }
 
 /** Tomas pedidas (de tipo voice o line, aún sin su toma) de este pedido que siguen en la cola. */
-export function pendingTakes(entries) { return (entries || []).filter((e) => e.kind !== 'prints').length; }
+export function pendingTakes(entries) { return (entries || []).filter((e) => e.kind !== 'prints' && e.kind !== 'check').length; }
 
 /** Cuántos picos pedir para un ancho en píxeles: una barra de 3 px más 1 de hueco (16..2000, como `gvoice/peaks.py`). */
 export function bucketsFor(width) {

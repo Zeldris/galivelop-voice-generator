@@ -12,6 +12,7 @@ from unittest import mock
 
 from gvoice import i18n, verifier
 from gvoice.engine import Cancelled, EngineError
+from tests.test_orders import make_wav
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE = ROOT / "tests" / "fake_verif.py"
@@ -185,6 +186,25 @@ class Processes(Base):
         os.environ["FAKE_VERIF_ORPHAN"] = "1"
         self.assertEqual(len(verifier.check(self.items())), 2)
         self.assertTrue(gone(self.pids()[1]))
+
+
+class TimeLimit(Base):
+    def test_it_grows_with_the_takes_and_their_audio(self):
+        short, long = self.dir / "short.wav", self.dir / "long.wav"
+        make_wav(short, ms=2000)
+        make_wav(long, ms=60000)
+        one = verifier.batch_timeout_s([{"audio": str(short)}])
+        two = verifier.batch_timeout_s([{"audio": str(short)}] * 2)
+        self.assertGreater(two, one)
+        self.assertEqual(verifier.batch_timeout_s([{"audio": str(long)}]) - one, 58 * verifier.TIMEOUT_PER_AUDIO_S)
+        self.assertEqual(verifier.batch_timeout_s([{"audio": str(self.dir / "none.wav")}]),
+                         verifier.TIMEOUT_BASE_S + verifier.TIMEOUT_TAKE_S)
+
+    def test_a_run_without_one_takes_the_limit_of_its_batch(self):
+        with mock.patch.object(verifier, "batch_timeout_s", return_value=1.0) as limit:
+            os.environ["FAKE_VERIF_HANG"] = "1"
+            self.error("verifier.timeout")
+        self.assertEqual(len(limit.call_args[0][0]), 2)
 
 
 class Command(Base):

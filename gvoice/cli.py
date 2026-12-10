@@ -396,7 +396,7 @@ def _queue(args, sub, out: _Out) -> None:
             out.line("cli.out.queue_none")
         for e in entries if not out.as_json else ():
             out.line("cli.out.queue_line", id=e["id"], state=e["state"], kind=e["kind"], project=e["project"],
-                     order=e["key"], detail=out.t("cli.out.queue_take", take=e["take"]) if e["kind"] == "prints"
+                     order=e["key"], detail=out.t("cli.out.queue_take", take=e["take"]) if e["kind"] in ("prints", "check")
                      else out.t("cli.out.queue_seed", seed=e["seed"]))
             text = queue.error_text(e, out.lang)
             if text:

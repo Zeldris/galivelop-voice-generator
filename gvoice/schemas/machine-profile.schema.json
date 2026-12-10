@@ -36,6 +36,14 @@
       "minimum": 1,
       "description": "Timeout per attempt in seconds."
     },
+    "check": {
+      "type": "string",
+      "enum": [
+        "required",
+        "off"
+      ],
+      "description": "Take filter after each generated take: run it (required, the default) or store the verdict off (tests, machines without the filter)."
+    },
     "engine": {
       "type": "object",
       "additionalProperties": false,

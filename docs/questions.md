@@ -248,7 +248,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-28
 - Refs: Q-27
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: La opción de gallego solo vale en voces gl-ES y la receta usa lectora-es (es-ES). a) registrar lectora-es también como voz gl-ES desde el mismo clip; b) que la opción convierta en gallega la línea de una voz es-ES
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-10

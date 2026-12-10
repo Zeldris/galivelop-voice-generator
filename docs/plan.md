@@ -119,10 +119,10 @@ esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la 
 | P1 | Este plan de pasos y la investigación del gallego traída a `main` (`docs/investigacion/2026-12-01-auditoria-fonetica-gl.md`, hoy solo en `claude/audit-fonetica`) | Hecho (2026-12-06, traída solo esa nota) |
 | P2 | Esquema `phonetics.schema.json` y `gvoice/phonetics/gl.json` con las reglas de la investigación (§1), con test | Hecho |
 | P3 | Cargador de reglas (`gvoice/phonetics.py`): patrón → fonemas esperados por trozo, clases fusionadas y modo estricto; si dos reglas tocan el mismo tramo gana la posterior del archivo | Hecho |
-| P4 | Instalar Cotovía (venv externo, GPL) y medir en la Deck: alfabeto de salida y mapa a IPA (`gl`); Epitran de contraste | — (Deck libre) |
+| P4 | Instalar Cotovía (venv externo, GPL) y medir en la Deck: alfabeto de salida y mapa a IPA (`gl`); Epitran de contraste | Hecho (2026-12-10): `gvoice/cotovia.py`, medidas en `docs/investigacion/2026-12-10-cotovia-deck.md`; Epitran descartado |
 | P5 | Copiar los guiones del Portal al proyecto y generar su versión en fonemas (esperado; la parte en fonemas necesita P4); marcar lo que difiere al cambiar el guion. Actualizar `gvv-portal-content` | — |
 | P6 | Reconocedor de fonemas (wav2vec2 xlsr-espeak) sobre el audio y medida de velocidad en la Deck | — (Deck libre) |
-| P7 | Comparación por clases (edición sobre fonemas) e informe por trozo con la regla y el segundo; solo avisa | Núcleo hecho (`gvoice/phoneme_audit.py`, 2026-12-06): falta el informe legible y el mapa de fonemas de Cotovía y del reconocedor a IPA (P4, P6) |
+| P7 | Comparación por clases (edición sobre fonemas) e informe por trozo con la regla y el segundo; solo avisa | Núcleo hecho (`gvoice/phoneme_audit.py`, 2026-12-06): falta el informe legible, el mapa del reconocedor a IPA (P6) y los límites de la nota de Cotovía |
 | P8 | Notas de oído de la persona por trozo (formato y almacén) para calibrar | Hecho (`gvoice/ear_notes.py`, 2026-12-06): `<datos>/projects/<p>/ear-notes.json`, `add`/`load`/`calibrate` (confirmado, falsa alarma, perdido por regla). Falta la entrada por CLI/interfaz (con P9) |
 | P9 | Skill `gvg-audit-voice` (pregunta idiomas y audita `final/`); luego inglés (espeak-ng) y castellano | — |
 | P10 | Regenerar todo el audio del Portal con el proceso, presentarlo con filtro y auditoría, y dar de paso la pronunciación por arreglada | — (decidido 2026-12-06: se hace cuando el Portal tenga todos sus audios nuevos generados; hasta entonces se adelanta el resto) |

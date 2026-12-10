@@ -337,6 +337,8 @@ def _order(args, sub, out: _Out) -> None:
             out.line("cli.out.order_voice", voice=o["voice"], reference=out.none(orders.reference(args.project,
                                                                                                   o["voice"])))
             out.line("cli.out.order_text", text=o["text"])
+            if o.get("readAsSpanish"):
+                out.line("cli.out.order_read_as_spanish")
         out.line("cli.out.order_chosen", chosen=out.none(o["chosen"]), stale=_stale_mark(out, o.get("stale", False)))
         if o["type"] == "voice" and o["staleLines"]:
             out.line("cli.out.stale_lines", lines=", ".join(o["staleLines"]))
@@ -346,6 +348,8 @@ def _order(args, sub, out: _Out) -> None:
             out.line("cli.out.attempt_line", id=a["id"], state=a["state"], seed=out.none(a["seed"]), audio=out.none(a.get("audio")))
             if o["type"] == "line":
                 out.line("cli.out.attempt_reference", reference=a["reference"])
+                if a.get("readAsSpanish"):
+                    out.line("cli.out.attempt_read_as_spanish")
             else:
                 out.line("cli.out.attempt_prints", models=", ".join(a.get("prints") or {}) or out.t("cli.out.none"))
             if a.get("sampling"):

@@ -170,6 +170,7 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     job is built, for the worker (`_take`) and for `replay`. `p` has ``kind``, ``seed``, ``text``, ``sampling`` and,
     for a voice, ``instruction`` and ``locale``; for a line, ``voice`` and ``reference`` (the take id in that voice:
     its text is the one used, and its locale unless `p` has ``locale``, which `replay` takes from the line's take;
+    with ``readAsSpanish``, only for a gl-ES one, the engine reads in Spanish and the take stays gl-ES;
     ``worker.print_missing`` if its prints for `model` are not there)."""
     common = dict(seed=p["seed"], text=p["text"], output=str(output), model=model, device=device, machine=machine,
                   timeout_s=limits.timeout_s(machine), sampling=p["sampling"], no_fallback=no_fallback)
@@ -195,12 +196,17 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
     if not (spk.is_file() and (print_only or rvq.is_file())):
         raise GvoiceError("worker.print_missing", model=model, voice=voice, take=reference["id"])
     locale = p["locale"] if "locale" in p else reference.get("locale")  # the take's, not the voice's now
+    spoken = locale  # whose engine language is used; the take keeps `locale`
+    if p.get("readAsSpanish"):
+        if locale != speech_locale.GALICIAN:  # the voice may have been chosen again since the order was submitted
+            raise GvoiceError("order.read_as_spanish_not_gl", voice=voice, locale=locale or "-")
+        spoken = "es-ES"
     said = p.get("said") or p["text"]  # what the engine is given; the take keeps the text
     pieces = wavjoin.split_sentences(said) if p.get("split") else [said]
     common["text"] = pieces[0] if len(pieces) == 1 else said
     job = engine_mod.LineJob(
         spk=str(spk), rvq=None if print_only else str(rvq), reference_text=reference.get("text"),
-        language=speech_locale.language(locale),
+        language=speech_locale.language(spoken),
         **common)
     extra = {"voice": voice, "reference": p["reference"],
              "referenceRevision": reference.get("revision", 0)}  # of the text read for this job
@@ -208,6 +214,8 @@ def build_job(project: str, p: dict, output, machine: dict, model, device=None, 
         extra["locale"] = locale
     if p.get("said"):
         extra["said"] = p["said"]
+    if p.get("readAsSpanish"):
+        extra["readAsSpanish"] = True
     if len(pieces) > 1:
         extra["split"] = True
     return job, extra
@@ -350,7 +358,8 @@ class VoiceRunner:
             model = queue.production_model(project, machine)
             limits.check_model("produce", model, machine)
             params.update(voice=entry.get("voice") or orders.get(project, key)["voice"],  # old queue files have no voice
-                          reference=entry["reference"], said=entry.get("said"), split=entry.get("split"))
+                          reference=entry["reference"], said=entry.get("said"), split=entry.get("split"),
+                          readAsSpanish=entry.get("readAsSpanish"))
         job, extra = build_job(project, params, tmp, machine, model)
         spec.update(extra)
         ctx["spec"] = {"model": model, "text": entry["text"]}

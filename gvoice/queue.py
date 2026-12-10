@@ -137,7 +137,7 @@ def enqueue(project: str, key: str, specs: list) -> list:
                    **({"instruction": spec["instruction"],
                        **({"locale": spec["locale"]} if spec.get("locale") else {})} if kind == "voice"
                       else {"voice": spec.get("voice", order["voice"]), "reference": spec["reference"],
-                          **{k: spec[k] for k in ("said", "split") if spec.get(k)}}))
+                          **{k: spec[k] for k in ("said", "split", "readAsSpanish") if spec.get(k)}}))
              for spec in specs]
     return _queue().enqueue(items, batch=False)  # a take is not a batch (invariant 13)
 

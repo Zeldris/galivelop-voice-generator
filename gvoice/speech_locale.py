@@ -12,6 +12,8 @@ LOCALES = {
     "en-GB": ("English", "British English, Received Pronunciation, not American"),
     "gl-ES": ("Galician", "Galician from Galicia, Spain, Galician pronunciation, not Castilian Spanish"),
 }
+# the one locale whose lines may be read in the engine's Spanish mode (``readAsSpanish`` of a line order)
+GALICIAN = "gl-ES"
 
 
 def _entry(locale):

@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `gvoice audit <project> gl [audios…]`: phoneme audit of the finished audio (`final/gl/`) against the stored
+  scripts; a report per chunk with the rule and the second, printed and saved in the project. It only warns.
+  `gvoice ear add` records what the person heard, to calibrate it. Skill `gvg-audit-voice`.
 - Line orders accept `readAsSpanish`: Qwen, which does not speak Galician, reads a line of a `gl-ES` voice in its
   Spanish mode; the take stays `gl-ES`.
 - Lines accept `say` (what the engine is given when it must differ from `text`; the attempt keeps both) and

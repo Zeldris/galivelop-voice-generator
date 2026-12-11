@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import json
 import os
 import signal
@@ -16,8 +17,9 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import (__version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects,
-               queue, replay, schema, server, sheet, worker)
+from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, i18n,
+               limits, listening, machine_lock, models, orders, phonetics, projects, queue, replay, schema,
+               script_store, server, sheet, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -108,6 +110,13 @@ def _build(lang: str) -> argparse.ArgumentParser:
     leaf(top, "check", "cli.cmd.check", project, arg("keys", "cli.arg.keys", nargs="*"))
     leaf(top, "undo", "cli.cmd.undo", project, okey,
          opt("--force", "cli.arg.undo_force", action="store_true"))
+
+    leaf(top, "audit", "cli.cmd.audit", project, arg("language", "cli.arg.audit_language"),
+         arg("audios", "cli.arg.audios", nargs="*"), opt("--final", "cli.arg.audit_final"))
+    g = group(top, "ear", "cli.cmd.ear")
+    leaf(g, "add", "cli.cmd.ear_add", project, okey, arg("verdict", "cli.arg.verdict", choices=ear_notes.VERDICTS),
+         opt("--at", "cli.arg.ear_at", type=float), opt("--rule", "cli.arg.ear_rule"),
+         opt("--note", "cli.arg.ear_note", default=""))
 
     g = group(top, "queue", "cli.cmd.queue")
     leaf(g, "list", "cli.cmd.queue_list", opt("--state", "cli.arg.queue_state", choices=queue.STATES))
@@ -423,6 +432,46 @@ def _check(args, out: _Out) -> None:
     _queued(out, entries, check="off" if off else "required")
 
 
+def _audit(args, out: _Out) -> int:
+    """``audit``: hear the finished audio and report where it differs from its script. Warnings do not fail it."""
+    def waiting():
+        print(out.t("cli.out.audit_waiting"), file=sys.stderr)
+
+    try:
+        with _cancel_on_signals() as cancelled:
+            chunks = audit_run.run(args.project, args.language, args.audios, args.final, cancelled, waiting)
+    except (engine.Cancelled, machine_lock.WaitCancelled):
+        return 130
+    except engine.EngineError as exc:
+        print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
+        return 1
+    text = audit_report.render(chunks, out.lang)
+    path = audit_run.save(args.project, args.language, text)
+    if out.as_json:
+        out.data({"report": str(path), "chunks": [dataclasses.asdict(c) for c in chunks]})
+    else:
+        print(text)
+        out.line("cli.out.audit_saved", path=path)
+    return 0
+
+
+def _ear_add(args, out: _Out) -> None:
+    """``ear add``: note what the person heard in one audio of the audit (Galician, the one language audited)."""
+    stored = script_store.load(args.project).get(script_store.PHONETIC, {})
+    key = audit_run.script_key(stored, args.key)
+    if key is None:
+        raise GvoiceError("ear_notes.unknown_chunk", chunk=args.key)
+    if args.rule is not None:
+        known = [r["id"] for r in phonetics.load_rules(script_store.PHONETIC, strict=True).rules]
+        if args.rule not in known:
+            raise GvoiceError("ear_notes.unknown_rule", rule=args.rule, known=", ".join(known))
+    item = ear_notes.add(args.project, key, args.verdict, at_s=args.at, rule=args.rule, note=args.note)
+    if out.as_json:
+        out.data(dict(item, key=key))
+    else:
+        out.line("cli.out.ear_added", chunk=key, verdict=args.verdict, path=ear_notes.notes_path(args.project))
+
+
 def _queue(args, sub, out: _Out) -> None:
     if sub == "list":
         entries = queue.list_entries(None if args.state is None else [args.state])
@@ -545,6 +594,10 @@ def _run(args, out: _Out) -> int:
         else:
             out.line("cli.out.replay_same" if found["same"] else "cli.out.replay_different", id=args.take, **found)
         return 0 if found["same"] else 1
+    elif cmd == "audit":
+        return _audit(args, out)
+    elif cmd == "ear":
+        _ear_add(args, out)
     elif cmd == "queue":
         _queue(args, sub, out)
     elif cmd == "models":

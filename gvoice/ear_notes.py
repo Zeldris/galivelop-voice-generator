@@ -11,6 +11,7 @@ when ear and audit disagree it is the audit (its rules) that gets fixed.
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -65,7 +66,8 @@ def add(project: str, key: str, verdict: str, at_s: float | None = None, rule: s
     paths.check_key(key)
     if verdict not in VERDICTS:
         raise GvoiceError("ear_notes.bad_verdict", verdict=str(verdict))
-    if at_s is not None and (isinstance(at_s, bool) or not isinstance(at_s, (int, float)) or at_s < 0):
+    if at_s is not None and (isinstance(at_s, bool) or not isinstance(at_s, (int, float)) or not math.isfinite(at_s)
+                             or at_s < 0):
         raise GvoiceError("ear_notes.bad_time", at_s=str(at_s))
     item = {"at_s": at_s, "verdict": verdict, "rule": rule, "note": note,
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}

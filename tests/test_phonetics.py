@@ -41,6 +41,36 @@ class PhoneticsFiles(unittest.TestCase):
         self.assertTrue(rules["gl-vocal-abierta"]["strictOnly"])  # decisión 2 de la persona (2026-12-01)
 
 
+class SpanishEnglishRules(unittest.TestCase):
+    """Por regla: palabras en las que salta y excepciones en las que no."""
+
+    CASES = {
+        "es-z-c": ("zapato cena cinco cé", "casa cosa cuna queso chico"),
+        "es-r-multiple": ("rosa carro", "caro honra tres"),
+        "es-r-simple": ("caro María", "carro rosa tres mar"),
+        "es-j": ("jamón gente giro", "gato guerra guitarra pingüino vergüenza"),
+        "en-th": ("think this bath", "Thomas Thames thyme Thailand"),
+        "en-r": ("red car", "cat"),
+        "en-v": ("vat very", "bat"),
+        "en-w": ("we wine", "write wrong who whole two answer"),
+    }
+
+    def test_cada_regla(self):
+        from gvoice import phonetics
+        seen = set()
+        for language in ("es", "en"):
+            rs = phonetics.load_rules(language)
+            self.assertEqual(rs.language, language)
+            for rule in rs.rules:
+                seen.add(rule["id"])
+                hits, misses = self.CASES[rule["id"]]
+                for word in hits.split() + misses.split():
+                    with self.subTest(rule=rule["id"], word=word):
+                        found = rule["id"] in [e.rule for e in rs.expected(word)]
+                        self.assertEqual(found, word in hits.split())
+        self.assertEqual(seen, set(self.CASES))
+
+
 class PhoneticsSchema(unittest.TestCase):
     def setUp(self):
         self.sch = S.load_schema("phonetics")

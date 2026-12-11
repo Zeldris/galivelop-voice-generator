@@ -192,18 +192,22 @@ class Report(unittest.TestCase):
 
 
 class Languages(unittest.TestCase):
-    """es and en have no rules yet, and fold what the recogniser writes in their own way (0.5.0 P9b)."""
+    """es and en fold what the recogniser writes in their own way (0.5.0 P9b)."""
 
     def found(self, language, expected, said, words=()):
         rs = phonetics.load_rules(language)
         got = A.audit_chunk(rs, expected.split(), A.fold_heard(heard(*said.split()), language), words=words)
-        self.assertEqual({f.kind for f in got} - {"diff"}, set())
         return [(f.op, f.expected, f.heard) for f in got]
 
-    def test_the_rule_files_are_valid_and_empty(self):
-        for language in ("es", "en"):
-            for strict in (False, True):
-                self.assertEqual(phonetics.load_rules(language, strict).rules, [])
+    def test_the_typical_errors_of_the_rules_are_named(self):
+        for language, expected, said, word, kind, rule in (
+                ("es", "θ", "s", "zeta", "rule", "es-z-c"), ("es", "r", "ɾ", "rojo", "rule", "es-r-multiple"),
+                ("es", "ɾ", "ɹ", "ara", "rule", "es-r-simple"), ("en", "θ", "t", "thin", "doubt", "en-th"),
+                ("en", "ɹ", "ɾ", "red", "doubt", "en-r"), ("en", "v", "b", "vat", "doubt", "en-v")):
+            with self.subTest(rule):
+                got = A.audit_chunk(phonetics.load_rules(language), [expected], heard(said),
+                                    words=[{"text": word, "phones": [expected]}])
+                self.assertEqual([(f.kind, f.rules) for f in got], [(kind, (rule,))])
 
     def test_english_keeps_what_galician_folds(self):
         for expected, said in (("ɹ", "ɾ"), ("ð", "d"), ("v", "b"), ("j", "i"), ("w", "u"), ("ɾ", "r")):

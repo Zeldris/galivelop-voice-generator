@@ -1,6 +1,62 @@
 {
   "$schema": "../schemas/phonetics.schema.json",
   "language": "es",
-  "version": 1,
-  "rules": []
+  "version": 2,
+  "sources": [
+    "Wikipedia (es), Seseo",
+    "Wikipedia (en), Spanish phonology",
+    "docs/investigacion/2026-12-11-reglas-en-es.md"
+  ],
+  "rules": [
+    {
+      "id": "es-z-c",
+      "pattern": "z|c(?=[eiéí])",
+      "expect": [
+        "θ"
+      ],
+      "typicalErrors": [
+        "s"
+      ],
+      "note": "Castellano peninsular no seseante.",
+      "source": "Wikipedia (es), Seseo: <z> y <c> ante e, i son /θ/ en las variedades no seseantes",
+      "confirmed": true
+    },
+    {
+      "id": "es-r-multiple",
+      "pattern": "rr|\\br",
+      "expect": [
+        "r"
+      ],
+      "typicalErrors": [
+        "ɾ",
+        "ɹ"
+      ],
+      "note": "r inicial y rr. La vibrante tras n, l, s (honra, alrededor) queda fuera.",
+      "source": "Wikipedia (en), Spanish phonology: «Only the trill can occur at the start of a word»",
+      "confirmed": true
+    },
+    {
+      "id": "es-r-simple",
+      "pattern": "(?<=[aeiouáéíóúü])r(?=[aeiouáéíóúü])",
+      "expect": [
+        "ɾ"
+      ],
+      "typicalErrors": [
+        "ɹ"
+      ],
+      "note": "La /r/ no figura como error: la auditoría acepta /ɾ/ oída como /r/. El error /ɹ/ no tiene fuente propia.",
+      "source": "Wikipedia (en), Spanish phonology: r simple entre vocales, contrasta con rr (caro, carro)",
+      "confirmed": true
+    },
+    {
+      "id": "es-j",
+      "pattern": "j|g(?=[eiéí])",
+      "expect": [
+        "x"
+      ],
+      "note": "Sin error típico con fuente: no genera avisos. gue, gui y güe no casan. La x de México queda fuera.",
+      "source": "Sin cita literal de la regla ortográfica",
+      "confirmed": false
+    }
+  ]
 }

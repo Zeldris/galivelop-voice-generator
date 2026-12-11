@@ -58,7 +58,10 @@ class Store(unittest.TestCase):
         for lang, text in (("es", "Calle"), ("en", "New")):
             e = self.entry(lang, "a/01-x")
             self.assertEqual(e["words"][0], {"text": text, "phones": list(text)})
-            self.assertEqual((e["expected"], e["rulesVersion"]), ([], phonetics.load_rules(lang).version))
+            rules = phonetics.load_rules(lang)
+            self.assertEqual(e["rulesVersion"], rules.version)
+            self.assertEqual([(x["rule"], x["start"]) for x in e["expected"]],
+                             [(x.rule, x.start) for x in rules.expected(e["text"])])
         data = json.loads(S.store_path("p").read_text(encoding="utf-8"))
         self.assertEqual(schema.validate(data, schema.load_schema("script-store")), [])
         self.assertEqual(S.store_path("p"), self.tmp / "data" / "projects" / "p" / "scripts.json")

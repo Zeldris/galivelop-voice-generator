@@ -1,6 +1,8 @@
 """Spanish and English text to expected IPA phonemes with espeak-ng (0.5.0, step P9b).
 
 espeak-ng (GPL-3.0+) is an external process, never linked or shipped: ``/usr/bin/espeak-ng``.
+Under Flatpak it is the host's: it goes through ``flatpak-spawn --host`` and `verifier.HOST_SUPERVISOR`, as the
+recogniser does.
 ``GVOICE_ESPEAK_SCRIPT`` names a script that replaces the binary and runs with this interpreter (tests,
 `tests/fake_espeak.py`).
 
@@ -16,13 +18,14 @@ add up, each word keeps what it sounds like alone.
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 import string
 import subprocess
 import sys
 
-from . import phoneme_audit
+from . import phoneme_audit, verifier
 from .cotovia import Word
 from .errors import GvoiceError
 
@@ -39,10 +42,13 @@ SWITCH = re.compile(r"\([a-z]{2,3}(?:-[a-z0-9-]+)?\)")  # "(en)...(es)" around a
 EDGES = string.punctuation + "¿¡«»“”‘’—–…"
 
 
-def _command(voice: str) -> list:
+def _command(voice: str, timeout: float) -> list:
     script = os.environ.get(SCRIPT_ENV)
     if script:
         head = [sys.executable, script]
+    elif verifier.in_flatpak():  # the sandbox cannot see the host's binary: a missing one fails when run
+        head = ["flatpak-spawn", "--host", "--watch-bus", "python3", "-c", verifier.HOST_SUPERVISOR,
+                str(math.ceil(timeout) + verifier.HOST_MARGIN_S), str(verifier.HOST_KILL_AFTER_S), BINARY]
     elif os.path.isfile(BINARY):
         head = [BINARY]
     else:
@@ -84,7 +90,7 @@ def transcribe(text: str, language: str, timeout: float = TIMEOUT_S) -> list:
         return []
     # "|" is what separates the words here, and "[[" would start espeak's own phoneme input
     written = text.replace("|", " ").replace("[[", "[ [").split()
-    command = _command(VOICES[language])
+    command = _command(VOICES[language], timeout)
     together = _groups(_run(command, " | ".join(written) + "\n", timeout).replace("\n", " "), language)
     marked = "".join("%s\n\n%s\n\n" % (token, SENTINEL) for token in written)
     lines = _run(command, SENTINEL + "\n\n" + marked, timeout).splitlines()

@@ -10,9 +10,9 @@ no rechaza, no mueve ni regenera nada. Decide el oído de la persona.
 
 ## Pasos
 
-1. Pregunta qué idiomas auditar: gallego (`gl`), castellano (`es`) o inglés (`en`). **Solo `gl` tiene reglas
-   fonéticas**; en `es` y `en` el informe trae diferencias «sin regla que lo explique», sin calibrar con ningún oído:
-   dilo al presentarlo. Cada idioma es una corrida aparte.
+1. Pregunta qué idiomas auditar: gallego (`gl`), castellano (`es`) o inglés (`en`). Los tres tienen reglas fonéticas
+   (`gvoice/phonetics/<idioma>.json`); las de `en` salen como duda, y las de `es` y `en` están sin calibrar con ningún
+   oído: dilo al presentar el informe. Cada idioma es una corrida aparte.
 2. Compara con la copia guardada de los guiones (`<datos>/projects/<p>/scripts.json`). Si cambiaron desde que se
    guardó, refréscala antes con `gvv-portal-content` (`--guardar-guiones`), con la confirmación de la persona. Los fonemas esperados salen de Cotovía (`gl`) y de
    `/usr/bin/espeak-ng` (`es`, `en`); una copia anterior no los tiene en `es`/`en` y esos audios salen sin comparar
@@ -27,5 +27,5 @@ no rechaza, no mueve ni regenera nada. Decide el oído de la persona.
 5. La persona escucha lo que quiera comprobar. Apunta lo que diga, aviso o no:
    `python3 -m gvoice ear add <proyecto> <pagina/nn-seccion> <bad|ok> --language <gl|es|en> [--at <segundo>]
    [--rule <id>] [--note "<texto>"]` (`bad` suena mal, `ok` suena bien; el idioma es el del audio escuchado; `--rule`
-   solo existe en `gl` por ahora). No anotes un veredicto que la persona no haya dado.
+   es una regla de ese idioma). No anotes un veredicto que la persona no haya dado.
 6. Si el oído y la auditoría discrepan, se arregla la auditoría (sus reglas), no la nota: apúntalo como pendiente.

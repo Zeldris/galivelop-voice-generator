@@ -73,7 +73,8 @@ class Espeak(unittest.TestCase):
     def test_errors_say_why(self):
         self.assertIn("boom", self.fails("espeak.failed", FAKE_ESPEAK_EXIT="3").params["reason"])
         self.assertEqual(self.fails("espeak.bad_language", language="gl").params["language"], "gl")
-        with mock.patch.object(espeak, "BINARY", str(self.tmp / "none")):
+        with mock.patch.object(espeak, "BINARY", str(self.tmp / "none")), \
+                mock.patch.object(espeak.verifier, "in_flatpak", return_value=False):
             self.assertEqual(self.fails("espeak.missing", **{espeak.SCRIPT_ENV: ""}).params["path"],
                              str(self.tmp / "none"))
         self.says("a", ["a"])  # one answer for two words
@@ -87,6 +88,19 @@ class Espeak(unittest.TestCase):
         with mock.patch.dict(os.environ, {espeak.SCRIPT_ENV: str(slow)}), self.assertRaises(GvoiceError) as c:
             espeak.transcribe("a", "en", timeout=0.2)
         self.assertEqual(c.exception.code, "espeak.timeout")
+
+    def test_under_flatpak_the_hosts_binary_runs_supervised(self):
+        done = mock.Mock(returncode=0, stdout=b"a\n", stderr=b"")
+        with mock.patch.dict(os.environ, {espeak.SCRIPT_ENV: ""}), \
+                mock.patch.object(espeak.verifier, "in_flatpak", return_value=True), \
+                mock.patch.object(espeak, "BINARY", str(self.tmp / "none")), \
+                mock.patch.object(espeak.subprocess, "run", return_value=done) as run:
+            argv = espeak._command("es", 60.0)
+            self.assertEqual(argv[:6], ["flatpak-spawn", "--host", "--watch-bus", "python3", "-c",
+                                        espeak.verifier.HOST_SUPERVISOR])
+            self.assertEqual(argv[6:10], ["70", "1", str(self.tmp / "none"), "-q"])
+            self.assertEqual(espeak._run(argv, "a", 60.0), "a\n")
+            self.assertEqual(run.call_args.kwargs["timeout"], 60.0)
 
     def test_nothing_to_say_runs_nothing(self):
         self.assertEqual(espeak.transcribe("— …", "en"), [])

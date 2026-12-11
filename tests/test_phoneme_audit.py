@@ -90,6 +90,10 @@ class Foldings(unittest.TestCase):
         self.assertEqual(self.found("ʝ a", "ɟ a"), [])
         self.assertEqual(self.found("ʎ a", "dʒ a"), [("rule", "sub", "ʎ", "ʝ", ("gl-ll",))])
 
+    def test_a_tap_heard_as_a_trill_is_no_warning_and_the_opposite_is(self):
+        self.assertEqual(self.found("p e ɾ o", "p e r o"), [])
+        self.assertEqual(self.found("p e r o", "p e ɾ o"), [("diff", "sub", "r", "ɾ", ())])
+
     def test_a_phoneme_outside_the_map_is_compared_as_it_comes(self):
         self.assertEqual(self.found("o", "œ"), [("diff", "sub", "o", "œ", ())])
 

@@ -29,8 +29,9 @@ from .phonetics import RuleSet
 HEARD = {"ɕ": ("ʃ",), "β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɹ": ("ɾ",), "dʒ": ("ʝ",),
          "eɪ": ("e", "i"), "aɪ": ("a", "i"), "oɪ": ("o", "i"), "aʊ": ("a", "u"), "oʊ": ("o", "u")}
 GLIDES = {"j": "i", "w": "u"}
-# (expected, heard) that are another way to say it: /ɟ/ for ll and y (gl-ll takes both sounds of ll)
-ACCEPTED = frozenset({("ʎ", "ɟ"), ("ʝ", "ɟ")})
+# (expected, heard) that are no fault: /ɟ/ for ll and y (gl-ll takes both sounds of ll), and the recogniser writes a
+# tap as /r/ in audio the person heard as right (2026-12-11); a trill heard as a tap is still reported
+ACCEPTED = frozenset({("ʎ", "ɟ"), ("ʝ", "ɟ"), ("ɾ", "r")})
 # (expected, heard) runs that are no fault: the recogniser splits /ŋ/ in two ("unha" -> u n ɡ a)
 SPLITS = ((("ŋ",), ("n", "ɡ")),)
 # (expected, heard) accepted where no rule calls it an error for that spelling: Cotovía writes syllable-final "n" as ŋ

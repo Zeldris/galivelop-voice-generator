@@ -264,11 +264,10 @@ class SingleWorkerTests(WorkerBase):
         proc = subprocess.Popen([sys.executable, "-c", code], env=dict(os.environ), cwd=str(ROOT))
         self.addCleanup(proc.wait)
         self.addCleanup(proc.kill)
-        for _ in range(250):
-            if machine_lock.busy():
-                break
+        deadline = time.monotonic() + 60  # a loaded CI runner took more than 5 s to start the worker
+        while not machine_lock.busy() and proc.poll() is None and time.monotonic() < deadline:
             time.sleep(0.02)
-        self.assertTrue(machine_lock.busy())
+        self.assertTrue(machine_lock.busy(), f"the worker never took the lock (exit code {proc.poll()})")
         self.assertTrue(queue.worker_alive())
         proc.kill()
         proc.wait()

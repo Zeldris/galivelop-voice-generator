@@ -165,7 +165,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   sustituciones pasan por `_explain`); `ACCEPTED` en `phoneme_audit.py` repite que /ɟ/ vale para «ll», ya en `gl-ll` de
   `gl.json`; `gl-s-sorda` no cuenta las vocales acentuadas («música»: s→z sale sin regla); «web» no está en
   `FOREIGN_WORDS`; un sonido que sobra al final de una palabra se atribuye a la siguiente.
-- **Test intermitente** (2026-12-10, P7): `test_worker…test_killed_worker_leaves_no_lock…` falló una vez
-  (`machine_lock.busy()` False) y aislado pasó 2 de 2.
 - **P6, leve de la revisión (2026-12-10):** `testMap` de `.claude/gw.json` no lleva `verif/phonemes.py` ni `tests/fake_phonemes.py` a `test_recognizer.py` (archivo protegido: pedir permiso a la persona).
 - **P6, observación de la revisión (2026-12-10):** `recognizer.recognize` no toma el candado de la máquina ni vigila memoria (pico 2,2 GB): quien lo llame (P7/P9) pone candado y `on_tick`; su bucle de proceso es casi copia del de `verifier.check`.

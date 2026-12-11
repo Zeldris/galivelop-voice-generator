@@ -1,0 +1,23 @@
+{
+  "$schema": "../gvoice/schemas/script-store.schema.json",
+  "version": 1,
+  "chunks": {
+    "es": {
+      "inicio/01-saludo": {"text": "Calle nueva.", "words": null, "expected": null, "rulesVersion": null}
+    },
+    "gl": {
+      "inicio/01-saludo": {
+        "text": "A xente.",
+        "previous": {"text": "A rúa.", "words": [{"text": "A", "phones": ["a"]}, {"text": "rúa", "phones": ["r", "u", "a"]}]},
+        "words": [
+          {"text": "A", "phones": ["a"]},
+          {"text": "xente", "phones": ["ʃ", "e", "n", "t", "e"]}
+        ],
+        "expected": [
+          {"rule": "gl-x", "start": 2, "end": 3, "text": "x", "expect": ["ʃ"], "typicalErrors": ["s", "x", "ks"], "confirmed": true}
+        ],
+        "rulesVersion": 1
+      }
+    }
+  }
+}

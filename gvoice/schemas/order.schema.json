@@ -34,7 +34,7 @@
     },
     "locale": {
       "$ref": "common.schema.json#/$defs/locale",
-      "description": "voice: language variant (optional with a design sheet, required with a sample); a line takes the one of its voice."
+      "description": "voice: language variant (required to create a voice, and always with a sample; may be left out when resubmitting one that exists); a line takes the one of its voice."
     },
     "designSheet": {
       "$ref": "design-sheet.schema.json",
@@ -85,6 +85,11 @@
     "split": {
       "type": "boolean",
       "description": "line: speak sentence by sentence and join the pieces with a silence."
+    },
+    "readAsSpanish": {
+      "type": "boolean",
+      "default": false,
+      "description": "line of a gl-ES voice only: the engine, which does not speak Galician, reads it in its Spanish mode; the take stays gl-ES."
     },
     "print": {
       "type": "object",
@@ -188,7 +193,8 @@
           "voice": false,
           "text": false,
           "say": false,
-          "split": false
+          "split": false,
+          "readAsSpanish": false
         },
         "if": {
           "required": [

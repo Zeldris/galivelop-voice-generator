@@ -60,6 +60,7 @@ ENGINE = "qwentts"
 BIN_ENV = "GVOICE_QWENTTS_BIN"
 TTS_BIN, CODEC_BIN = "qwen-tts", "qwen-codec"
 DEFAULT_LANGUAGE = "Spanish"  # when neither the job nor the project says one
+UNSUPPORTED_LANGUAGES = ("Galician",)  # Qwen3-TTS does not declare them: fail, never speak another one instead
 DEFAULT_DESIGN_MODEL, DEFAULT_BASE_MODEL = "1.7b-voicedesign", "0.6b-base"
 TICK_S = 0.05
 WATCH_S = 0.5  # how often the watchdog reads the memory (not every tick)
@@ -355,6 +356,9 @@ class QwenTtsEngine(Engine):
 
     def _tts(self, job, model_id, extra_args, text, should_cancel, seed) -> EngineResult:
         """The part design and line share: run `qwen-tts` into a temporary wav, read it, move it onto the output."""
+        if job.language in UNSUPPORTED_LANGUAGES:
+            raise EngineError("the engine cannot speak %s" % job.language, "engine.language_unsupported",
+                              language=job.language)
         started = time.monotonic()
         model, codec = self._model(model_id), self._model(_codec_id(self.catalog))
         language = job.language or DEFAULT_LANGUAGE

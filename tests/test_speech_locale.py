@@ -1,10 +1,16 @@
 import copy
+import json
+import re
 import unittest
+from pathlib import Path
 
 from gvoice import engine, orders, queue, schema, sheet, speech_locale
 from tests.test_examples import ORDERS, read
+from tests.test_orders import make_wav
+from tests.test_verif import TEXT, Fake, gvoice_check
 from tests.test_worker import WorkerBase
 
+ROOT = Path(__file__).resolve().parent.parent
 ES_ES = ("Castilian Spanish from Spain, peninsular pronunciation with distinción (θ for z/ce/ci), "
          "not Latin American")
 
@@ -23,7 +29,7 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(errors(self.voice), [])
 
     def test_every_locale_of_the_vocabulary_is_accepted(self):
-        self.assertEqual(set(speech_locale.LOCALES), {"es-ES", "es-419", "en-US", "en-GB"})
+        self.assertEqual(set(speech_locale.LOCALES), {"es-ES", "es-419", "en-US", "en-GB", "gl-ES"})
         for locale in speech_locale.LOCALES:
             self.assertEqual(errors(dict(self.voice, locale=locale)), [], locale)
 
@@ -41,6 +47,17 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual([e.path for e in schema.validate(bad, schema.load_schema("voice"))], ["/locale"])
 
 
+class UiTests(unittest.TestCase):
+    def test_the_interface_offers_and_names_the_locales_of_the_schema(self):
+        enum = schema.load_schema("common")["$defs"]["locale"]["enum"]
+        for path in ("gvoice/ui/js/order-model.js", "gvoice/ui/mock/api-mock.js"):
+            found = re.search(r"const LOCALES = \[(.*?)\]", (ROOT / path).read_text(encoding="utf-8"))
+            self.assertEqual(re.findall(r"'([^']+)'", found.group(1)), enum, path)
+        for lang in ("es", "en"):
+            texts = json.loads((ROOT / "gvoice" / "locales" / (lang + ".json")).read_text(encoding="utf-8"))
+            self.assertEqual([x for x in enum if "ui.newOrder.locale." + x not in texts], [], lang)
+
+
 class InstructionTests(unittest.TestCase):
     def test_phrase_is_the_fixed_one_and_last(self):
         self.assertEqual(speech_locale.phrase("es-ES"), ES_ES)
@@ -50,8 +67,8 @@ class InstructionTests(unittest.TestCase):
         self.assertEqual(sheet.instruction({"pitch": "low"}), "Pitch: low.")
 
     def test_languages(self):
-        self.assertEqual([speech_locale.language(x) for x in (None, "es-ES", "es-419", "en-US", "en-GB")],
-                         [None, "Spanish", "Spanish", "English", "English"])
+        self.assertEqual([speech_locale.language(x) for x in (None, "es-ES", "es-419", "en-US", "en-GB", "gl-ES")],
+                         [None, "Spanish", "Spanish", "English", "English", "Galician"])
 
 
 class FlowTests(WorkerBase):
@@ -74,6 +91,11 @@ class FlowTests(WorkerBase):
         order.pop("$schema")
         return order
 
+    def old_voice(self):
+        """A designed voice stored without locale, from before creating one needed it."""
+        orders.submit(self.p, self.voice())
+        orders._modify(self.p, "narrator", lambda record: record.pop("locale"))
+
     def test_locale_is_stored_and_resubmit_without_it_keeps_it(self):
         self.assertEqual(orders.submit(self.p, self.lectora())["locale"], "es-ES")
         self.assertEqual(orders.get(self.p, "lectora-es")["locale"], "es-ES")
@@ -83,6 +105,17 @@ class FlowTests(WorkerBase):
         self.assertEqual(orders.get(self.p, "lectora-es")["locale"], "es-ES")
         orders.submit(self.p, dict(order, locale="es-419"))
         self.assertEqual(orders.get(self.p, "lectora-es")["locale"], "es-419")
+
+    def test_a_galician_take_as_gvoice_stores_it_gets_the_galician_checks(self):
+        audio = make_wav(self.tmp / "gl.wav")
+        orders.submit(self.p, {"type": "voice", "key": "lectora-gl", "locale": "gl-ES", "sample": {
+            "audio": audio, "text": TEXT, "source": "own recording", "license": "CC0-1.0"}})
+        take, = orders.get(self.p, "lectora-gl")["attempts"]
+        fake = Fake()
+        item = {"id": "lectora-gl/1", "audio": str(audio), "text": take["text"], "locale": take["locale"]}
+        got = gvoice_check.judge(item, fake)
+        self.assertEqual((got["verdict"], got["reasons"], got["warnings"]), ("pass", [], []))
+        self.assertEqual(fake.calls, ["level", "transcribe", "cuts", "clicks", "rhythm", "nisqa", "dnsmos"])
 
     def test_voice_take_has_the_phrase_and_the_language(self):
         orders.submit(self.p, self.lectora())
@@ -97,7 +130,8 @@ class FlowTests(WorkerBase):
         self.assertIn(ES_ES, orders.get(self.p, "lectora-es")["attempts"][0]["instruction"])
 
     def test_voice_without_locale_has_no_language_and_no_phrase(self):
-        self.push("narrator", seed=7)
+        self.old_voice()
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
         eng, seen = self.spy()
         self.run_worker(engine=eng)
         job, = seen["design"]
@@ -134,7 +168,11 @@ class FlowTests(WorkerBase):
         self.assertEqual(orders.get(self.p, "narrator/intro-01")["attempts"][0]["locale"], "en-GB")
 
     def test_line_of_a_voice_without_locale_has_no_language(self):
-        self.voice_done()
+        self.old_voice()
+        queue.enqueue(self.p, "narrator", orders.attempt_specs(self.p, "narrator", seed=7))
+        self.run_worker()
+        queue.choose(self.p, "narrator", 1)
+        self.run_worker()
         orders.submit(self.p, self.line())
         queue.new_takes(self.p, "narrator/intro-01", seed=3)
         eng, seen = self.spy()

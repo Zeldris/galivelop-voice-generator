@@ -25,6 +25,18 @@ def closed_url() -> str:
         return "http://127.0.0.1:%d" % sock.getsockname()[1]
 
 
+def check_off(config_dir) -> None:
+    """Make the machine of a test the Steam Deck without the take filter, so a take queues no ``check`` job (those have
+    their own tests, `tests.test_check_job`). The name stays ``steam-deck``."""
+    config_dir = Path(config_dir)
+    config_dir.mkdir(parents=True, exist_ok=True)
+    profile = json.loads((ROOT / "gvoice" / "machine_profiles" / "steam-deck.json").read_text())
+    profile.pop("$schema", None)
+    profile["check"] = "off"
+    (config_dir / "machine.json").write_text(json.dumps(profile))
+    (config_dir / "config.json").write_text(json.dumps({"machineProfile": str(config_dir / "machine.json")}))
+
+
 class QueueBase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -37,6 +49,7 @@ class QueueBase(unittest.TestCase):
         self.addCleanup(env.stop)
         for var in ("GVOICE_MACHINE_PROFILE", "GVOICE_ENGINE", "GVOICE_FAKE_DELAY", "GVOICE_FAKE_FAIL"):
             os.environ.pop(var, None)
+        check_off(self.tmp / "cfg")
         self.p = "world"
         self.root = self.tmp / "world"
         self.root.mkdir()

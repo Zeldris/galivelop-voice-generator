@@ -32,8 +32,8 @@ Deja `qwen-tts` y `qwen-codec` en `<datos>/engine/bin-cpu/` y `bin-vulkan/`.
 ```sh
 python3 -m gvoice project add <carpeta>              # carpeta con galivelop-voices.json
 python3 -m gvoice order submit <proyecto> examples/order-voice.json   # muestra los avisos de la ficha
-python3 -m gvoice voice clone <proyecto> lector clips/voz.wav --text clips/voz.txt   # voz desde un clip (toma 1; `--locale`, `--source`)
-python3 -m gvoice voice import-print <proyecto> lectora lectora.spk --model 0.6b-base   # voz desde una huella sola; sus frases solo se hacen con ese modelo
+python3 -m gvoice voice clone <proyecto> lector clips/voz.wav --text clips/voz.txt --locale es-ES   # voz desde un clip (toma 1; `--source`; `--locale` obligatorio en una voz nueva)
+python3 -m gvoice voice import-print <proyecto> lectora lectora.spk --model 0.6b-base --locale es-ES   # voz desde una huella sola; sus frases solo se hacen con ese modelo
 python3 -m gvoice work                               # procesa la cola hasta vaciarla
 python3 -m gvoice order show <proyecto> narrator     # tomas, huellas y frases desfasadas
 python3 -m gvoice choose <proyecto> narrator 1       # fija la voz y encola sus huellas
@@ -80,7 +80,7 @@ Esquemas en `gvoice/schemas/`:
 | Documento | Esquema |
 |---|---|
 | Configuración del proyecto `galivelop-voices.json` | `project-config.schema.json` |
-| Pedido (`voice` o `line`; `sound` queda reservado para F7). Un `voice` puede llevar `locale` (`es-ES`, `es-419`, `en-US`, `en-GB`): fija el idioma del motor y una frase fija en el instruct; un `line` toma el de su voz. Ejemplo: `examples/order-voice-lectora-es.json` | `order.schema.json` |
+| Pedido (`voice` o `line`; `sound` queda reservado para F7). Un `voice` nuevo lleva `locale` obligatorio, venga de ficha, muestra, clip o huella (`es-ES`, `es-419`, `en-US`, `en-GB`, `gl-ES`): fija el idioma del motor y una frase fija en el instruct; un `line` toma el de su voz. Ejemplo: `examples/order-voice-lectora-es.json` | `order.schema.json` |
 | Perfil de máquina | `machine-profile.schema.json` |
 | Ficha de diseño (las 12 claves más `extra`) | `design-sheet.schema.json` |
 | Cadena de efectos (vocabulario cerrado) | `effect-chain.schema.json` |

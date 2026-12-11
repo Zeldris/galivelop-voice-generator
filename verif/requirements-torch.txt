@@ -1,0 +1,7 @@
+# torch CPU del venv del filtro, solo desde el índice de PyTorch (sus dependencias van en requirements.txt: se
+# instala con --no-deps). Hash (2026-12-10): https://download.pytorch.org/whl/cpu/torch/
+--index-url https://download.pytorch.org/whl/cpu
+--require-hashes
+--only-binary :all:
+torch==2.15.0+cpu \
+    --hash=sha256:0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7

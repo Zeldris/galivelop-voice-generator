@@ -2,6 +2,7 @@
   "$schema": "../gvoice/schemas/order.schema.json",
   "key": "narrator",
   "type": "voice",
+  "locale": "en-US",
   "seed": 1234,
   "testText": "The law of the obelisks admits no exceptions.",
   "designSheet": {

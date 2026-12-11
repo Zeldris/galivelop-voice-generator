@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "results": [
+    {
+      "id": "inicio/01-cabecera/1",
+      "verdict": "pass",
+      "reasons": [],
+      "warnings": [],
+      "metrics": {"duration_s": 17.44, "speech_db": -19.2, "clipped": 0.0, "wer": 0.0},
+      "verifier": "gvoice_check/1"
+    },
+    {
+      "id": "inicio/02-proyectos/1",
+      "verdict": "fail",
+      "reasons": [{"code": "wer", "detail": "WER 12.5% > 8%"}],
+      "warnings": [],
+      "metrics": {"wer": 0.125},
+      "verifier": "gvoice_check/1"
+    }
+  ]
+}

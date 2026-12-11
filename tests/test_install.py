@@ -1,5 +1,7 @@
 """instalar.sh (D17): the commands it would run (--dry-run) per environment, and a real run with fake tools."""
+import hashlib
 import os
+import re
 import stat
 import subprocess
 import tempfile
@@ -14,7 +16,7 @@ CATALOG = models.load("qwentts")
 SDK = "org.freedesktop.Sdk//25.08"
 
 
-def install(args, env_kind=None, extra=None, data=None, path=None):
+def install(args, env_kind=None, extra=None, data=None, path=None, script=SCRIPT):
     env = dict(os.environ)
     for key in ("GVOICE_INSTALL_ENV", "GVOICE_INSTALL_SDK", "GVOICE_INSTALL_SPIRV", "FLATPAK_ID", "GVOICE_MODELS_HOME",
                 "LANGUAGE", "LC_ALL", "LC_MESSAGES"):
@@ -26,7 +28,7 @@ def install(args, env_kind=None, extra=None, data=None, path=None):
     if path:
         env["PATH"] = path
     env.update(extra or {})
-    return subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=ROOT)
+    return subprocess.run(["bash", str(script), *args], capture_output=True, text=True, env=env, cwd=ROOT)
 
 
 class DryRunTests(unittest.TestCase):
@@ -265,6 +267,112 @@ echo "git $@" >> "$FAKE_LOG/git.log"
 if [ "$1" = "clone" ]; then mkdir -p "$3/.git"; fi
 exit 0
 """
+
+
+FAKE_VENV_PYTHON = r"""#!/bin/sh
+echo "python $@" >> "$FAKE_LOG/python.log"
+if [ "$2" = venv ]; then mkdir -p "$3/bin"; cp "$0" "$3/bin/python"; fi
+exit 0
+"""
+
+
+class VerifTests(unittest.TestCase):
+    """--verif: only the take filter (venv, NISQA, DNSMOS)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        self.data, self.log, self.bin = base / "data", base / "log", base / "bin"
+        self.log.mkdir()
+        self.bin.mkdir()
+        curl = '#!/bin/sh\necho "curl $@" >> "$FAKE_LOG/curl.log"\necho wrong > "$3"\n'
+        for name, body in (("git", FAKE_GIT), ("curl", curl), ("py", FAKE_VENV_PYTHON)):
+            (self.bin / name).write_text(body)
+            (self.bin / name).chmod(0o755)
+        self.verif = self.data / "engine" / "verif"
+
+    def run_verif(self, *args, script=SCRIPT):
+        extra = {"FAKE_LOG": str(self.log), "GVOICE_VERIF_PYTHON": str(self.bin / "py")}
+        return install(["--verif", *args], "native", extra, self.data, path=f"{self.bin}:{os.environ['PATH']}",
+                       script=script)
+
+    def script_that_expects_the_fake_download(self):
+        """A copy of instalar.sh whose pinned sha256 are those of what the fake curl writes."""
+        root = self.log.parent / "repo"
+        root.mkdir()
+        for name in ("gvoice", "grun", "verif"):
+            (root / name).symlink_to(ROOT / name)
+        good = hashlib.sha256(b"wrong\n").hexdigest()
+        text, count = re.subn(r'(?<=DNSMOS_SHA256=")[0-9a-f]{64}|(?<=:)[0-9a-f]{64}$', good,
+                              SCRIPT.read_text(encoding="utf-8"), flags=re.M)
+        self.assertEqual(count, 5)
+        (root / "instalar.sh").write_text(text, encoding="utf-8")
+        return root / "instalar.sh"
+
+    def test_a_download_that_matches_is_kept_and_not_fetched_again(self):
+        script = self.script_that_expects_the_fake_download()
+        result = self.run_verif(script=script)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([p.name for p in (self.verif / "dnsmos").iterdir()], ["sig_bak_ovr.onnx"])
+        self.assertEqual(sorted(p.name for p in (self.verif / "phonemes").iterdir()),
+                         ["config.json", "preprocessor_config.json", "pytorch_model.bin", "vocab.json"])
+        first = (self.log / "curl.log").read_text()
+        self.assertEqual(len(first.splitlines()), 5)
+        result = self.run_verif(script=script)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.log / "curl.log").read_text(), first)
+
+    def test_dry_run_prints_the_venv_the_weights_and_the_licence(self):
+        result = self.run_verif("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.data.exists())
+        self.assertIn("CC BY-NC-SA", result.stdout)
+        self.assertIn(f"-m venv {self.verif}/venv", result.stdout)
+        self.assertIn(f"-r {ROOT}/verif/requirements.txt", result.stdout)
+        self.assertIn(f"git clone https://github.com/gabrielmittag/NISQA.git {self.verif}/nisqa", result.stdout)
+        self.assertNotIn("cmake", result.stdout)
+
+    def test_in_a_flatpak_the_venv_and_pip_run_on_the_host(self):
+        spawn = self.bin / "flatpak-spawn"
+        spawn.write_text('#!/bin/sh\necho "$@" >> "$FAKE_LOG/host.log"\nshift\nexec "$@"\n')
+        spawn.chmod(0o755)
+        extra = {"FAKE_LOG": str(self.log), "GVOICE_VERIF_PYTHON": str(self.bin / "py")}
+        result = install(["--verif"], "flatpak", extra, self.data, path=f"{self.bin}:{os.environ['PATH']}")
+        self.assertIn("(sha256)", result.stderr)  # the fake curl: the run got past the venv and pip
+        host = (self.log / "host.log").read_text()
+        self.assertIn(f"--host {self.bin}/py -m venv {self.verif}/venv", host)
+        for name in ("requirements.txt", "requirements-torch.txt"):
+            self.assertRegex(host, rf"--host {self.verif}/venv/bin/python -m pip install .*-r {ROOT}/verif/{name}")
+
+    def test_outside_a_flatpak_nothing_goes_through_the_host(self):
+        result = self.run_verif("--dry-run")
+        self.assertNotIn("flatpak-spawn", result.stdout)
+        self.assertIn(f"-m pip install --no-deps -r {ROOT}/verif/requirements-torch.txt", result.stdout)
+
+    def test_a_dnsmos_model_that_does_not_match_is_not_kept(self):
+        result = self.run_verif()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no es el esperado (sha256)", result.stderr)
+        self.assertEqual(list((self.verif / "dnsmos").iterdir()), [])
+        self.assertIn("pip install -r", (self.log / "python.log").read_text())
+
+    def test_dry_run_fetches_the_phoneme_model_at_a_pinned_revision(self):
+        result = self.run_verif("--dry-run")
+        for name in ("config.json", "preprocessor_config.json", "vocab.json", "pytorch_model.bin"):
+            self.assertRegex(result.stdout, rf"curl -fL -o {self.verif}/phonemes/{name}\.part "
+                             rf"https://huggingface\.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft/resolve/[0-9a-f]{{40}}/{name}\n")
+
+    def test_a_phoneme_model_that_does_not_match_is_not_kept(self):
+        (self.verif / "dnsmos").mkdir(parents=True)
+        (self.verif / "dnsmos" / "sig_bak_ovr.onnx").write_text("already there")
+        (self.verif / "phonemes").mkdir()
+        (self.verif / "phonemes" / "config.json").write_text("another revision")  # fetched again
+        result = self.run_verif()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("wav2vec2 (config.json) descargado no es el esperado (sha256)", result.stderr)
+        self.assertEqual([p.name for p in (self.verif / "phonemes").iterdir()], ["config.json"])
+        self.assertIn("resolve/", (self.log / "curl.log").read_text())
 
 
 class FakeToolsTests(unittest.TestCase):

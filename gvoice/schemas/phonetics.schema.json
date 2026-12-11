@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phonetic rules",
+  "description": "Phonetic rules of one language for the voice audit: what a spelling pattern should sound like and the typical mistakes. Data only; the audit compares them with what a phoneme recogniser hears.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "version", "rules"],
+  "properties": {
+    "$schema": {"type": "string", "description": "Schema reference so editors can validate and complete the file."},
+    "language": {"type": "string", "pattern": "^[a-z]{2,3}$", "description": "Language code (gl, en, es)."},
+    "version": {"type": "integer", "minimum": 1, "description": "Rules revision; raise it when a rule changes, so old reports can say which revision they used."},
+    "sources": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Reference works the rules come from."},
+    "mergedClasses": {
+      "type": "array",
+      "description": "Phonemes the audit treats as one class unless strict mode is on (for example open and close e in Galician).",
+      "items": {"type": "array", "minItems": 2, "items": {"type": "string", "minLength": 1}}
+    },
+    "rules": {
+      "type": "array",
+      "description": "Empty while a language has no rules: the audit then reports plain differences.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pattern", "expect", "source", "confirmed"],
+        "properties": {
+          "id": {"$ref": "common.schema.json#/$defs/key", "description": "Stable id the report names when the rule fails."},
+          "pattern": {"type": "string", "minLength": 1, "description": "Regular expression over the spelling that selects where the rule applies."},
+          "expect": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "description": "IPA phonemes accepted where the pattern matches."},
+          "typicalErrors": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "IPA phonemes a speaker of another language usually says instead."},
+          "note": {"type": "string", "description": "Exceptions and doubts, in plain words."},
+          "source": {"type": "string", "minLength": 1, "description": "Where the rule comes from (work and chapter, or the research note section)."},
+          "confirmed": {"type": "boolean", "description": "False when the source could not be confirmed; the audit then reports it as a doubt, not a fault."},
+          "strictOnly": {"type": "boolean", "description": "True when the rule only applies in strict mode."}
+        }
+      }
+    }
+  }
+}

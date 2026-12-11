@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `gvoice audit <project> gl [audios…]`: phoneme audit of the finished audio (`final/gl/`) against the stored
+  scripts; a report per chunk with the rule and the second, printed and saved in the project. It only warns.
+  `gvoice ear add` records what the person heard, to calibrate it. Skill `gvg-audit-voice`.
+- Line orders accept `readAsSpanish`: Qwen, which does not speak Galician, reads a line of a `gl-ES` voice in its
+  Spanish mode; the take stays `gl-ES`.
 - Lines accept `say` (what the engine is given when it must differ from `text`; the attempt keeps both) and
   `split` (speak sentence by sentence and join the pieces with 450 ms of silence).
 - `gvoice voice clone <project> <key> <clip.wav> --text <file> [--locale] [--source]`: a voice from a clip of a
@@ -22,11 +27,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   model that made the print.
 - UI: cloned voices show a "cloned" badge (and their source) and the clip text; they have no sheet and no "more
   takes", and their takes show "no seed". The simulator (`?mock=1`) has a cloned voice.
+- Take filter: every generated take is judged by an external engine (`verif/`, installed with
+  `bash instalar.sh --verif`) in a `check` job queued after it. The machine profile says `check: required` or `off`.
+- Phoneme recogniser (`verif/phonemes.py`, `gvoice.recognizer`): what a take sounds like, phoneme by phoneme with its
+  second, for the phonetic audit. `bash instalar.sh --verif` also fetches its model (wav2vec2 xlsr-espeak,
+  Apache-2.0, 1.3 GB, pinned revision).
+- A take that does not pass is not elected: `choose` and `undo` refuse it unless `--force`, which records `forced` and
+  `forcedReason` on the take. `gvoice check <project> [<key>…]` queues the takes still to be judged and `order show`
+  prints the verdict, reasons and warnings.
+- UI: a take that has not passed the filter cannot be heard (no player, no A/B comparison, no choosing); it shows the
+  verdict and the reasons. A take accepted with `--force` can be heard. The order detail carries `gate` per take.
 
 - `gvoice ui` registers in grun as the `server` of `gvoice` with its port, so `grun doctor` and `grun status` see it.
 
 ### Changed
 
+- Creating a voice (design sheet, clip or print) needs a `locale` (`order.locale_required`; the UI form asks for it,
+  `voice clone` and `voice import-print` take `--locale`), so that no new one reaches the take filter without a
+  language. Stored orders without it still load.
 - grun vendored from galivelop-runtime 0.6 (grun 0.1.0): holds, slots, the app registry and `grun status`.
 
 ### Removed

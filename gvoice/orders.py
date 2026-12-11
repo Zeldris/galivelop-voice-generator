@@ -33,11 +33,15 @@ key ``a`` (a key segment cannot hold ``@``). Beside ``order.json``, one folder p
 
 This module neither enqueues nor runs the engine (queue and worker, F1.5): `add_attempt` and `set_prints` are what
 the worker calls with an `EngineResult`. `choose` and `undo` return the old and new chosen ids.
+
+Both go through the take filter (`filter_block`): a generated take (one with ``queueEntry``; clip, print and sample
+takes are not) is elected only with the verdict ``pass`` or ``off``, unless the machine profile has ``check: off``.
+``choose(..., force=True)`` elects it anyway and records ``forced: true`` and ``forcedReason`` on the take.
 Every read-modify-write holds `fsutil.lock` of ``order.json``. All raise `GvoiceError` with codes ``order.*``.
 
 Public API: `submit`, `is_sample`, `attempt_specs`, `add_attempt`, `attempt_for_entry`, `attempt_dir`, `attempt_audio`,
-`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `mark`, `note`, `choose`, `undo`, `reference`,
-`is_stale`, `stale_lines`, `get`, `list_orders`."""
+`pending_audio_path`, `print_paths`, `missing_prints`, `set_prints`, `check_record`, `set_check`, `filter_block`, `take_gate`, `mark`, `note`, `choose`, `undo`, `reference`,
+`is_stale`, `stale_lines`, `get`, `detail`, `list_orders`."""
 from __future__ import annotations
 
 import contextlib
@@ -53,7 +57,7 @@ from pathlib import Path
 
 from grun import fsutil
 
-from . import checks, listening, paths, projects, sampling, schema, sheet
+from . import checks, limits, listening, paths, projects, sampling, schema, sheet, speech_locale
 from .errors import GvoiceError
 
 STATES = ("new", "candidate", "discarded")
@@ -240,7 +244,8 @@ def submit(project: str, order: dict) -> dict:
     (``order.voice_unknown`` / ``order.voice_not_fixed``). Resubmitting the same key replaces seed (a missing ``seed``
     clears it), testText and designSheet (voice) or voice and text (line), and keeps attempts, chosen and history;
     its type cannot change (``order.type_changed``). Does not enqueue. A voice resubmitted without ``locale`` keeps
-    the one it has (the UI form has no such field, so a resubmit must not wipe it); a new ``locale`` replaces it.
+    the one it has; a new ``locale`` replaces it. A new voice (design sheet, clip or print) needs a
+    ``locale`` (``order.locale_required``): without one the take filter could not judge its takes.
 
     A ``voice`` carries a ``designSheet`` + ``testText`` or a ``clip`` (``{audio, text, source?}``, ``audio`` relative
     to the project root: a PCM WAV of 3 to 30 s). A clip becomes take 1 (``origin: "clip"``, the audio copied to
@@ -262,8 +267,12 @@ def submit(project: str, order: dict) -> dict:
     sample = None
     if kind == "line":
         _fixed_voice(project, order["voice"])
+        if order.get("readAsSpanish"):
+            locale = _reference_and_locale(project, order["voice"])[1]
+            if locale != speech_locale.GALICIAN:
+                raise GvoiceError("order.read_as_spanish_not_gl", voice=order["voice"], locale=locale or "-")
         fields = {"voice": order["voice"], "text": order["text"]}
-        for name in ("say", "split"):
+        for name in ("say", "split", "readAsSpanish"):
             if name in order:
                 fields[name] = order[name]
     elif "clip" in order:
@@ -298,6 +307,8 @@ def submit(project: str, order: dict) -> dict:
         except GvoiceError as exc:
             if exc.code != "order.unknown":
                 raise
+            if kind == "voice" and "locale" not in fields:  # only a new one: stored voices without it go on
+                raise GvoiceError("order.locale_required", order=key, locales=", ".join(speech_locale.LOCALES))
             record = {"key": key, "type": kind, "createdAt": now, "attempts": [], "chosen": None,
                       "chosenHistory": []}
         if record["type"] != kind:
@@ -316,8 +327,8 @@ def submit(project: str, order: dict) -> dict:
                     record.pop(gone, None)
         if sample is not None:
             _check_sample_unchanged(key, record, sample, order["sample"]["text"], order["locale"])
-        if kind == "line":  # a resubmit replaces say and split: a missing one is cleared
-            for gone in ("say", "split"):
+        if kind == "line":  # a resubmit replaces say, split and readAsSpanish: a missing one is cleared
+            for gone in ("say", "split", "readAsSpanish"):
                 if gone not in fields:
                     record.pop(gone, None)
         record.update(fields)
@@ -504,6 +515,8 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
             extra["said"] = order["say"]
         if order.get("split"):
             extra["split"] = True
+        if order.get("readAsSpanish"):
+            extra["readAsSpanish"] = True
     effective = sampling.effective(project, order)
     return [dict(extra, seed=_rng.randrange(SEED_LIMIT) if base is None else base + i,
                  sampling=copy.deepcopy(effective)) for i in range(count)]
@@ -567,6 +580,23 @@ def missing_prints(project: str, key: str, attempt_id: int) -> list:
     return [m for m in models if not all(p.is_file() for p in print_paths(project, key, attempt, m))]
 
 
+def check_record(verdict: str, reasons=(), warnings=(), metrics=None, verifier: str = "") -> dict:
+    """The ``check`` of a take (0.3.0): what the take filter said of it. `verdict` is ``pass``, ``fail``, ``error``
+    (it could not judge; `reasons` says why) or ``off`` (the machine profile has the filter off)."""
+    return {"verdict": verdict, "reasons": copy.deepcopy(list(reasons)), "warnings": copy.deepcopy(list(warnings)),
+            "metrics": copy.deepcopy(metrics or {}), "verifier": verifier, "at": _now()}
+
+
+def set_check(project: str, key: str, attempt_id: int, check: dict) -> dict:
+    """Store `check` (`check_record`) on take `attempt_id`, replacing the one it has. Returns the attempt (a copy)."""
+    def change(order):
+        item = _attempt(order, attempt_id)
+        item["check"] = copy.deepcopy(check)
+        return copy.deepcopy(item)
+
+    return _modify(project, key, change)
+
+
 def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     """Append an attempt in state ``new`` (used by the worker after generating); returns its id.
 
@@ -577,7 +607,8 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
     the attempt records ``queueEntry`` and the call is idempotent per entry (an existing one's id is returned).
     ``result``, an `EngineResult` (or its dict), is stored as the D16 metadata: ``device``, ``engineVersion``,
     ``engineCommit``, ``model``, ``durationMs``, ``audioMs``, ``loadMs`` and ``command``; the seed stored is the
-    spec's, and so are ``sampling`` (the effective values), ``checks`` and ``sha256`` (0.4.2, `checks.for_take`), when the spec has them. Nothing is read or written on disk: the audio is the caller's job."""
+    spec's, and so are ``sampling`` (the effective values), ``checks`` and ``sha256`` (0.4.2, `checks.for_take`) and
+    ``check`` (`check_record`), when the spec has them. Nothing is read or written on disk: the audio is the caller's job."""
     if entry_id is not None and (type(entry_id) is not int or entry_id < 1):
         raise GvoiceError("order.spec_invalid", missing="entry_id")
     current = get(project, key)
@@ -622,12 +653,16 @@ def add_attempt(project: str, key: str, spec: dict, entry_id=None) -> int:
                 record["said"] = spec["said"]
             if spec.get("split"):
                 record["split"] = True
+            if spec.get("readAsSpanish"):  # a gl-ES take the engine read in its Spanish mode
+                record["readAsSpanish"] = True
         if isinstance(spec.get("sampling"), dict):  # the effective values (a sample take has none)
             record["sampling"] = copy.deepcopy(spec["sampling"])
         if isinstance(spec.get("checks"), dict):  # 0.4.2: metrics and warnings of the audio (or its error)
             record["checks"] = copy.deepcopy(spec["checks"])
         if isinstance(spec.get("sha256"), str):
             record["sha256"] = spec["sha256"]
+        if isinstance(spec.get("check"), dict):  # the filter is off: there is no ``check`` job for this take
+            record["check"] = copy.deepcopy(spec["check"])
         if spec.get("locale"):  # the language the take was spoken in (a line: its reference take's)
             record["locale"] = spec["locale"]
         if entry_id is not None:
@@ -756,22 +791,69 @@ def check_choosable(attempt: dict) -> None:
         raise GvoiceError("order.choose_no_audio", attempt=attempt["id"])
 
 
-def choose(project: str, key: str, attempt_id: int) -> dict:
+def filter_block(attempt: dict):
+    """Why the take filter keeps `attempt` from being elected, as ``{"code", "params"}`` of the error, or ``None``.
+    Only a take the queue generated (``queueEntry``) goes through the filter; ``pass`` is elected, and so is anything
+    when the machine profile has ``check: off``. A take stored as ``off`` (generated with the filter off) has not been
+    judged: with the filter on it is unchecked."""
+    if "queueEntry" not in attempt:
+        return None
+    check = attempt.get("check")
+    verdict = check.get("verdict") if isinstance(check, dict) else None
+    if verdict == "pass" or limits.load_machine().get("check") == "off":
+        return None
+    if verdict in (None, "off"):
+        return {"code": "order.choose_unchecked", "params": {"attempt": attempt["id"]}}
+    reasons = ", ".join(dict.fromkeys(r["code"] for r in check.get("reasons", ()))) or "-"
+    return {"code": "order.choose_failed",
+            "params": {"attempt": attempt["id"], "verdict": verdict, "reasons": reasons}}
+
+
+def take_gate(attempt: dict) -> dict:
+    """What the interface is told about the take filter: ``{"playable", "eligible", "verdict"}``. A take can be heard
+    when `filter_block` lets it through or it was accepted with ``--force``; it can be chosen without ``--force``
+    only when `filter_block` lets it through (`eligible`). `verdict` is ``None`` for a take the filter
+    never judges, else ``pass``, ``fail``, ``error``, ``off`` (filter off) or ``unchecked``."""
+    verdict = None
+    if "queueEntry" in attempt:
+        check = attempt.get("check")
+        verdict = check.get("verdict") if isinstance(check, dict) else None
+        if verdict is None or (verdict == "off" and limits.load_machine().get("check") != "off"):
+            verdict = "unchecked"
+    eligible = filter_block(attempt) is None
+    return {"playable": bool(attempt.get("forced")) or eligible, "eligible": eligible, "verdict": verdict}
+
+
+def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:
     """Choose an attempt; returns ``{"old": id|None, "new": id}``. For a voice it makes the take the reference
     (the worker then makes its prints: F1.5). When the take has a "no" on an eliminatory criterion of its listening
     sheet, the result also has ``warnings`` (``[{code: "listening.eliminatory_failed", params: {ids}}]``; absent else).
 
     The previous chosen (even ``None``) is pushed to ``chosenHistory``. A discarded attempt and one without audio
     (print-only takes apart) cannot be chosen. Choosing the already chosen attempt changes nothing (``old == new``,
-    no push)."""
+    no push).
+
+    A take the filter blocks (`filter_block`) raises ``order.choose_unchecked`` or ``order.choose_failed`` unless
+    `force`, which stores ``forced`` and ``forcedReason`` on it and adds ``forced`` (the reason) to the result. The
+    already chosen take is not asked again: choosing it elects nothing new."""
     def change(order):
         item = _attempt(order, attempt_id)
         check_choosable(item)
         old = order["chosen"]
+        blocked = filter_block(item)
+        if blocked and force:
+            item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
+        elif blocked and old != attempt_id:
+            raise GvoiceError(blocked["code"], **blocked["params"])
+        elif (item.get("check") or {}).get("verdict") == "pass":  # an older --force no longer says anything
+            item.pop("forced", None)
+            item.pop("forcedReason", None)
         if old != attempt_id:
             order["chosenHistory"].append(old)
             order["chosen"] = attempt_id
         result = {"old": old, "new": attempt_id}
+        if blocked and force:
+            result["forced"] = blocked
         warned = listening.warnings(project, item)  # a "no" on an eliminatory criterion warns, never blocks
         if warned:
             result["warnings"] = warned
@@ -780,22 +862,36 @@ def choose(project: str, key: str, attempt_id: int) -> dict:
     return _modify(project, key, change)
 
 
-def undo(project: str, key: str) -> dict:
+def undo(project: str, key: str, *, force: bool = False) -> dict:
     """Pop the last chosen from the history (may be ``None``); returns ``{"old", "new"}``.
 
     Errors with ``order.history_empty`` if there is nothing to undo and ``order.undo_discarded`` if the previous
-    chosen is discarded. Undoing a voice goes back to the previous reference: its prints are still beside the take
+    chosen is discarded. If the filter blocks it (`filter_block`) and it was not chosen with ``--force`` for that same
+    reason, it errors with ``order.undo_unchecked`` or ``order.undo_failed`` unless `force`, which stores ``forced``
+    and ``forcedReason`` as `choose` does (the codes there are those of `filter_block`) and adds ``forced`` to the
+    result. Undoing a voice goes back to the previous reference: its prints are still beside the take
     if they were made, so no work is repeated (see `missing_prints`)."""
     def change(order):
         if not order["chosenHistory"]:
             raise GvoiceError("order.history_empty", order=order["key"])
         old = order["chosen"]
         target = order["chosenHistory"][-1]
-        if target is not None and _attempt(order, target)["state"] == "discarded":
-            raise GvoiceError("order.undo_discarded", attempt=target)
+        blocked = None
+        if target is not None:
+            item = _attempt(order, target)
+            if item["state"] == "discarded":
+                raise GvoiceError("order.undo_discarded", attempt=target)
+            blocked = filter_block(item)
+            if blocked and force:
+                item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
+            elif blocked and item.get("forcedReason") != blocked:
+                raise GvoiceError(blocked["code"].replace("choose_", "undo_"), **blocked["params"])
         order["chosenHistory"].pop()
         order["chosen"] = target
-        return {"old": old, "new": target}
+        result = {"old": old, "new": target}
+        if blocked and force:
+            result["forced"] = blocked
+        return result
 
     return _modify(project, key, change)
 
@@ -804,6 +900,14 @@ def get(project: str, key: str) -> dict:
     """The order record (a fresh copy); ``order.unknown`` if it does not exist."""
     projects.get(project)
     return _read(project, key)
+
+
+def detail(project: str, key: str) -> dict:
+    """`get` as the order route of the API answers it: every take with its ``gate`` (`take_gate`)."""
+    record = get(project, key)
+    for item in record["attempts"]:
+        item["gate"] = take_gate(item)
+    return record
 
 
 def reference(project: str, voice: str):

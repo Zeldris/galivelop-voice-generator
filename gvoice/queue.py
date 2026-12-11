@@ -2,7 +2,7 @@
 
 The queue itself (the file and its transaction, order, recovery of orphans by ``worker.lock``, the limit of finished
 entries, the states) is `grun.queue.Queue` (R3, D-10: the file of gimg/gvoice is read as it is, no migration). This module
-is the thin layer that is gvoice's: the three kinds of job (``kind``), the services above `orders`, the error texts and
+is the thin layer that is gvoice's: the four kinds of job (``kind``), the services above `orders`, the error texts and
 the cleaning of the pending audio of a dead worker. Errors raised by grun (`GrunError`) come out as `GvoiceError`
 (`errors.from_grun`), rendered with the texts of gvoice.
 
@@ -15,14 +15,16 @@ the cleaning of the pending audio of a dead worker. Errors raised by grun (`Grun
 * ``line``: a take of a line (``voice`` and ``reference``: the voice it was made for and the take of it it is made with; the engine's ``line`` with the
   voice print of the production model, `production_model`);
 * ``prints``: the voice prints (one per model that `orders.missing_prints` says the take lacks) of take ``take`` of a
-  voice (``revision``: the take's when queued, if its text was ever corrected); ``attemptId`` is that take when done.
+  voice (``revision``: the take's when queued, if its text was ever corrected); ``attemptId`` is that take when done;
+* ``check``: the take filter on take ``take`` of an order (`enqueue_check`, queued by the worker after each take it
+  generates); the verdict goes to the take (`orders.set_check`); ``attemptId`` is that take when done.
 
 grun adds ``position`` and ``orphanCount`` (a worker that died with the entry running twice fails it with
 ``queue.orphaned``); a take is never a batch, so there is no ``batch``. One worker takes the queued entries in arrival
 order (lowest position, then lowest id), so the ``prints`` job of a voice that was just chosen goes before the lines
 asked for after it. ``error`` of a failed entry is ``{"code", "params"}`` (JSON); `error_text` renders it.
 
-Service functions (the queue sits above `orders`, which never imports it): `submit_order`, `new_takes`, `choose` and
+Service functions (the queue sits above `orders`, which never imports it): `submit_order`, `new_takes`, `check_takes`, `choose` and
 `undo` wrap the order's own, and queue the ``prints`` job when a voice take becomes the reference without all its
 prints (`enqueue_prints`)."""
 from __future__ import annotations
@@ -41,7 +43,7 @@ from .errors import GvoiceError
 KEEP_TERMINAL = 200
 TERMINAL = grun_queue.TERMINAL
 STATES = grun_queue.STATES
-KINDS = ("voice", "line", "prints")
+KINDS = ("voice", "line", "prints", "check")
 
 
 def queue_path() -> Path:
@@ -60,6 +62,8 @@ _LEFTOVER = re.compile(r"\.pending\.wav.*|\.part\d+\.wav|\.\.(pending|part\d+)\.
 def clean_pending(entry: dict) -> None:
     """Delete what a dead worker left of `entry`: the pending audio and parts of a take, the temporary files of a print.
     (grun calls it for each entry it recovers and swallows what it raises.)"""
+    if entry["kind"] == "check":  # it writes nothing of its own: the filter works in the system's temporary folder
+        return
     if entry["kind"] in ("voice", "line"):
         pending = orders.pending_audio_path(entry["project"], entry["key"], entry["id"])
         found = [item for item in pending.parent.glob(".*") if _LEFTOVER.fullmatch(item.name)]
@@ -110,7 +114,7 @@ def production_model(project: str, machine: dict | None = None) -> str:
 
 
 def _item(kind: str, project: str, key: str, **fields) -> dict:
-    """What gvoice gives grun for one entry: every entry carries ``seed`` and ``text`` (``None`` for ``prints``)."""
+    """What gvoice gives grun for one entry: every entry carries ``seed`` and ``text`` (``None`` for ``prints`` and ``check``)."""
     return dict({"kind": kind, "project": project, "key": key, "seed": None, "text": None}, **fields)
 
 
@@ -137,7 +141,7 @@ def enqueue(project: str, key: str, specs: list) -> list:
                    **({"instruction": spec["instruction"],
                        **({"locale": spec["locale"]} if spec.get("locale") else {})} if kind == "voice"
                       else {"voice": spec.get("voice", order["voice"]), "reference": spec["reference"],
-                          **{k: spec[k] for k in ("said", "split") if spec.get(k)}}))
+                          **{k: spec[k] for k in ("said", "split", "readAsSpanish") if spec.get(k)}}))
              for spec in specs]
     return _queue().enqueue(items, batch=False)  # a take is not a batch (invariant 13)
 
@@ -162,6 +166,39 @@ def enqueue_prints(project: str, key: str, take: int):
                 return None
         return queue.enqueue([_item("prints", project, key, take=take,
                                     **({"revision": revision} if revision else {}))], batch=False)[0]
+
+
+@_gvoice_errors
+def enqueue_check(project: str, key: str, take: int):
+    """Queue the ``check`` job of take `take`; ``None`` when there is nothing to do: the take has been judged (``pass``
+    or ``fail``), the filter is off and it has a verdict (``off`` or ``error``), or a ``check`` job for it is queued or
+    running. With the filter on, an ``off`` or ``error`` verdict is judged again."""
+    attempt = next((a for a in orders.get(project, key)["attempts"] if a["id"] == take), None)
+    if attempt is None:
+        raise GvoiceError("order.attempt_unknown", attempt=take, order=key)
+    if "check" in attempt and (attempt["check"].get("verdict") in ("pass", "fail")
+                               or limits.load_machine().get("check") == "off"):
+        return None
+    queue = _queue()
+    with fsutil.lock(paths.data_dir() / "queue.check"):  # as in `enqueue_prints`
+        for entry in queue.list_entries(["queued", "running"]):
+            if entry.get("kind") == "check" and (entry["project"], entry["key"], entry.get("take")) == (project, key,
+                                                                                                       take):
+                return None
+        return queue.enqueue([_item("check", project, key, take=take)], batch=False)[0]
+
+
+def check_takes(project: str, keys=()) -> list:
+    """``gvoice check``: `enqueue_check` for every take the filter still has to judge in the orders `keys` of `project`
+    (all of them without keys). Only generated takes (``queueEntry``) that are not discarded; with ``check: off`` in the
+    machine profile, nothing. An unknown key raises before anything is queued. Returns the new entries."""
+    records = [orders.get(project, key) for key in keys] if keys else orders.list_orders(project)
+    if limits.load_machine().get("check") == "off":
+        return []
+    found = [enqueue_check(project, record["key"], attempt["id"])
+             for record in records for attempt in record["attempts"]
+             if "queueEntry" in attempt and attempt["state"] != "discarded"]
+    return [entry for entry in found if entry]
 
 
 @_gvoice_errors
@@ -298,23 +335,23 @@ def new_takes(project: str, key: str, count: int = 1, *, seed=None) -> list:
     return enqueue(project, key, orders.attempt_specs(project, key, count, seed=seed))
 
 
-def choose(project: str, key: str, attempt_id: int) -> dict:
+def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> dict:
     """`orders.choose` and, for a voice, the ``prints`` job of the take if it lacks any print. Returns
     ``{"old", "new", "entries"}`` (``entries``: the job queued, if any). Choosing the take that is already chosen
     queues the job again when prints are still missing and none is queued, so a failed enqueue can be repeated."""
     kind = orders.get(project, key)["type"]
     if kind == "voice":  # only a voice queues a job
         engine.check_configured()
-    result = orders.choose(project, key, attempt_id)
+    result = orders.choose(project, key, attempt_id, force=force)
     job = enqueue_prints(project, key, attempt_id) if kind == "voice" else None
     return dict(result, entries=[job] if job else [])
 
 
-def undo(project: str, key: str) -> dict:
+def undo(project: str, key: str, *, force: bool = False) -> dict:
     """`orders.undo` and, for a voice that goes back to a take without all its prints, the ``prints`` job of it."""
     kind = orders.get(project, key)["type"]
     if kind == "voice":
         engine.check_configured()
-    result = orders.undo(project, key)
+    result = orders.undo(project, key, force=force)
     job = enqueue_prints(project, key, result["new"]) if kind == "voice" and result["new"] is not None else None
     return dict(result, entries=[job] if job else [])

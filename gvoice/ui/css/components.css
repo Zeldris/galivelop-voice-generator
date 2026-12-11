@@ -122,6 +122,8 @@ dialog.shortcuts .row { margin-top: 12px; }
 .take-checks { display: grid; gap: 6px; }
 .take-checks .hint, .take-checks-ok { margin: 0; }
 .take-checks-ok { color: var(--ok); font-size: 14px; }
+.take-filter { display: grid; gap: 6px; }
+.take-filter-reasons, .take-filter .hint { margin: 0; }
 .take-listening { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 10px; }
 .take-listening h4 { margin: 0; }
 .take-listening .hint { margin: 0; }

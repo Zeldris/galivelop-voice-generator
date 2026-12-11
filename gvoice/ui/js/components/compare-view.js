@@ -13,7 +13,7 @@ import { api, describeError } from '../api.js';
 import { to, replaceHash } from '../router.js';
 import { busy, latest, lifetime, STALE } from '../async-guard.js';
 import { orderText } from '../order-model.js';
-import { bucketsFor, canChoose, hasAudio, takeState } from '../take-model.js';
+import { bucketsFor, canChoose, isPlayable, takeState } from '../take-model.js';
 import { otherSide, pickPair, switchPoint } from '../compare-model.js';
 import { icon } from './icons.js';
 import { createWaveform } from './waveform.js';
@@ -143,7 +143,7 @@ export function compareView(route) {
     raf = requestAnimationFrame(tick);
   }
   function paintSides() {
-    const takes = [...order.attempts].filter(hasAudio).sort((x, y) => x.id - y.id);
+    const takes = [...order.attempts].filter(isPlayable).sort((x, y) => x.id - y.id);
     for (const s of Object.values(sides)) {
       const take = takeOf(s);
       const other = sides[otherSide(s.name)];
@@ -278,6 +278,12 @@ export function compareView(route) {
         mounted = true;
         for (const s of Object.values(sides)) attachAudio(s);
         syncHash();
+      }
+      if (sides && Object.values(sides).some((s) => !takeOf(s) || !isPlayable(takeOf(s)))) {
+        // a take on screen may no longer be heard: no player is left for it
+        for (const s of Object.values(sides)) { s.destroyed = true; releaseAudio(s); s.wave.destroy(); }
+        sides = null;
+        replace(bodyHost, h('p.notice.notice-warn', { role: 'status' }, t('ui.compare.needTwo')));
       }
       if (sides) paintSides();
     } catch (e) {

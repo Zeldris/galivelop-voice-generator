@@ -23,6 +23,8 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   elegida, si cambia la huella o su modelo; si ya existe, la elige (409 `order.choose_discarded` si está
   descartada); sus tomas no tienen audio y se pueden elegir. Reenviar el mismo clip o huella con otro `locale` cambia el
   de su toma (las frases anteriores salen desfasadas). Elegir otra vez la toma ya elegida encola las huellas que falten.
+- Crear una voz (`designSheet`, `clip` o `print`) sin `locale` se rechaza con 400 `order.locale_required`, sin guardar nada. Un
+  pedido ya guardado sin `locale` se sigue cargando y se puede reenviar.
 - Un segmento vacío en la ruta (`/api/projects//orders`) es 404 `api.not_found`; una sola barra final se tolera.
 - El cuerpo de una petición se lee según `Content-Length` y se descarta mientras F4 no lo use: por encima de 1 MiB, 413
   `api.body_too_large`; un `Content-Length` no numérico o negativo, 400 `api.bad_param`.
@@ -68,5 +70,24 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   la nota y `""` la borra; una ficha que queda vacía se borra. Un criterio que no es del proyecto es 400
   `listening.criterion_unknown` (solo se puede borrar su marca si la toma la tiene), una marca que no es `yes`, `no` o
   `null` es 400 `api.bad_param` (`marks`). Responde con la toma, en la forma del detalle de arriba.
+- `POST .../orders`, pedido de línea: `readAsSpanish` (booleano, `false` por defecto) permite que Qwen, que no habla
+  gallego, lea en modo `Spanish` una línea de una voz `gl-ES`; la toma sigue siendo `gl-ES` y guarda `readAsSpanish`.
+  En una voz de otra variante se rechaza con `order.read_as_spanish_not_gl`; sin él, `engine.language_unsupported`.
 - `POST .../choose`: la respuesta lleva `warnings` (`[{code: "listening.eliminatory_failed", params: {ids}, message}]`)
   solo si la toma tiene un «no» en un criterio eliminatorio; elegir ocurre igualmente.
+
+## Filtro de tomas (0.3.0)
+
+- Cada toma generada la juzga el filtro en un trabajo `check` de la cola (`GET /api/queue`, `kind: "check"`, con
+  `take`). El veredicto se guarda en la toma: `check: {verdict: pass|fail|error|off, reasons: [{code, detail}],
+  warnings, metrics, verifier, at}`. Las tomas de clip, huella o muestra no pasan por él.
+- `GET .../orders/{key}`: cada toma trae además `gate: {playable, eligible, verdict}` (`orders.take_gate`, dentro de
+  `orders.detail`). `verdict`: `pass`, `fail`, `error`, `off` (perfil de máquina con `check: off`), `unchecked` (sin
+  juzgar) o `null` (el filtro no la juzga). `playable` es verdadero si el filtro la deja pasar o la toma está `forced`.
+  `eligible` es verdadero solo si el filtro la deja pasar: una toma `forced` se oye, pero la interfaz no ofrece
+  elegirla (hay que usar `gvoice choose --force`).
+  La interfaz solo pide el audio y los picos de una toma `playable`; sin el campo no la reproduce.
+- `POST .../choose` de otra toma que no pasa: 409 `order.choose_unchecked` o `order.choose_failed` (`attempt`, y en la
+  segunda `verdict` y `reasons`). `POST .../undo` hacia una: 409 `order.undo_unchecked` o `order.undo_failed`. La API no
+  fuerza: se hace con `gvoice choose --force` o `gvoice undo --force`, que guardan `forced: true` y `forcedReason` en la
+  toma.

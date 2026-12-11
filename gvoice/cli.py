@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import json
 import os
 import signal
@@ -16,8 +17,9 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import (__version__, bench, checks, effects, engine, i18n, limits, listening, models, orders, projects,
-               queue, replay, schema, server, sheet, worker)
+from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, i18n,
+               limits, listening, machine_lock, models, orders, phonetics, projects, queue, replay, schema,
+               script_store, server, sheet, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -103,8 +105,19 @@ def _build(lang: str) -> argparse.ArgumentParser:
     note.add_argument("--note", metavar="TEXT", help=t("cli.arg.rate_note"))
     note.add_argument("--clear-note", action="store_true", help=t("cli.arg.rate_clear_note"))
 
-    leaf(top, "choose", "cli.cmd.choose", project, okey, attempt)
-    leaf(top, "undo", "cli.cmd.undo", project, okey)
+    leaf(top, "choose", "cli.cmd.choose", project, okey, attempt,
+         opt("--force", "cli.arg.force", action="store_true"))
+    leaf(top, "check", "cli.cmd.check", project, arg("keys", "cli.arg.keys", nargs="*"))
+    leaf(top, "undo", "cli.cmd.undo", project, okey,
+         opt("--force", "cli.arg.undo_force", action="store_true"))
+
+    leaf(top, "audit", "cli.cmd.audit", project, arg("language", "cli.arg.audit_language"),
+         arg("audios", "cli.arg.audios", nargs="*"), opt("--final", "cli.arg.audit_final"))
+    g = group(top, "ear", "cli.cmd.ear")
+    leaf(g, "add", "cli.cmd.ear_add", project, okey, arg("verdict", "cli.arg.verdict", choices=ear_notes.VERDICTS),
+         opt("--language", "cli.arg.ear_language", required=True, choices=ear_notes.LANGUAGES),
+         opt("--at", "cli.arg.ear_at", type=float), opt("--rule", "cli.arg.ear_rule"),
+         opt("--note", "cli.arg.ear_note", default=""))
 
     g = group(top, "queue", "cli.cmd.queue")
     leaf(g, "list", "cli.cmd.queue_list", opt("--state", "cli.arg.queue_state", choices=queue.STATES))
@@ -236,6 +249,26 @@ def _show_checks(out: _Out, a: dict) -> None:
 MARK_TEXTS = {"yes": "cli.out.listening_yes", "no": "cli.out.listening_no", None: "cli.out.listening_unheard"}
 
 
+VERDICT_TEXTS = {"pass": "cli.out.verdict_pass", "fail": "cli.out.verdict_fail", "error": "cli.out.verdict_error",
+                 "off": "cli.out.verdict_off", None: "cli.out.verdict_unchecked"}
+
+
+def _show_filter(out: _Out, a: dict) -> None:
+    """What the take filter said of a take (nothing for a take it never judges) and whether it was forced."""
+    check = a.get("check")
+    if check is None and "queueEntry" not in a:
+        return
+    check = check or {}
+    out.line("cli.out.attempt_filter", verdict=out.t(VERDICT_TEXTS[check.get("verdict")]))
+    for key, items in (("cli.out.attempt_filter_reason", check.get("reasons", ())),
+                       ("cli.out.attempt_filter_warning", check.get("warnings", ()))):
+        for item in items:
+            out.line(key, code=item["code"], detail=item.get("detail", ""))
+    if a.get("forced"):
+        was = (a.get("forcedReason") or {}).get("params", {}).get("verdict")
+        out.line("cli.out.attempt_forced", verdict=out.t(VERDICT_TEXTS[was]))
+
+
 def _show_listening_summary(out: _Out, project: str, a: dict) -> None:
     found = listening.summary(project, a)
     if found:
@@ -337,6 +370,8 @@ def _order(args, sub, out: _Out) -> None:
             out.line("cli.out.order_voice", voice=o["voice"], reference=out.none(orders.reference(args.project,
                                                                                                   o["voice"])))
             out.line("cli.out.order_text", text=o["text"])
+            if o.get("readAsSpanish"):
+                out.line("cli.out.order_read_as_spanish")
         out.line("cli.out.order_chosen", chosen=out.none(o["chosen"]), stale=_stale_mark(out, o.get("stale", False)))
         if o["type"] == "voice" and o["staleLines"]:
             out.line("cli.out.stale_lines", lines=", ".join(o["staleLines"]))
@@ -346,11 +381,14 @@ def _order(args, sub, out: _Out) -> None:
             out.line("cli.out.attempt_line", id=a["id"], state=a["state"], seed=out.none(a["seed"]), audio=out.none(a.get("audio")))
             if o["type"] == "line":
                 out.line("cli.out.attempt_reference", reference=a["reference"])
+                if a.get("readAsSpanish"):
+                    out.line("cli.out.attempt_read_as_spanish")
             else:
                 out.line("cli.out.attempt_prints", models=", ".join(a.get("prints") or {}) or out.t("cli.out.none"))
             if a.get("sampling"):
                 out.line("cli.out.attempt_sampling", sampling=_sampling_text(a["sampling"]))
             _show_checks(out, a)
+            _show_filter(out, a)
             _show_listening_summary(out, args.project, a)
             if a.get("note"):
                 out.line("cli.out.attempt_note", note=a["note"])
@@ -369,18 +407,71 @@ def _attempt(args, sub, out: _Out) -> None:
 
 def _choose_undo(args, out: _Out) -> None:
     if args.cmd == "choose":
-        result = queue.choose(args.project, args.key, args.attempt)
+        result = queue.choose(args.project, args.key, args.attempt, force=args.force)
     else:
-        result = queue.undo(args.project, args.key)
+        result = queue.undo(args.project, args.key, force=args.force)
     if out.as_json:
         out.data(dict(result, entries=[queue.entry_view(e, out.lang) for e in result["entries"]]))
         return
     out.line("cli.out.chosen" if args.cmd == "choose" else "cli.out.undone",
              new=out.none(result["new"]), old=out.none(result["old"]))
+    if result.get("forced"):
+        out.line("cli.out.forced", reason=queue.error_text(result["forced"], out.lang))
     for w in result.get("warnings", []):
         out.line("cli.out.warning_chosen", text=sheet.Warning(w["code"], w["params"]).message(out.lang))
     if result["entries"]:
         _queued(out, result["entries"])
+
+
+def _check(args, out: _Out) -> None:
+    """``check``: queue the take filter for the takes that still need it."""
+    entries = queue.check_takes(args.project, args.keys)
+    off = limits.load_machine().get("check") == "off"
+    if off and not out.as_json:
+        out.line("cli.out.check_off")
+        return
+    _queued(out, entries, check="off" if off else "required")
+
+
+def _audit(args, out: _Out) -> int:
+    """``audit``: hear the finished audio and report where it differs from its script. Warnings do not fail it."""
+    def waiting():
+        print(out.t("cli.out.audit_waiting"), file=sys.stderr)
+
+    try:
+        with _cancel_on_signals() as cancelled:
+            chunks = audit_run.run(args.project, args.language, args.audios, args.final, cancelled, waiting)
+    except (engine.Cancelled, machine_lock.WaitCancelled):
+        return 130
+    except engine.EngineError as exc:
+        print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
+        return 1
+    text = audit_report.render(chunks, out.lang)
+    path = audit_run.save(args.project, args.language, text)
+    if out.as_json:
+        out.data({"report": str(path), "chunks": [dataclasses.asdict(c) for c in chunks]})
+    else:
+        print(text)
+        out.line("cli.out.audit_saved", path=path)
+    return 0
+
+
+def _ear_add(args, out: _Out) -> None:
+    """``ear add``: note what the person heard in one audio of the audit."""
+    stored = script_store.load(args.project).get(args.language, {})
+    key = audit_run.script_key(stored, args.key)
+    if key is None:
+        raise GvoiceError("ear_notes.unknown_chunk", chunk=args.key, language=args.language)
+    if args.rule is not None:
+        known = [r["id"] for r in phonetics.load_rules(args.language, strict=True).rules]
+        if args.rule not in known:
+            raise GvoiceError("ear_notes.unknown_rule", rule=args.rule, known=", ".join(known))
+    item = ear_notes.add(args.project, key, args.verdict, language=args.language, at_s=args.at, rule=args.rule,
+                         note=args.note)
+    if out.as_json:
+        out.data(dict(item, key=key))
+    else:
+        out.line("cli.out.ear_added", chunk=key, verdict=args.verdict, path=ear_notes.notes_path(args.project))
 
 
 def _queue(args, sub, out: _Out) -> None:
@@ -392,7 +483,7 @@ def _queue(args, sub, out: _Out) -> None:
             out.line("cli.out.queue_none")
         for e in entries if not out.as_json else ():
             out.line("cli.out.queue_line", id=e["id"], state=e["state"], kind=e["kind"], project=e["project"],
-                     order=e["key"], detail=out.t("cli.out.queue_take", take=e["take"]) if e["kind"] == "prints"
+                     order=e["key"], detail=out.t("cli.out.queue_take", take=e["take"]) if e["kind"] in ("prints", "check")
                      else out.t("cli.out.queue_seed", seed=e["seed"]))
             text = queue.error_text(e, out.lang)
             if text:
@@ -489,6 +580,8 @@ def _run(args, out: _Out) -> int:
         _attempt(args, sub, out)
     elif cmd in ("choose", "undo"):
         _choose_undo(args, out)
+    elif cmd == "check":
+        _check(args, out)
     elif cmd == "take" and sub == "rate":
         _rate(args, out)
     elif cmd == "take":
@@ -503,6 +596,10 @@ def _run(args, out: _Out) -> int:
         else:
             out.line("cli.out.replay_same" if found["same"] else "cli.out.replay_different", id=args.take, **found)
         return 0 if found["same"] else 1
+    elif cmd == "audit":
+        return _audit(args, out)
+    elif cmd == "ear":
+        _ear_add(args, out)
     elif cmd == "queue":
         _queue(args, sub, out)
     elif cmd == "models":

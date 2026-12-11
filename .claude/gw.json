@@ -69,6 +69,18 @@
         ]
       },
       {
+        "paths": "^verif/",
+        "tests": [
+          "tests/test_verif.py"
+        ]
+      },
+      {
+        "paths": "^tests/fake_verif\\.py$",
+        "tests": [
+          "tests/test_verifier.py"
+        ]
+      },
+      {
         "paths": "^gvoice/ui/",
         "tests": [
           "tests/test_ui.py",

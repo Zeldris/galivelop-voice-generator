@@ -14,7 +14,7 @@ from unittest import mock
 
 from gvoice import __version__, cli, models, queue
 from gvoice.errors import GvoiceError
-from tests.test_queue import closed_url
+from tests.test_queue import check_off, closed_url
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = (ROOT / "examples" / "galivelop-voices.json").read_text()
@@ -36,6 +36,7 @@ class CliBase(unittest.TestCase):
         self.addCleanup(env.stop)
         for name in ("GVOICE_MACHINE_PROFILE", "GVOICE_DEBUG", "GVOICE_FAKE_FAIL", "GVOICE_FAKE_DELAY"):
             os.environ.pop(name, None)
+        check_off(self.tmp / "cfg")
         self.root = self.tmp / "proj"
         self.root.mkdir()
         (self.root / "galivelop-voices.json").write_text(CONFIG)
@@ -468,6 +469,8 @@ class CloneTests(CliBase):
         return path
 
     def clone(self, *extra, clip=None):
+        if "--locale" not in extra:  # a new voice needs one
+            extra = ("--locale", "es-ES") + extra
         return ("voice", "clone", PROJECT, "lector", str(clip or self.clip), "--text", str(self.text)) + extra
 
     def test_clone_makes_take_one_from_the_clip(self):
@@ -495,7 +498,8 @@ class CloneTests(CliBase):
     def test_order_show_of_a_print_only_voice_shows_the_print(self):
         spk = self.root / "lectora.spk"
         spk.write_bytes(b"FAKE-SPK\nabc\n")
-        self.ok("voice", "import-print", PROJECT, "lectora", str(spk), "--model", "0.6b-base", "--source", "mezcla")
+        self.ok("voice", "import-print", PROJECT, "lectora", str(spk), "--model", "0.6b-base", "--source", "mezcla",
+                "--locale", "es-ES")
         out = self.ok("order", "show", PROJECT, "lectora")
         self.assertIn("Print: lectora.spk (model 0.6b-base, source: mezcla)", out)
         self.assertNotIn("Test text", out)
@@ -505,7 +509,7 @@ class CloneTests(CliBase):
         old = os.getcwd()
         os.chdir(self.root)
         self.addCleanup(os.chdir, old)
-        self.ok("voice", "clone", PROJECT, "lector", "clips/../clips/voz.wav", "--text", str(self.text))
+        self.ok("voice", "clone", PROJECT, "lector", "clips/../clips/voz.wav", "--text", str(self.text), "--locale", "es-ES")
         self.assertEqual(self.js("order", "show", PROJECT, "lector")["clip"]["audio"], "clips/voz.wav")
 
     def test_locale_and_source_reach_the_order_and_json(self):

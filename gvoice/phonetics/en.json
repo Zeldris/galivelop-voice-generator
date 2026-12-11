@@ -1,0 +1,63 @@
+{
+  "$schema": "../schemas/phonetics.schema.json",
+  "language": "en",
+  "version": 2,
+  "sources": [
+    "Wikipedia (en), English phonology",
+    "docs/investigacion/2026-12-11-reglas-en-es.md"
+  ],
+  "rules": [
+    {
+      "id": "en-th",
+      "pattern": "th(?!omas|ames|yme|ai)",
+      "expect": [
+        "θ",
+        "ð"
+      ],
+      "typicalErrors": [
+        "t",
+        "s",
+        "d"
+      ],
+      "note": "La grafía no distingue sorda de sonora. Con th = /t/: Thomas, Thames, thyme, Thai(land).",
+      "source": "Wikipedia (en), English phonology: «thigh» /θ/ y «thy» /ð/; las sustituciones solo de resumen",
+      "confirmed": false
+    },
+    {
+      "id": "en-r",
+      "pattern": "r",
+      "expect": [
+        "ɹ"
+      ],
+      "typicalErrors": [
+        "r",
+        "ɾ"
+      ],
+      "note": "La vocal rótica /ɚ/ no entra.",
+      "source": "Wikipedia (en), English phonology: /r/ = [ɹ] en General American; el error de voz española solo de resumen",
+      "confirmed": false
+    },
+    {
+      "id": "en-v",
+      "pattern": "v",
+      "expect": [
+        "v"
+      ],
+      "typicalErrors": [
+        "b"
+      ],
+      "source": "Wikipedia (en), English phonology: /v/ «vat»; la confusión con /b/ solo de resumen",
+      "confirmed": false
+    },
+    {
+      "id": "en-w",
+      "pattern": "\\bw(?!r|ho)",
+      "expect": [
+        "w"
+      ],
+      "note": "Solo w inicial; wr y who(le) no suenan /w/. Sin error típico con fuente: no genera avisos.",
+      "source": "Wikipedia (en), English phonology: /w/ «wore»",
+      "confirmed": false
+    }
+  ]
+}

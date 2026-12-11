@@ -1,0 +1,175 @@
+{
+  "$schema": "../schemas/phonetics.schema.json",
+  "language": "gl",
+  "version": 1,
+  "sources": [
+    "RAG-ILG, Normas ortográficas e morfolóxicas do idioma galego (edición 2012/2013); PDF oficial en publicacions.academia.gal",
+    "Wikipedia, Galician phonology (complemento no normativo)",
+    "docs/investigacion/2026-12-01-auditoria-fonetica-gl.md (rama claude/audit-fonetica, 9713757), apartado 1"
+  ],
+  "mergedClasses": [
+    [
+      "e",
+      "ɛ"
+    ],
+    [
+      "o",
+      "ɔ"
+    ]
+  ],
+  "rules": [
+    {
+      "id": "gl-x",
+      "pattern": "x",
+      "expect": [
+        "ʃ"
+      ],
+      "typicalErrors": [
+        "s",
+        "x",
+        "ks"
+      ],
+      "note": "No hay /x/ (jota) en gallego normativo: la jota es un fallo. La excepción es gl-x-implosiva.",
+      "source": "Normas, grafías: «a pronuncia é sempre [S]» (investigación §1, fila 1)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-x-implosiva",
+      "pattern": "x(?=[bcdfghjklmnpqrstvwz])",
+      "expect": [
+        "ks"
+      ],
+      "typicalErrors": [
+        "ʃ"
+      ],
+      "note": "Cultismos (extensión, texto). Hay excepciones léxicas (conexión, taxi): tratarlas con una lista de palabras cuando se calibre.",
+      "source": "Normas, cap. 2: «[S] non pode aparecer nunca en posición implosiva» (investigación §1, fila 1b)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-nh",
+      "pattern": "nh",
+      "expect": [
+        "ŋ"
+      ],
+      "typicalErrors": [
+        "n",
+        "ɲ"
+      ],
+      "source": "Normas, dígrafos: «nh ene hache [N]» (§1, fila 3)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-enhe",
+      "pattern": "ñ",
+      "expect": [
+        "ɲ"
+      ],
+      "note": "Rara vez falla.",
+      "source": "Normas, alfabeto (§1, fila 4)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-ll",
+      "pattern": "ll",
+      "expect": [
+        "ʎ",
+        "ɟ"
+      ],
+      "typicalErrors": [
+        "ʝ"
+      ],
+      "note": "Se aceptan las dos realizaciones; el yeísmo /ʝ/ es el fallo típico.",
+      "source": "Normas: «ll … [ʎ] (ou [J])»; Wikipedia indica /ɟ/ (§1, fila 5)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-gu",
+      "pattern": "gu(?=[ei])",
+      "expect": [
+        "ɡ"
+      ],
+      "typicalErrors": [
+        "w"
+      ],
+      "note": "La u no suena.",
+      "source": "Normas, dígrafos: «gu gue u [g]» (§1, fila 6)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-gu-dieresis",
+      "pattern": "gü",
+      "expect": [
+        "ɡw"
+      ],
+      "note": "Con diéresis la u sí suena (lingüista).",
+      "source": "Normas, dígrafos (§1, fila 6)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-z-c",
+      "pattern": "z|c(?=[ei])",
+      "expect": [
+        "θ"
+      ],
+      "typicalErrors": [
+        "s"
+      ],
+      "note": "Decisión de la persona (2026-12-01): /θ/ por norma; /θ/→/s/ solo avisa, no es fallo. Sin confirmar si la voz lectora-es es seseante.",
+      "source": "Normas, alfabeto: «[T] (ou [s])» (§1, fila 7)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-ch",
+      "pattern": "ch",
+      "expect": [
+        "tʃ"
+      ],
+      "note": "Rara vez falla.",
+      "source": "Normas, dígrafos (§1, fila 8)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-s-sorda",
+      "pattern": "(?<=[aeiou])s(?=[aeiou])",
+      "expect": [
+        "s"
+      ],
+      "typicalErrors": [
+        "z"
+      ],
+      "note": "La s es sorda también entre vocales.",
+      "source": "Normas, alfabeto: «s [s]» (§1, fila 9)",
+      "confirmed": true
+    },
+    {
+      "id": "gl-ou",
+      "pattern": "ou",
+      "expect": [
+        "ou"
+      ],
+      "typicalErrors": [
+        "o"
+      ],
+      "note": "Detalle sin confirmar: el diptongo no se monoptonga.",
+      "source": "Wikipedia, Galician phonology, vocales y diptongos (§1, fila 13)",
+      "confirmed": false
+    },
+    {
+      "id": "gl-vocal-abierta",
+      "pattern": "[éó]",
+      "expect": [
+        "ɛ",
+        "ɔ"
+      ],
+      "typicalErrors": [
+        "e",
+        "o"
+      ],
+      "note": "Deducción débil: la tilde no marca el timbre en la norma. Solo en modo estricto; por defecto e/ɛ y o/ɔ son una sola clase (decisión 2).",
+      "source": "Wikipedia, Galician phonology; Epitran glg-Latn mapea é→ɛ, ó→ɔ (§1, fila 10)",
+      "confirmed": false,
+      "strictOnly": true
+    }
+  ]
+}

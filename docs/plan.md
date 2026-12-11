@@ -65,10 +65,10 @@ release al día; solo la última menor recibe parches. El historial anterior se 
 | 0.2.0 | Rama `claude/lectora-es`: `locale` en los pedidos, pasos `denoise`/`dereverb`/`trimSilence`/`loudnorm`, preset `lectura`, `gvoice fx apply`; herramientas de versión | PR #7 fusionado (`17b4255`); etiqueta `v0.2.0` y release (2026-11-17) |
 | 0.3.0 | D19 vía 1, capa 1: clonado desde referencia peninsular (clips CC0), Qwen3 Base frente a Chatterbox (motor enchufable si gana, D18); voz `lectora-es` del Portal entregada; **B1** (hecho): barrido de los 5 leves de `gvoice/effects.py` de `docs/records/pending.md` (`samefile`, temporal + `os.replace`, nombre del preset, `_SUPPORTED` doble, `_n`; retro 2026-11-17, P5); **B2** (hecho): barrido de los leves de `gvoice/ui/js/api.js` de `docs/records/pending.md` (`request` sin `blob`, `describeError` sin `ui.error.code` y su par `errorOf` de `queue-model.js`, `withHeaders`/`put` muertos; retro 2026-11-17 F5.9, P3); **B3** (hecho 2026-12-01): barrido de los leves de R3 (`worker.py`: `kind` desconocido falla como `queue.corrupt`; el perfil se lee al reclamar la entrada, antes del candado, y el docstring lo dice; `GVOICE_MEMINFO` y `GVOICE_PROC_STATUS` pasaron a `GRUN_MEMINFO` y `GRUN_PROC_STATUS` **sin alias**: eran ganchos de test, nadie fuera de `tests/` los usa; retro R3, P3-P4). **Cierre decidido (2026-11-24):** B1 con sus 6 leves de la revisión de bloque, B2, y llevar a `gvoice` el clonado desde clip de referencia y el filtro automático de tomas (hoy scripts a mano en `<datos>/engine/verif/` y `proyectos/portal/escucha/via1/run/`); la generación de audio del Portal queda en pausa | En curso |
 | 0.4.0 | D19 vía 2 determinista: semilla y muestreo por toma, pruebas sin oído, ficha de escucha; cierre de F2.6 | — |
-| 0.5.0 | **Auditoría fonética** (pedido de la persona, 2026-12-01): reglas fonéticas por idioma desde fuentes de referencia (`docs/investigacion/`), reglas como datos (`gvoice/phonetics/<idioma>.json`), un script que compara el guion pasado a fonemas con un reconocedor de fonemas sobre el audio y da un informe por trozo con la regla y el segundo, y la skill `gvg-audit-voice` (pregunta qué idiomas auditar y audita todo `final/` del proyecto). Gallego primero, luego inglés y castellano. Solo avisa (no bloquea) hasta calibrarla con el oído de la persona. Necesita el filtro en el repo (C4-C6 de 0.3.0). Investigación hecha: `docs/investigacion/2026-12-01-auditoria-fonetica-gl.md` (rama `claude/audit-fonetica`, `9713757`): esperado con Cotovía (Epitran de reserva; espeak-ng sin gallego), oído con wav2vec2 xlsr-espeak. **Decisiones de la persona (2026-12-01):** 1) primer paso, instalar Cotovía y medir el reconocedor en la Deck (tras la generación de voces); 2) é/è y ó/ò una sola clase por defecto, modo estricto opcional; 3) /θ/ por norma, /θ/→/s/ solo aviso; 4) castellanismos (lista de palabras) y números (filtro de texto) aparte; 5) venv externo con torch y Cotovía (GPL) fuera del repo | — |
-| 0.6.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro) | — |
+| 0.5.0 | **Auditoría fonética** (pedido de la persona, 2026-12-01): reglas fonéticas por idioma desde fuentes de referencia (`docs/investigacion/`), reglas como datos (`gvoice/phonetics/<idioma>.json`), un script que compara el guion pasado a fonemas con un reconocedor de fonemas sobre el audio y da un informe por trozo con la regla y el segundo, y la skill `gvg-audit-voice` (pregunta qué idiomas auditar y audita todo `final/` del proyecto). Gallego primero, luego inglés y castellano. Solo avisa (no bloquea) hasta calibrarla con el oído de la persona. **Añadido (2026-12-06):** referencia = el guion del Portal copiado y pasado a fonemas; al llegar a la 0.5.0 se regeneran todos los audios del Portal de forma controlada con ese proceso (arregla de paso la pronunciación), y se actualiza la skill `gvv-portal-content` para que copie los guiones, genere los fonemas y marque lo que difiere (ver `pending.md`). Necesita el filtro en el repo (C4-C6 de 0.3.0). Investigación hecha: `docs/investigacion/2026-12-01-auditoria-fonetica-gl.md` (rama `claude/audit-fonetica`, `9713757`): esperado con Cotovía (Epitran de reserva; espeak-ng sin gallego), oído con wav2vec2 xlsr-espeak. **Decisiones de la persona (2026-12-01):** 1) primer paso, instalar Cotovía y medir el reconocedor en la Deck (tras la generación de voces); 2) é/è y ó/ò una sola clase por defecto, modo estricto opcional; 3) /θ/ por norma, /θ/→/s/ solo aviso; 4) castellanismos (lista de palabras) y números (filtro de texto) aparte; 5) venv externo con torch y Cotovía (GPL) fuera del repo | — |
+| 0.6.0 | Cierre de F3: paquete de voces (D13), guía de integración, efectos de la capa 3 (formantes, tono, coro). Lo espera WMF (P-gcwtmq) | — |
 | 0.7.0 | D19 vía 1, capa 2: conversión de voz (OpenVoice V2) y voces como receta (muestra, destino, cadena) | — |
-| 0.8.0 | F4: API HTTP y arranque bajo demanda | — |
+| 0.8.0 | F4: API HTTP y arranque bajo demanda. Con F3, entrega de P-gcwtmq a WMF (release anunciada con `gvsd announce`) | — |
 | 0.9.0 | F5.6, F5.9 y F5.8 | — |
 | 0.10.0 | F6 piloto WMF | — |
 | 0.11.0 | Interfaz: activar y conectar en el front todo lo que gane el motor de 0.3.0 a 0.10.0 (crear voces clonadas subiendo el clip, filtro y veredictos, efectos y presets, paquete de voces, conversión y recetas, API HTTP); pedido de la persona (2026-11-24) | — |
@@ -93,7 +93,7 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 - `order.schema.json`: `voice` lleva `designSheet`+`testText` **o** `clip: {audio, text, source?}` (ruta dentro del
   proyecto, D25; WAV PCM de 3 a 30 s leído con `wave`). `line` acepta `say` (texto para el motor; si falta, `text`) y
   `split` (frase a frase con 450 ms de silencio, `gvoice/wavjoin.py`).
-- Intento: `origin: design|clip|print`, `sourceSha256`, `said`, `forced`, y `check: {verdict: pass|fail|error|off,
+- Intento: `origin: design|clip|print`, `sourceSha256`, `said`, `forced` (con `forcedReason`: el código y los datos del rechazo), y `check: {verdict: pass|fail|error|off,
   reasons:[{code, detail}], warnings, metrics, verifier, at}`. Las tomas `clip` (voz humana) no pasan por la puerta.
 - Perfil de máquina: `check: required|off` (`off` para tests y máquinas sin filtro; la interfaz lo avisa).
 - Filtro: `<datos>/engine/verif/venv/bin/python verif/gvoice_check.py`, todo el lote por stdin
@@ -108,6 +108,27 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 - Las tomas no se mueven: el veredicto vive en el intento y «lo que pasa» es una vista. La interfaz no reproduce lo
   que no pasó.
 
+### Pasos de 0.5.0
+
+Plan de la persona (2026-12-06): el audio del Portal se **regenera entero** al llegar aquí, con este proceso. Lo ligero
+(texto, esquemas, datos) se adelanta mientras la Deck genera; lo que carga `torch` o el reconocedor espera a que la Deck
+esté libre (un solo trabajo pesado a la vez). Rama `v/fonemas-0.5.0`, desde la del Portal.
+
+| Paso | Qué | Estado |
+|---|---|---|
+| P1 | Este plan de pasos y la investigación del gallego traída a `main` (`docs/investigacion/2026-12-01-auditoria-fonetica-gl.md`, hoy solo en `claude/audit-fonetica`) | Hecho (2026-12-06, traída solo esa nota) |
+| P2 | Esquema `phonetics.schema.json` y `gvoice/phonetics/gl.json` con las reglas de la investigación (§1), con test | Hecho |
+| P3 | Cargador de reglas (`gvoice/phonetics.py`): patrón → fonemas esperados por trozo, clases fusionadas y modo estricto; si dos reglas tocan el mismo tramo gana la posterior del archivo | Hecho |
+| P4 | Instalar Cotovía (venv externo, GPL) y medir en la Deck: alfabeto de salida y mapa a IPA (`gl`); Epitran de contraste | Hecho (2026-12-10): `gvoice/cotovia.py`, medidas en `docs/investigacion/2026-12-10-cotovia-deck.md`; Epitran descartado |
+| P5 | Copiar los guiones del Portal al proyecto y generar su versión en fonemas (esperado; la parte en fonemas necesita P4); marcar lo que difiere al cambiar el guion. Actualizar `gvv-portal-content` | Hecho (2026-12-10): `gvoice/script_store.py`, `portal_content.py --guardar-guiones` |
+| P6 | Reconocedor de fonemas (wav2vec2 xlsr-espeak) sobre el audio y medida de velocidad en la Deck | Hecho (2026-12-10): `verif/phonemes.py`, `gvoice/recognizer.py`, lo instala `instalar.sh --verif`; 0,40 s por segundo de audio y 2,2 GB, en `docs/investigacion/2026-12-10-reconocedor-deck.md` (con lo que P7 tiene que plegar) |
+| P7 | Comparación por clases (edición sobre fonemas) e informe por trozo con la regla y el segundo; solo avisa | Hecho (2026-12-10): `gvoice/phoneme_audit.py` (plegado del reconocedor, límites de Cotovía, reglas atadas a la grafía) y el informe `gvoice/audit_report.py`; lo llama P9 |
+| P8 | Notas de oído de la persona por trozo (formato y almacén) para calibrar | Hecho (`gvoice/ear_notes.py`, 2026-12-06): `<datos>/projects/<p>/ear-notes.json`, `add`/`load`/`calibrate` (confirmado, falsa alarma, perdido por regla). Entrada por CLI: `gvoice ear add` (con P9) |
+| P9 | Skill `gvg-audit-voice` (pregunta idiomas y audita `final/`); luego inglés (espeak-ng) y castellano | Gallego hecho (2026-12-11, `83548aa`): `gvoice audit <p> gl`, `gvoice ear add` y la skill. Probado con un audio real. P9b: base de inglés y castellano hecha (2026-12-11, `a1b3504`: `gvoice/espeak.py`, plegados por idioma, notas de oído con idioma); base y reglas de en/es (`en.json`, `es.json`) hechas y revisadas (2026-12-11); notación calibrada con audio real (es 270→245 avisos, en 723→580 en `inicio` y `galivelop-worlds`); falta calibrar de oído |
+| P10 | Regenerar todo el audio del Portal con el proceso, presentarlo con filtro y auditoría, y dar de paso la pronunciación por arreglada | — (decidido 2026-12-06: se hace cuando el Portal tenga todos sus audios nuevos generados; hasta entonces se adelanta el resto) |
+
+**Necesita antes** el filtro en el repo (C4-C6 de 0.3.0, hoy sin hacer; el filtro vive en `<datos>/engine/verif/`).
+
 ### Pasos de 0.3.0
 
 | Paso | Qué | Estado |
@@ -117,10 +138,10 @@ propio y contrato JSON; `gvoice` no importa nada suyo.
 | C1 | Esquema y `orders`: `clip` en `voice`, toma 1, `origin`, errores | Hecho (`2403b91`) |
 | C2 | `gvoice voice clone` y la interfaz con voces sin ficha | Hecho (`403f044`) |
 | C3 | `say` y `split` en `line` (`wavjoin.py`) | Hecho (`8998492`) |
-| C4 | `verif/` en el repo (copias con origen), `gvoice_check.py`, `requirements.txt` fijo, `instalar.sh --verif` | — |
-| C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | — |
-| C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | — |
-| C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | — |
+| C4 | `verif/` en el repo (copias con origen), `gvoice_check.py`, `requirements.txt` fijo, `instalar.sh --verif` | Hecho (2026-12-10, `7278bb8`) |
+| C5 | `gvoice/verifier.py` (proceso, plazo, grupo, validación) y `tests/fake_verif.py` | Hecho (2026-12-10) |
+| C6 | Trabajo `check` en la cola tras cada toma, candado, `check: off`, puerta y `--force` en `choose`, `gvoice check` | Hecho (2026-12-10): trabajo `check`, candado y `check: off` (C6a); puerta en `choose` y `undo`, `--force`, `gvoice check` y veredicto en `order show` (C6b) |
+| C7 | Interfaz sin reproducción de lo que no pasó, regla en `AGENTS.md`, CHANGELOG, `docs/api.md` | Hecho (2026-12-10): `orders.take_gate`/`detail` (`gate` por toma), tarjeta y comparación sin reproductor para lo que no pasó |
 | C8 | Huella sola (sin `rvq`): importar `lectora-es` y producir líneas con ella (`gvoice voice import-print`, `print` en `voice`, toma `origin: print` elegida al importar, `LineJob.rvq` opcional). **Pendiente de la persona:** probar con el `.spk` real de `lectora-es` que `qwen-tts --ref-spk` solo produce audio | Hecho (`5340d80`) |
 
 **A 0.4.0:** reintento automático (semillas y luego `split`), diccionario de pronunciación desde las `notas`,

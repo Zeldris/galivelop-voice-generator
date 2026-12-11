@@ -11,6 +11,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- `gvoice audit <proyecto> gl [audios…]`: auditoría fonética del audio terminado (`final/gl/`) contra los guiones
+  guardados; informe por trozo con la regla y el segundo, que se imprime y se guarda en el proyecto. Solo avisa.
+  `gvoice ear add` anota lo que la persona oyó, para calibrarla. Skill `gvg-audit-voice`.
+- Los pedidos de línea aceptan `readAsSpanish`: Qwen, que no habla gallego, lee una línea de una voz `gl-ES` en su
+  modo español; la toma sigue siendo `gl-ES`.
 - Las frases (`line`) aceptan `say` (lo que se le da al motor cuando debe diferir de `text`; el intento guarda ambos) y
   `split` (decir frase a frase y unir las partes con 450 ms de silencio).
 - `gvoice voice clone <proyecto> <clave> <clip.wav> --text <archivo> [--locale] [--source]`: una voz desde un clip de
@@ -22,11 +27,24 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
   Solo vale con el modelo que hizo la huella.
 - Interfaz: las voces clonadas llevan el distintivo «clonada» (y su origen) y muestran el texto del clip; no tienen
   ficha ni «más tomas», y sus tomas dicen «sin semilla». El simulador (`?mock=1`) trae una voz clonada.
+- Filtro de tomas: un motor externo (`verif/`, se instala con `bash instalar.sh --verif`) juzga cada toma generada en
+  un trabajo `check` que se encola tras ella. El perfil de máquina dice `check: required` u `off`.
+- Reconocedor de fonemas (`verif/phonemes.py`, `gvoice.recognizer`): cómo suena una toma, fonema a fonema y con su
+  segundo, para la auditoría fonética. `bash instalar.sh --verif` baja también su modelo (wav2vec2 xlsr-espeak,
+  Apache-2.0, 1,3 GB, revisión fija).
+- Una toma que no pasa no se elige: `choose` y `undo` la rechazan salvo con `--force`, que apunta `forced` y
+  `forcedReason` en la toma. `gvoice check <proyecto> [<clave>…]` encola las tomas que faltan por juzgar y `order show`
+  muestra el veredicto, los motivos y los avisos.
+- Interfaz: una toma que no ha pasado el filtro no se puede oír (sin reproductor, sin comparación A/B, sin elegirla);
+  muestra el veredicto y los motivos. Una aceptada con `--force` sí se oye. El detalle de un pedido lleva `gate` por toma.
 
 - `gvoice ui` se registra en grun como `server` de `gvoice` con su puerto, así `grun doctor` y `grun status` lo ven.
 
 ### Cambiado
 
+- Crear una voz (de ficha, de clip o de huella) exige `locale` (`order.locale_required`; el formulario de la interfaz lo
+  pide, `voice clone` y `voice import-print` lo toman de `--locale`), para que ninguna nueva llegue al filtro de tomas
+  sin idioma. Los pedidos guardados sin él se siguen cargando.
 - grun vendorizado desde galivelop-runtime 0.6 (grun 0.1.0): reservas, plazas, registro de apps y `grun status`.
 
 ### Retirado

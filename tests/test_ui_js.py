@@ -10,8 +10,9 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 
-from gvoice import schema
+from gvoice import limits, orders, schema
 
 UI = Path(__file__).resolve().parent.parent / "gvoice" / "ui"
 FAKE_DOM_URL = (Path(__file__).resolve().parent / "ui_fake_dom.mjs").as_uri()  # DOM falso compartido
@@ -280,7 +281,7 @@ process.exit(0);
 
     def build(self, fields):
         """Run the real buildOrder on ``fields`` (a dict of form values) and return {body, errors}."""
-        return self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps(fields)}));")
+        return self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps({'locale': 'es-ES', **fields})}));")
 
     def assert_valid_order(self, body):
         errors = schema.validate(body["order"], schema.load_schema("order"))
@@ -295,12 +296,12 @@ process.exit(0);
         self.assertEqual(got["errors"], [])
         self.assertEqual(got["body"]["count"], 3)
         self.assertEqual(got["body"]["order"], {
-            "type": "voice", "key": "narrator", "testText": "The law admits no exceptions.", "seed": 1234,
+            "type": "voice", "key": "narrator", "locale": "es-ES", "testText": "The law admits no exceptions.", "seed": 1234,
             "designSheet": {"gender": "male", "age": "middle-aged adult", "tone": "authoritative", "extra": {"breathing": "audible between sentences"}}})
         self.assert_valid_order(got["body"])
         # without seed or extra attributes: no `seed` and no `extra`, and still valid (an empty sheet is allowed)
         minimal = self.build({"type": "voice", "key": "orc/boss", "testText": "Blood.", "seed": "", "count": ""})
-        self.assertEqual(minimal["body"]["order"], {"type": "voice", "key": "orc/boss", "testText": "Blood.", "designSheet": {}})
+        self.assertEqual(minimal["body"]["order"], {"type": "voice", "key": "orc/boss", "locale": "es-ES", "testText": "Blood.", "designSheet": {}})
         self.assertEqual(minimal["body"]["count"], 1)
         self.assert_valid_order(minimal["body"])
 
@@ -322,6 +323,21 @@ process.exit(0);
             "audio": "/home/deck/ana.wav", "text": "Hola, soy Ana.", "source": "own recording", "license": "CC0-1.0"}}, "count": 1})
         self.assert_valid_order(got["body"])
         self.assertEqual(self.build({**self.SAMPLE, "locale": "en-GB"})["body"]["order"]["locale"], "en-GB")
+
+    def test_a_designed_voice_needs_a_locale(self):
+        got = self.build({**self.VOICE, "locale": " "})
+        self.assertIsNone(got["body"])
+        self.assertEqual([(e["field"], e["code"]) for e in got["errors"]], [("locale", "required")])
+        bad = self.build({**self.VOICE, "locale": "fr-FR"})
+        self.assertEqual([(e["field"], e["code"]) for e in bad["errors"]], [("locale", "locale")])
+        mock = self.run_js(self.mock_script("""
+const url = '/api/projects/example-world/orders';
+const order = { type: 'voice', key: 'wizard', testText: 'Fly.', designSheet: {} };
+const send = async (o) => { const r = await call('POST', url, { order: o, count: 1 }); return [r.status, r.code || null]; };
+out({ none: await send(order), made: await send({ ...order, locale: 'en-GB' }), again: await send(order),
+  locale: (await call('GET', url + '/wizard')).json.locale });
+"""))
+        self.assertEqual(mock, {"none": [400, "order.locale_required"], "made": [200, None], "again": [200, None], "locale": "en-GB"})
 
     def test_build_sample_voice_rejects_missing_locale_and_fields_with_their_reason(self):
         got = self.build({**self.SAMPLE, "locale": " "})
@@ -384,7 +400,7 @@ process.exit(0);
         self.assertEqual(long_line["errors"], [{"field": "lineId", "code": "too_long", "params": {"max": 100}}])
 
     def codes(self, fields, existing=None):
-        got = self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps(fields)}, {json.dumps(existing)} === null ? null : new Set({json.dumps(existing)})));")
+        got = self.run_js(f"const {{ buildOrder }} = await mod('js/order-model.js'); out(buildOrder({json.dumps({'locale': 'es-ES', **fields})}, {json.dumps(existing)} === null ? null : new Set({json.dumps(existing)})));")
         return got, [(e["field"], e["code"]) for e in got["errors"]]
 
     def test_line_voice_is_a_key_with_slashes(self):
@@ -484,7 +500,7 @@ out({
         got = self.run_js(self.mock_script("""
 const { buildOrder } = await mod('js/order-model.js');
 const send = async (fields) => { const { body } = buildOrder(fields); const r = await call('POST', '/api/projects/example-world/orders', body); return { status: r.status, code: r.code, entries: r.json.entries && r.json.entries.length }; };
-const voice = await send({ type: 'voice', key: 'wizard', testText: 'Fly.', sheet: { age: 'elderly man' }, count: '2' });
+const voice = await send({ type: 'voice', locale: 'es-ES', key: 'wizard', testText: 'Fly.', sheet: { age: 'elderly man' }, count: '2' });
 const line = await send({ type: 'line', voice: 'narrator', lineId: 'outro', text: 'The end.', count: '1' });
 const orphan = await send({ type: 'line', voice: 'wizard', lineId: 'a', text: 'x', count: '1' });
 const list = await call('GET', '/api/projects/example-world/orders?chosen=false');
@@ -1672,9 +1688,9 @@ view.cleanup();
         self.assertIn("no se pone nada en cola", got["notes"])
 
     def test_order_view_line_shows_voice_and_stale_without_prints(self):
-        got = self.run_js(self.ORDER_ENV + """
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
 const view = await mount('narrator/intro-02');
-const fresh = await mount('narrator/intro-01');
+const fresh = await mountLoose('narrator/intro-01');   // su toma 2 no pasó el filtro: nunca tiene audio
 out({ stale: view.node.textContent, fresh: fresh.node.textContent, voiceNote: shown(view) });
 view.cleanup(); fresh.cleanup();
 """)
@@ -2209,8 +2225,9 @@ out(r);
 const m = await mod('js/take-model.js');
 const { keyAction } = await mod('js/components/shortcuts.js');
 const order = { chosen: 2, chosenHistory: [null, 1] };
-const takes = [{ id: 1, state: 'discarded', audioMs: 10 }, { id: 2, state: 'candidate', audioMs: 10 }, { id: 3, state: 'new' }, { id: 4, state: 'new', audioMs: 5 }];
-const entries = [{ kind: 'prints', take: 4, state: 'running' }, { kind: 'prints', take: 3, state: 'queued' }, { kind: 'line', state: 'queued' }];
+const gate = { playable: true, eligible: true };
+const takes = [{ id: 1, state: 'discarded', audioMs: 10, gate }, { id: 2, state: 'candidate', audioMs: 10, gate }, { id: 3, state: 'new', gate }, { id: 4, state: 'new', audioMs: 5, gate }];
+const entries = [{ kind: 'prints', take: 4, state: 'running' }, { kind: 'prints', take: 3, state: 'queued' }, { kind: 'line', state: 'queued' }, { kind: 'check', take: 4, state: 'queued' }];
 out({
   states: takes.map((t) => m.takeState(order, t)), canChoose: takes.map((t) => m.canChoose(order, t)),
   undo: [m.undoTarget(order), m.undoTarget({ chosenHistory: [null] }), m.undoTarget({ chosenHistory: [] }), m.undoTarget({})],
@@ -2235,12 +2252,109 @@ out({
         self.assertEqual(got["fraction"], [0.5, 0, 1, 0])
         self.assertEqual(got["keys"], ["next", "choose", None, "toggle", None, "toggle", None])
 
+    # ---- C7: lo que no pasó el filtro no se oye ----
+
+    def test_a_take_the_filter_blocks_cannot_be_heard_chosen_or_compared(self):
+        got = self.run_js("""
+const m = await mod('js/take-model.js');
+const { pickPair } = await mod('js/compare-model.js');
+const t = (id, playable) => ({ id, state: 'new', audioMs: 10, ...(playable === undefined ? {} : { gate: { playable, eligible: playable } }) });
+const takes = [t(1, true), t(2, false), t(3), t(4, true)];
+const order = { chosen: null, attempts: takes };
+out({ playable: takes.map(m.isPlayable), choose: takes.map((x) => m.canChoose(order, x)),
+  pair: pickPair(order, { a: '2', b: '3' }), one: pickPair({ chosen: null, attempts: takes.slice(0, 3) }) });
+""")
+        self.assertEqual(got["playable"], [True, False, False, True])  # sin el campo, tampoco
+        self.assertEqual(got["choose"], [True, False, False, True])
+        self.assertEqual(got["pair"], {"a": 1, "b": 4})
+        self.assertIsNone(got["one"])
+
+    def test_take_card_of_a_blocked_take_has_no_player_and_shows_the_verdict_and_reasons(self):
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
+const r = {};
+globalThis.fetch = async (u) => ({ json: async () => JSON.parse(readFileSync(new URL(UI + '/../locales/' + (String(u).includes('/en') ? 'en' : 'es') + '.json').pathname, 'utf8')) });
+for (const lang of ['es', 'en']) {
+  await i18n.load(lang);
+  const view = await mountLoose('narrator/intro-01');
+  await until(() => audioOf(view, 1).src);
+  press('ArrowRight'); press(' '); await sleep(30);
+  const card = cardOf(view, 2);
+  const part = (cls) => card.find((e) => e.className.split(' ').includes(cls))[0];
+  r[lang] = { src: audioOf(view, 2).src || null, paused: audioOf(view, 2).paused, hidden: ['take-play', 'take-time'].map((c) => part(c).hidden),
+    box: part('take-filter').textContent, text: card.textContent, choose: card.find((e) => e.tag === 'button' && e.className.includes('btn-primary'))[0].disabled,
+    okBox: cardOf(view, 1).find((e) => e.className === 'take-filter')[0].hidden };
+  view.cleanup();
+}
+r.asked = seen.filter((s) => /attempts\\/2\\/(audio|peaks)/.test(s[1])).length;
+out(r);
+""")
+        self.assertEqual(got["asked"], 0)
+        for lang, verdict, reason in (("es", "no pasa", "palabras distintas del texto: 31 %"), ("en", "does not pass", "words differ from the text: 31 %")):
+            with self.subTest(lang):
+                seen = got[lang]
+                self.assertEqual((seen["src"], seen["paused"], seen["hidden"], seen["choose"]), (None, True, [True, True], True))
+                self.assertIn(verdict, seen["box"])
+                self.assertIn(reason, seen["box"])
+                self.assertTrue(seen["okBox"])  # a take the filter never judges says nothing
+
+    def test_a_forced_take_can_be_heard_but_not_chosen_from_the_interface(self):
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
+const m = await mod('js/take-model.js');
+const real = api.order;
+api.order = async (...a) => { const o = structuredClone(await real(...a)); o.attempts[1].forced = true; o.attempts[1].gate = mock.gateOf(o.attempts[1]); return o; };
+const view = await mountLoose('narrator/intro-01');
+await until(() => audioOf(view, 2).src);
+const card = cardOf(view, 2);
+const o = await api.order('example-world', 'narrator/intro-01');
+out({ playable: m.isPlayable(o.attempts[1]), choose: m.canChoose(o, o.attempts[1]),
+  disabled: card.find((e) => e.tag === 'button' && e.className.includes('btn-primary'))[0].disabled,
+  why: card.find((e) => e.className.split(' ').includes('take-why'))[0].textContent });
+view.cleanup();
+""")
+        self.assertEqual((got["playable"], got["choose"], got["disabled"]), (True, False, True))
+        self.assertIn("gvoice choose --force", got["why"])
+
+    def test_a_player_is_released_when_the_filter_stops_its_take(self):
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
+const real = api.order; let phase = 0;
+api.order = async (...a) => { const o = structuredClone(await real(...a)); if (phase) o.attempts[0].gate = { playable: false, verdict: 'fail' }; return o; };
+api.newTakes = async () => [];
+const view = await mountLoose('narrator');
+await until(() => audioOf(view, 1).src);
+const url = audioOf(view, 1).src;   // el DOM falso no vacía `src` al quitar el atributo: se mira la URL revocada
+phase = 1; press('g');
+await until(() => revoked.includes(url), 3000);
+const r = { revoked: revoked.includes(url), hidden: cardOf(view, 1).find((e) => e.className.split(' ').includes('take-play'))[0].hidden };
+view.cleanup();
+out(r);
+""")
+        self.assertEqual(got, {"revoked": True, "hidden": True})
+
+    def test_api_mock_choose_refuses_a_blocked_take_with_the_translated_message(self):
+        got = self.run_js(self.ORDER_ENV + """
+const url = '/api/projects/example-world/orders/narrator%2Fintro-01';
+const res = await mock.transport('POST', url + '/choose?lang=es', { attempt: 2 });
+const d = (await mock.transport('GET', url + '?lang=es')).json;
+out({ status: res.status, code: res.json.error.code, message: res.json.error.message, chosen: d.chosen });
+""")
+        self.assertEqual((got["status"], got["code"], got["chosen"]), (409, "order.choose_failed", 1))
+        self.assertIn("no pasa el filtro de tomas (veredicto fail: wer, cuts)", got["message"])
+
+    def test_mock_take_gate_matches_the_core(self):
+        takes = [{"id": 1}, {"id": 2, "origin": "clip"}, {"id": 3, "forced": True, "queueEntry": 1}]
+        for n, verdict in enumerate(("pass", "fail", "error", "off", None), 4):
+            takes.append({"id": n, "queueEntry": n, **({"check": {"verdict": verdict, "reasons": []}} if verdict else {})})
+        got = self.run_js("const { gateOf } = await mod('mock/api-mock.js');\n"
+                          f"out({json.dumps(takes)}.map(gateOf)); process.exit(0);")
+        with mock.patch.object(limits, "load_machine", return_value={"check": "required"}):
+            self.assertEqual(got, [orders.take_gate(t) for t in takes])
+
     # ---- F5.5: comparación A/B ----
 
     def test_compare_model_picks_the_pair_and_the_switch_point(self):
         got = self.run_js("""
 const { pickPair, switchPoint } = await mod('js/compare-model.js');
-const t = (id, audioMs = 1000) => (audioMs === null ? { id } : { id, audioMs });
+const t = (id, audioMs = 1000) => (audioMs === null ? { id } : { id, audioMs, gate: { playable: true, eligible: true } });
 const order = (chosen, ...attempts) => ({ chosen, attempts });
 const four = order(3, t(1), t(2, null), t(3), t(4));
 out({
@@ -2829,7 +2943,7 @@ press('x'); await sleep(20);
 r.swapInOrder = { calls: seen.length - before, tab: cards(view).map((c) => c.attrs.tabindex).join() === tabBefore, paused: audios(view).every((a) => a.paused) };
 view.cleanup();
 const orc = await mount('orc');
-r.orc = { disabled: btn(orc.node, 'Comparar A/B').disabled, hint: orc.node.textContent.includes('al menos dos tomas con audio') };
+r.orc = { disabled: btn(orc.node, 'Comparar A/B').disabled, hint: orc.node.textContent.includes('al menos dos tomas que se puedan oír') };
 orc.cleanup();
 out(r);
 """, timeout=60)

@@ -4,7 +4,17 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Peticiones de otros repos aceptadas (gvsd, 2026-12-08)**; se entregan con `gvsd deliver <id> --commit <sha>` (o `--version`) y se apunta en la bitácora:
+  - **P-pr8qdt** (runtime): volver a vendorizar `grun` desde `main` de runtime (0.6, `bb11404`) con `grun/vendor.py` y pasar los tests; registrar el servidor con `grun.registry.registered("gvoice", "<rol>", port=8765)`; decidir si se retira el alias `GVOICE_STATE_HOME` de `gvoice/paths.py:37-41`; el candado pasa a `grun.lock/1`; `grun` ya desaloja Ollama: retirar el script de desalojo propio o decir en el Hilo por qué se mantiene. Entrega: commit con la copia nueva.
+  - **P-b55kqz** (image-generator): `docs/marca.md` con enlace fijo a la hoja (`galivelop-image-generator@518b554`, `docs/marcas/galivelop-voice-generator/hoja.md` y `biblia.md`), sin copiar tablas; línea `Palette:` en `.claude/gw/gw-media-content.md` (acento `#ce3c71`, fondo `#fbfcfd`, superficie `#ffffff`, borde `#b9cbd6`, texto `#13212b`, apagado `#4a5c69`, texto sobre acento `#ffffff`; fuentes «Big Shoulders Display», Literata, «JetBrains Mono»), con los tokens y el test de reglas de la entrega; logo = monograma `galivelop-voice-generator.svg` de `public/marca/monogramas/` del Portal (no los logos viejos de image-generator); mandar a image-generator con `gvsd send` la lista de iconos de F5. Detalle: `galivelop-image-generator@518b554:docs/proposals/galivelop-voice-generator/entrega-hoja-2026-11-12.md`. Entrega: los tres en `main`.
+  - **P-gcwtmq** (world-maker-fantasy): release con F3 (0.6.0) y F4 (0.8.0) y su guía de integración, anunciada con `gvsd announce`; contestado en el Hilo que hoy es la 0.8.0.
 - **Test intermitente en el `pre-push`** (2026-12-08, árbol de `6ff5ce0`): un test falló una vez dentro del gancho y no se repitió en dos pasadas a mano ni en el segundo push; sin nombre porque la salida se recortó con `tail`. Si vuelve, guardar la salida entera de `push.sh` y apuntar cuál es (retro 2026-12-08 gw-0.10.2-gvsd, P2).
+- **P4, leves de la revisión del 2026-12-10** (`gvoice/cotovia.py`): `GVOICE_DATA_HOME` o `GVOICE_COTOVIA_SCRIPT`
+  relativos fallan con `cwd=tmp`; el plazo no mata el grupo de procesos; el humo con el Cotovía real se salta en CI;
+  «5,200 words take 13 ms» sin fecha ni fuente; la entrada «Q-29, leve» quedó en parte vieja tras Q-30. Para P7: aplanar
+  `words[].phones` de `scripts.json` (su campo `expected` son las reglas, no el `expected` de `audit_chunk`).
+- **Test intermitente con carga** (2026-12-10, árbol de `4aaa245`): `test_timeout_kills_the_group` falló con «the fake
+  did not start» (0,3 s de plazo, carga 15); plazo subido a 2 s. Si vuelve, mirar qué más corre en la Deck.
 - **B7** (barrido de `gvoice/worker.py`, para la siguiente versión sin empezar; retro 2026-12-08 grun 0.6, P4): el
   docstring de `run` sin `worker.lock_failed` (~460); `sum(...) or None` convierte una carga de 0 ms en «desconocida»
   (~184); un locale desconocido lanza `ValueError` sin traducir (~183); `_wait_for_memory` duplicado en `bench`; los
@@ -12,11 +22,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **B6** (barrido de `gvoice/cli.py`, para la siguiente versión sin empezar; retro 2026-12-05 B5, P5): `~` en
   `sample.audio` solo se expande si el pedido viene de archivo; `take replay` con `except Exception` sin traza; en
   `take replay` se ignora una señal posterior a la última consulta de `should_cancel`.
-- **Pedido del Portal del 2026-12-05** (visto el 2026-12-05; en su repo, `docs/records/pedido-voces-2026-12-05.md`,
-  commits `06de9ca` y `0a15a8e`, este último sin subir): 12 audios sin generar, 4 trozos en es, gl y en:
-  `galivelop-terminal` `02-vistazo`, `05-tecnica` y `06-avance`, e `inicio/02-proyectos` (texto en su
-  `docs/records/pendiente-inicio/guion-proyectos.json`). No están en la cola ni en una tanda. El pedido del 11-24 de
-  más abajo figura cubierto el 11-30 en el `LEEME.md` del proyecto: confirmarlo y quitar su entrada.
+- **Pedido del Portal del 2026-12-06** (rama `claude/monogramas-gvade` del Portal, `d2abe54`; `docs/records/pedido-voces-2026-12-06.md`;
+  sustituye al del 12-05): 93 audios sin generar, 31 trozos en es, gl y en (Artifacts, Runtime y Worlds 01-07; Terminal 02, 04, 05, 06;
+  `inicio/02-proyectos`; `toveriai`, `image-generator` y `workflow` vistazo y avance). Listas y cadena listas, sin lanzar (ver bitácora).
+  El pedido del 11-24 de más abajo figura cubierto el 11-30 en el `LEEME.md` del proyecto: confirmarlo y quitar su entrada.
 - Leve de la revisión de B5 (2) (`4fcf6a7..ba1b92c`, 2026-12-05): `_LEFTOVER` (`gvoice/queue.py:57`) y `_QUEUE_FOLDER`
   (`gvoice/worker.py:116`) repiten nombres que crean `orders.pending_audio_path`, `worker._split_line`,
   `engine._write_atomic` y `outputs.atomic_output`; exponerlos desde donde se crean. Observación: una señal que llega
@@ -37,6 +46,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **«unha» en gallego suena «unga»** (la persona, 2026-12-05); debe sonar «un-ha», con nasal velar /uŋ.a/. La reescritura
   actual de `lote_gl.py` se deja así por ahora. Cuando esté el diccionario de pronunciación (tarea de abajo), **repasar
   todo el audio del Portal en castellano y gallego** para ajustar este tipo de cosas.
+- **0.5.0, plan de la persona (2026-12-06): regenerar todo el audio del Portal de forma controlada.** El Portal tiene el
+  guion; se **copia** al repo, se **genera su versión en fonemas** y esa es la referencia: así se sabe cuándo el audio o el
+  guion difieren (el audio se audita contra los fonemas, y un cambio del guion cambia sus fonemas). Al llegar a la 0.5.0 se
+  **vuelven a generar todos los audios** (es, gl, en) con ese proceso, lo que de paso arregla los problemas de pronunciación
+  que arrastran los de hoy. **La skill `gvv-portal-content` se actualiza entonces**: que copie los guiones, genere los
+  fonemas y marque lo que difiere (hoy solo compara texto con texto). Ver `docs/plan.md` § 0.5.0.
 - **Tarea: diccionario de pronunciación por idioma** (pedida por la persona, 2026-12-05; base de la 0.5.0). Reunir en el
   repo, como datos por idioma (es, gl, en), las reescrituras para el motor y las equivalencias del filtro que hoy están
   sueltas en `<datos>/proyectos/portal/escucha/tandas/lote.py`, `lote_gl.py` y `lote_en.py` (`SUST`, `INGLES*`, `REF*`,
@@ -114,7 +129,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   skill**: una referencia por tipo de modelo (`references/speech.md`; luego `image.md` para `gimg`) con sus medidas,
   ajustes y calidad; el paso 2 pasa de «RAG» a «calidad del tipo de modelo» (en voz, el filtro de audio y los juicios
   de oído); `measure.py` saca el factor de tiempo real (`app.duration_ms` / `app.voice.audio_ms`) cuando la línea trae
-  audio, y tok/s solo con tokens. Se hace desde una sesión en el repo del flujo, no editando la copia de aquí.
+  audio, y tok/s solo con tokens. Se hace desde una sesión en el repo del flujo, no editando la copia de aquí. **Enviado al flujo con gvsd: P-2f68gs (2026-12-08).**
 - **Los motores de 0.3.0 no escriben el registro por llamada (2026-11-18):** `engine/*/gen.py` (Matcha-Celtia,
   StyleTTS2) corren fuera del trabajador y no dejan líneas en `log.jsonl`, así que su rendimiento no se puede medir.
   Hacer que escriban el mismo formato (`gvoice/log.py`: perfil, dispositivo, `duration_ms`, `load_ms`, `audio_ms`,
@@ -125,7 +140,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - 2026-12-01 — Regla de lentitud de `tandas/lote_gl.py` (`PPM_MIN` 133 palabras/min): rechaza tomas aprobadas de oído (`inicio/05` p1-s41 a 118, partes cortas de 109-130). Palabras por minuto no mide lo «deletreado»; en `image-generator/01-cabecera` la causa era la «shh» larga de la «x» (con `X_GL=sh` pasó). Medir otra cosa (pausas dentro de la frase, sílabas/s) o quitarla; candidata para la auditoría fonética 0.5.0.
 - Leves de la revisión de bloque f17fbf9-0.4.1 (2026-11-26), sin arreglar: `cli.py` ~140 expande `~` en `sample.audio` solo si el pedido viene de archivo (por stdin no); `effects.py` ~189 un fallo de `os.replace` sale como `effects.failed` («ffmpeg ha fallado») aunque ffmpeg terminó bien (código propio `effects.write_failed`); `order-model.js` `isAbsolutePath` acepta `C:\…` y el servidor es Linux, y el comentario de `buildOrder` no lista `absolute`; `voice.schema.json` ~95 no prohíbe `sampling` en la rama de muestra ni obliga a campos pese a decir «todos los campos rellenos».
 - Leves de la revisión de la fusión de `main` en 0.4.0 (2026-11-30), sin arreglar:
-  - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella.
+  - `gvoice/orders.py:261` `_write_bytes` no hace `fsync` del directorio (sí lo hace `fsutil.write_json`): añadirlo o llevar `write_bytes` a `grun` con su huella. **Decidido (2026-12-08): se arregla en `gvoice`, sin Petición a runtime.**
 - Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
   - `gvoice/orders.py:~258` `_write_bytes` es copia literal de `engine._write_atomic` (`engine.py:177`): dejar una sola en `gvoice` (junto a lo del `fsync` de directorio de arriba).
   - `gvoice/replay.py:268`: `machine_lock.hold()` sin `on_wait` (espera muda con el trabajador en marcha) y sin comprobar `attempt_dir(...).is_dir()` (daría `take.replay_no_audio`, no `worker.unexpected`).
@@ -135,3 +150,25 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - `gvoice/server.py` ~217: `os.path.abspath(str(paths.data_dir()))` se evalúa fuera de `registered` (que nunca lanza): con `GVOICE_DATA_HOME` relativo y el directorio actual borrado, o sin `HOME`, `serve` muere tras «listening». Calcular `data` en `try/except` (o sin `abspath`).
   - `tests/test_ui.py`: la clase `Registry` está tras `if __name__ == "__main__"`; con `python3 tests/test_ui.py` no corre (con discover sí). Subirla.
   - Etiquetas: «grun 0.6» (versión de runtime) frente a «grun 0.1.0» (`grun/VENDOR.json`); escribir las dos donde se nombre.
+- **Leves de la revisión de C4 (2026-12-10, filtro en `verif/`):** `instalar.sh` no comprueba el sha256 de un `sig_bak_ovr.onnx` ya presente; la URL de DNSMOS apunta a `raw/master` (fijarla a un commit); el tiempo límite de whisper-cli y NISQA no mata el grupo de procesos; `audio.py`, `cuts.py` y `nisqa_eval.py` sin prueba de humo con el venv real; la salida trae claves y motivos en castellano (`media`, `peor`, D9); `--verif` en SteamOS puede instalar el SDK solo para un `git clone`; sin los avisos `picos_tono`/`sibilantes` ni `--como-inicio` de `filtro.py`. Sin probar: `instalar.sh --verif` real (hashes) y el filtro con audio gl y en.
+- **Umbrales del filtro (2026-12-10, aceptados por la persona):** nivel (voz < -35 dBFS o > 0,1 % recortado) y en con WER ≤ 15 %, sin calibrar: 0.4.0. `es-419` sigue dando `error` (fuera de alcance; ahora se trabaja es-ES, en-US y gl).
+- **Q-27 = b (2026-12-10):** una línea `gl-ES` con Qwen se permite solo con una opción explícita en el pedido (receta de `lote_gl.py`: `lectora-es` en modo Spanish); sin ella sigue `engine.language_unsupported`.
+- **Leves de la revisión de C5 (2026-12-10, `gvoice/verifier.py`):** en Flatpak, si el líder acaba normal, los hijos que deje en el anfitrión no se matan; un `timeout_s` NaN o infinito revienta; `GVOICE_VERIF_SCRIPT` puesto en el entorno deja que el doble apruebe tomas. **Pendiente en la Deck (agente, dentro del Flatpak):** cancelar y agotar el plazo con el filtro real y ver con `ps` en el anfitrión que no quedan `python`, `whisper-cli` ni `timeout`.
+- **C6a (2026-12-10):** una toma descartada antes de su `check` queda sin veredicto: la rehace `gvoice check` (C6b).
+- **Q-27, leves de la revisión (2026-12-10, `1179959`):** `take new` no comprueba la variante (`orders.py` `attempt_specs`) y las tomas fallan luego en el trabajador; `docs/api.md` no dice que sin la opción el pedido se acepta y falla la toma, ni que una voz `es-ES` hay que registrarla como `gl-ES`; comentario de `worker.py` («chosen again»: lo que cambia es el `locale`); `order.read_as_spanish_not_gl` con voz sin `locale` no explica qué hacer; sangría de «leída en modo español» (2 y no 6); «Qwen no habla gallego» sin fecha. **Sin probar con el `qwen-tts` real en la Deck** (agente, en la Deck). Dos tests fallaron una vez con la máquina cargada y pasan sueltos: `test_timeout_kills_the_group`, `test_a_minute_of_48khz_stereo_is_fast`.
+- **C6b, leves de la revisión (2026-12-10):** `choose --force` sobre la toma ya elegida la marca `forced` aunque no elige nada nuevo (`orders.py` `choose`); `error.order.choose_failed` muestra el veredicto en bruto `fail`/`error` sin traducir (locales es/en; `order show` usa `VERDICT_TEXTS`); `queue.py` ~179: `attempt["check"].get` revienta con `check: null` y deja sin encolar las siguientes; `cli.py` ~251/258: `VERDICT_TEXTS[...]` da KeyError con un veredicto desconocido; el contrato del intento en `docs/plan.md` ~96 no lista `queueEntry` ni `enqueuedAt` del `check`; `tests/test_verifier.py` ~166: `expire_once_started` sustituye el reloj y ningún test prueba ya el plazo real `timeout_s`; para C7: las tomas elegidas antes de C6 siguen siendo referencia y salida sin veredicto, y una elegida que `gvoice check` juzgue después `fail` sigue elegida sin aviso.
+- **C7, leve de la revisión (2026-12-10):** `order-view.js:73` lee pedido y cola en paralelo; si el `check` acaba entre ambas, la toma queda «sin comprobar» hasta recargar (pedir la cola antes).
+- **C7, leve de la revisión (2026-12-10):** `api-mock.js:459` el simulador deshace hacia cualquier toma `forced`; el núcleo la rechaza si cambió el motivo.
+- **C7, leves de la revisión (2026-12-10):** `take-card.js` `release()` y `compare-view.js` `releaseAudio` quitan `src` sin `audio.load()`; `docs/api.md` § undo no dice que una `forced` con el mismo motivo se acepta; comentarios «con audio» desfasados en `compare-model.js:7` y `order-view.js:162`.
+- **Q-29, leve de la revisión (2026-12-10):** las voces clonadas o de huella sin `locale` (y las diseñadas ya guardadas sin él) siguen llegando al filtro como `und`.
+- **P7, leves de la revisión (2026-12-10):** `gl-gu` nunca se nombra (la «u» que suena llega como inserción y solo las
+  sustituciones pasan por `_explain`); `ACCEPTED` en `phoneme_audit.py` repite que /ɟ/ vale para «ll», ya en `gl-ll` de
+  `gl.json`; `gl-s-sorda` no cuenta las vocales acentuadas («música»: s→z sale sin regla); «web» no está en
+  `FOREIGN_WORDS`; un sonido que sobra al final de una palabra se atribuye a la siguiente.
+- **P6, leve de la revisión (2026-12-10):** `testMap` de `.claude/gw.json` no lleva `verif/phonemes.py` ni `tests/fake_phonemes.py` a `test_recognizer.py` (archivo protegido: pedir permiso a la persona).
+- **P6, observación de la revisión (2026-12-10):** `recognizer.recognize` no toma el candado de la máquina ni vigila memoria (pico 2,2 GB): quien lo llame (P7/P9) pone candado y `on_tick`; su bucle de proceso es casi copia del de `verifier.check`.
+- **P9, calibrar la auditoría gl (2026-12-11):** primer audio real (`inicio/01-cabecera`): 18 avisos, todos falsas alarmas según la persona (anotadas con `ear add`); /ɾ/ oído como /r/ ya se acepta. Quedan los /ʃ/ oídos como /s/ (regla gl-x, 4 falsas alarmas): no se pliegan, es la regla que más importa; revisar con más audios. `ear add` rechaza los audios sin guion (9 en `final/gl`) y el informe se guarda solo como texto, así que `calibrate` aún no tiene hallazgos estructurados. Notas de oído con idioma: hecho (`a1b3504`).
+- **Test inestable con la Deck cargada (2026-12-11):** `test_engine_qwentts` `test_cancel_kills_the_group` falla con «the fake did not start» en la suite completa con carga media 20-27 (procesos ajenos); a solas pasa (51/51). `wait_pid` solo espera 5 s. Una primera pasada dio 2 fallos; el segundo no se identificó.
+- **P9b, leves de la revisión (2026-12-11):** `gvv-portal-content/SKILL.md:42` dice que fonemas y reglas son solo de gallego; `es-r-simple` está `confirmed: true` y su error /ɹ/ no tiene fuente; `espeak.py` sin prueba de humo contra el binario real (solo `fake_espeak.py`); `espeak.py:62` no mata el grupo de procesos al vencer el tiempo; `espeak.py:92` `[[[` conserva `[[` (usar `re.sub` con lookahead); `phonetics.schema.json` perdió `minItems: 1` en `rules`; las marcas silábicas (r̩, n̩, l̩) se quitan en lo esperado y no siempre en lo oído (`phoneme_audit.py:72`).
+- **P9b, avisos falsos que quedan (2026-12-11):** plegados con oído (`unheard` en en: /ɹ/ y /ɔ/ que faltan; es: /ɾ/→/l/ «generar» y /x/→/ʒ/ «IG»); es de todo `portal` 1258→1252 (los otros plegados no tienen audio con oído). Sin plegar por falta de oído: en es faltas de /e/ (84), /a/ (58), /i/, /o/, /u/ y /ɾ/ sobrante (140: alineamiento), y en en los pares /ʌ/→/a/, /ɪ/→/i/; hace falta oír más casos antes de plegar. en no se ha vuelto a contar.
+- **P9b, leve de la revisión (2026-12-11):** `phoneme_audit.py` acepta `ɾ→l` en todo el castellano (`_ACCEPTED_ES`) por un solo caso oído, «generar»; acotarlo a esa palabra si aparece un falso negativo.

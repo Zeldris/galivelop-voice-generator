@@ -1,9 +1,9 @@
 /* Copiado de gimg@46248251 (D7); adaptado a gvoice (F5.2): panel «Nuevo pedido», un `dialog` modal.
-   - Tipo `voice`: clave, texto de prueba, ficha de diseño (los campos de design-sheet.schema.json más `extra`), semilla
+   - Tipo `voice`: clave, variante (`locale`, obligatoria; es-ES por defecto), texto de prueba, ficha de diseño (los campos de design-sheet.schema.json más `extra`), semilla
      (vacía = al azar) y nº de tomas. Bajo la ficha, la instrucción y los avisos
      en vivo (F5.3: POST /api/sheet/check con espera de 300 ms; nunca bloquean «Crear» ni rompen el formulario).
-   - Tipo `voice` con origen «Muestra» (0.3.2): ruta del WAV en la máquina del servidor, transcripción, origen, licencia
-     y variante (`locale`, es-ES por defecto); sin ficha, frase de prueba, semilla ni número de tomas.
+   - Tipo `voice` con origen «Muestra» (0.3.2): ruta del WAV en la máquina del servidor, transcripción, origen y
+     licencia; sin ficha, frase de prueba, semilla ni número de tomas.
    - Tipo `line`: voz (las del `config` del proyecto y los pedidos `voice`), id de la frase (la clave es `<voz>/<id>`),
      texto, semilla y nº de tomas.
    - Muestreo (0.4.4, solo `voice` de ficha y `line`): campos opcionales de `sampling` (temperatura, top-k, top-p,
@@ -140,11 +140,11 @@ export async function openNewOrder(project, { opener = null, onCreated = null, o
     h('div.field', {}, h('label', { for: 'no-sample-text' }, t('ui.newOrder.sample.text')), sampleText, h('span.hint', {}, t('ui.newOrder.sample.textHint'))),
     h('div.cols-2', {},
       h('div.field', {}, h('label', { for: 'no-sample-source' }, t('ui.newOrder.sample.source')), sampleSource, h('span.hint', {}, t('ui.newOrder.sample.sourceHint'))),
-      h('div.field', {}, h('label', { for: 'no-sample-license' }, t('ui.newOrder.sample.license')), sampleLicense, h('span.hint', {}, t('ui.newOrder.sample.licenseHint')))),
-    h('div.field', {}, h('label', { for: 'no-locale' }, t('ui.newOrder.locale')), locale, h('span.hint', {}, t('ui.newOrder.localeHint'))));
+      h('div.field', {}, h('label', { for: 'no-sample-license' }, t('ui.newOrder.sample.license')), sampleLicense, h('span.hint', {}, t('ui.newOrder.sample.licenseHint')))));
   const voiceBox = h('div.stack', {},
     originField,
     h('div.field', {}, h('label', { for: 'no-key' }, t('ui.newOrder.key')), key, h('span.hint', { id: 'no-key-hint' }, t('ui.newOrder.keyHint'))),
+    h('div.field', {}, h('label', { for: 'no-locale' }, t('ui.newOrder.locale')), locale, h('span.hint', {}, t('ui.newOrder.localeHint'))),
     designBox, sampleBox);
   const lineBox = h('div.stack', { hidden: true },
     voices.length

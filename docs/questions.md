@@ -210,6 +210,15 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Answer: a
 - Answered: 2026-12-05
 
+## Q-24
+- Refs: P-pr8qdt, P-b55kqz, 0.5.0
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Por dónde seguimos? a) P-pr8qdt: revendorizar grun 0.6 y registrar el servidor (PR pequeño desde main); b) P-b55kqz: marca (solo docs y SVG, PR desde main); c) P4 Cotovía y P6 reconocedor de 0.5.0 en esta rama (instalan y ocupan la Deck); d) C4-C7 y release 0.3.0
+- Recommendation: a: P-pr8qdt (grun 0.6) primero, en rama propia desde main: PR pequeño, sin carga para la Deck; luego P-b55kqz; P4/P6 después, cuando haya tiempo para tener la Deck ocupada
+- Answer: a
+- Answered: 2026-12-08
+
 ## Q-25
 - Refs: P-pr8qdt
 - Status: answered
@@ -218,3 +227,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: retirarlo, como runtime en R3.2; solo lo usa un test, no está documentado, y con él el candado de gvoice y el registro de grun podrían quedar en carpetas distintas
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-26
+- Refs: P-nrc5aa
+- Status: answered
+- Asked: 2026-12-10
+- Question: P-nrc5aa (portal-galivelop pide 24 audios de voz, es/gl/en): ¿a) aceptar y hacerlo ahora, b) aceptar para después de P-b55kqz (hoja de marca), c) rechazar?
+- Recommendation: a
+- Answer: aplazado: primero avanzar el desarrollo del generador, los audios se generan después
+- Answered: 2026-12-10
+
+## Q-27
+- Refs: C4
+- Status: answered
+- Asked: 2026-12-10
+- Question: El filtro ya admite gl-ES. ¿Puede el generador hacer audio gallego con Qwen (receta aprobada de oído: lectora-es en modo Spanish)? a) dejarlo en error; b) permitirlo con una opción explícita en el pedido
+- Recommendation: b
+- Answer: b
+- Answered: 2026-12-10
+
+## Q-28
+- Refs: Q-27
+- Status: answered
+- Asked: 2026-12-10
+- Question: La opción de gallego solo vale en voces gl-ES y la receta usa lectora-es (es-ES). a) registrar lectora-es también como voz gl-ES desde el mismo clip; b) que la opción convierta en gallega la línea de una voz es-ES
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-10
+
+## Q-29
+- Refs: C6
+- Status: answered
+- Asked: 2026-12-10
+- Question: Una voz diseñada sin locale va al filtro como 'und', queda en error y con la puerta de C6b pediría --force. a) exigir locale al crear la voz; b) suponer un idioma por defecto
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-10
+
+## Q-30
+- Refs: Q-29
+- Status: answered
+- Asked: 2026-12-10
+- Question: Las voces clonadas y de huella sin --locale siguen llegando al filtro como 'und' y su toma pide --force. a) exigir también locale en ellas; b) dejarlo así
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-10

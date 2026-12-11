@@ -1,0 +1,6 @@
+{
+  "$schema": "../schemas/phonetics.schema.json",
+  "language": "en",
+  "version": 1,
+  "rules": []
+}

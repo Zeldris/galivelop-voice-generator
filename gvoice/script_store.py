@@ -1,9 +1,9 @@
 """A project's copy of its reading scripts, with their expected phonemes (0.5.0, step P5).
 
 `<data>/projects/<project>/scripts.json` (schema `script-store`), keyed by language and chunk key
-`<slug>/<nn-section>`. Every chunk keeps its text with the whitespace normalised; a Galician one also keeps the
-phonemes Cotovía expects per word (`words`) and where the rules of `gvoice.phonetics` apply (`expected`, with their
-`rulesVersion`). The other languages have no phonemes yet (P9). Text is stored in NFC, so `expected` positions
+`<slug>/<nn-section>`. Every chunk keeps its text with the whitespace normalised, the phonemes expected per word
+(`words`: Cotovía for gl, espeak-ng for es and en) and where the rules of `gvoice.phonetics` of its language apply
+(`expected`, with their `rulesVersion`). Text is stored in NFC, so `expected` positions
 match it, and without soft hyphens, which would hide a word from the rules. A chunk whose text changed keeps in `previous` the text and phonemes it had, until the next change, so the
 audit can see it; while a changed text still has no phonemes, `previous` stays the last one that had them.
 
@@ -20,27 +20,26 @@ from pathlib import Path
 
 from grun import fsutil
 
-from . import cotovia, paths, phonetics, schema
+from . import cotovia, espeak, paths, phonetics, schema
 from .errors import GvoiceError
 
 LANGUAGES = ("es", "en", "gl")
-PHONETIC = "gl"  # the one language with expected phonemes so far
 
 
 @dataclass
 class Report:
-    """What `update` found. Chunks are `(language, key)`; `words`, `gone_words` and `no_phonemes` are about Galician
-    keys. `renumbered` is `(language, old key, new key)`; one whose text differs is in `changed` too."""
+    """What `update` found. Chunks are `(language, key)`, also as the keys of `words`, `gone_words` and `reasons` and
+    in `no_phonemes`. `renumbered` is `(language, old key, new key)`; one whose text differs is in `changed` too."""
     new: list = field(default_factory=list)
     changed: list = field(default_factory=list)
     removed: list = field(default_factory=list)
     renumbered: list = field(default_factory=list)
     skipped: list = field(default_factory=list)      # chunks not stored: their key is not valid
     unchanged: int = 0
-    words: dict = field(default_factory=dict)        # {key: [words of a changed chunk that sound different]}
-    gone_words: dict = field(default_factory=dict)   # {key: [words of before that are no longer said]}
-    no_phonemes: list = field(default_factory=list)  # keys of this update stored without phonemes
-    reasons: dict = field(default_factory=dict)      # {key: GvoiceError} why
+    words: dict = field(default_factory=dict)        # {(language, key): [words of a changed chunk that sound different]}
+    gone_words: dict = field(default_factory=dict)   # {(language, key): [words of before that are no longer said]}
+    no_phonemes: list = field(default_factory=list)  # chunks of this update stored without phonemes
+    reasons: dict = field(default_factory=dict)      # {(language, key): GvoiceError} why
     stored: dict = field(default_factory=dict)       # {language: chunks in the store afterwards}
 
 
@@ -96,8 +95,9 @@ def _pair(old: dict, new: dict) -> dict:
     return pairs
 
 
-def _words(text: str) -> list:
-    return [{"text": w.text, "phones": list(w.phones)} for w in cotovia.transcribe(text)]
+def _words(lang: str, text: str) -> list:
+    words = cotovia.transcribe(text) if lang == "gl" else espeak.transcribe(text, lang)
+    return [{"text": w.text, "phones": list(w.phones)} for w in words]
 
 
 def _expected(rules, text: str) -> list:
@@ -126,8 +126,8 @@ def update(project: str, texts: dict, pages=None, keep=()) -> Report:
     removed from the pages in `keep` (their scripts could not be read whole). A chunk that moved to another position
     of its page, under the same section name, is renumbered, not removed and new. A chunk with a key that is not valid
     is skipped, and what was stored at its position stays. Phonemes are computed when the text or the rules version
-    changed, or when they are missing; without Cotovía the text is stored all the same and the report names the chunks
-    that lack them."""
+    changed, or when they are missing; without Cotovía or espeak-ng the text is stored all the same and the report names
+    the chunks that lack them."""
     path = store_path(project)
     report = Report()
     wanted, held = {}, set()
@@ -139,7 +139,7 @@ def update(project: str, texts: dict, pages=None, keep=()) -> Report:
         elif text:
             wanted[(lang, key)] = text
     report.skipped.sort()
-    rules = phonetics.load_rules(PHONETIC)
+    rules = {lang: phonetics.load_rules(lang) for lang in LANGUAGES}
 
     def in_scope(key):
         page = key.split("/")[0]
@@ -174,7 +174,7 @@ def update(project: str, texts: dict, pages=None, keep=()) -> Report:
                 moved = source is not None and source != key
                 if moved:
                     report.renumbered.append((lang, source, key))
-                entries[key] = _entry(report, rules, lang, key, text, before.get(source), moved)
+                entries[key] = _entry(report, rules[lang], lang, key, text, before.get(source), moved)
         chunks = {lang: entries for lang, entries in chunks.items() if entries}
         report.stored = {lang: len(entries) for lang, entries in sorted(chunks.items())}
         fsutil.write_json(path, {"version": 1, "chunks": chunks})
@@ -198,24 +198,22 @@ def _entry(report: Report, rules, lang: str, key: str, text: str, old, moved: bo
                 entry["previous"] = kept
             else:
                 entry["previous"] = {"text": old["text"], "words": old["words"]}
-    if lang != PHONETIC:
-        return entry
     stale = not same or old["rulesVersion"] != rules.version
     pending = entry["words"] is None
     if stale:
         entry["expected"], entry["rulesVersion"] = _expected(rules, text), rules.version
     if stale or pending:
         try:
-            entry["words"] = _words(text)
+            entry["words"] = _words(lang, text)
         except GvoiceError as exc:
-            if not exc.code.startswith("cotovia."):
+            if not exc.code.startswith(("cotovia.", "espeak.")):
                 raise
             # phonemes of the same text stay good: they do not depend on the rules
             if entry["words"] is None:
-                report.no_phonemes.append(key)
-                report.reasons[key] = exc
+                report.no_phonemes.append((lang, key))
+                report.reasons[(lang, key)] = exc
     before = entry.get("previous", {}).get("words")
     # compared when the text changes, or later, when the phonemes it was waiting for are computed
     if pending and before is not None and entry["words"] is not None:
-        report.words[key], report.gone_words[key] = _different(before, entry["words"])
+        report.words[(lang, key)], report.gone_words[(lang, key)] = _different(before, entry["words"])
     return entry

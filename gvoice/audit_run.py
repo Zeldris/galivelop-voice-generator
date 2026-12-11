@@ -16,7 +16,7 @@ from . import audit_report, final_audio, limits, machine_lock, paths, phonetics,
 from .engine_qwentts import MemoryWatch
 from .errors import GvoiceError
 
-LANGUAGES = (script_store.PHONETIC,)
+LANGUAGES = script_store.LANGUAGES
 
 
 def script_key(entries: dict, key: str):

@@ -8,11 +8,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import cotovia, phonetics, schema
+from gvoice import cotovia, espeak, phonetics, schema
 from gvoice import script_store as S
 from gvoice.errors import GvoiceError
 
 FAKE = Path(__file__).resolve().parent / "fake_cotovia.py"
+FAKE_ESPEAK = FAKE.with_name("fake_espeak.py")
 RUA_NOVA = "rúa\trru^a\nnova\tno^Ba\n"
 RUA_VELLA = "rúa\trru^a\nvella\tbe^Za\n"
 
@@ -25,6 +26,7 @@ class Store(unittest.TestCase):
         self.out, self.got = self.tmp / "out.txt", self.tmp / "got.txt"
         self.says(RUA_NOVA)
         env = mock.patch.dict(os.environ, {"GVOICE_DATA_HOME": str(self.tmp / "data"), cotovia.SCRIPT_ENV: str(FAKE),
+                                           espeak.SCRIPT_ENV: str(FAKE_ESPEAK),
                                            "FAKE_COTOVIA_OUT": str(self.out), "FAKE_COTOVIA_IN": str(self.got)})
         env.start()
         self.addCleanup(env.stop)
@@ -53,9 +55,10 @@ class Store(unittest.TestCase):
         self.assertEqual([(x["rule"], x["start"], x["expect"]) for x in gl["expected"]],
                          [(x.rule, x.start, list(x.expect)) for x in rules.expected("Rúa nova xente")])
         self.assertTrue(gl["expected"])
-        for lang in ("es", "en"):
+        for lang, text in (("es", "Calle"), ("en", "New")):
             e = self.entry(lang, "a/01-x")
-            self.assertEqual((e["words"], e["expected"], e["rulesVersion"]), (None, None, None))
+            self.assertEqual(e["words"][0], {"text": text, "phones": list(text)})
+            self.assertEqual((e["expected"], e["rulesVersion"]), ([], phonetics.load_rules(lang).version))
         data = json.loads(S.store_path("p").read_text(encoding="utf-8"))
         self.assertEqual(schema.validate(data, schema.load_schema("script-store")), [])
         self.assertEqual(S.store_path("p"), self.tmp / "data" / "projects" / "p" / "scripts.json")
@@ -73,10 +76,11 @@ class Store(unittest.TestCase):
         self.says(RUA_VELLA)
         report = S.update("p", {("gl", "a/01-x"): "rúa vella", ("es", "a/01-x"): "vía"})
         self.assertEqual(report.changed, [("es", "a/01-x"), ("gl", "a/01-x")])
-        self.assertEqual(report.words, {"a/01-x": ["vella"]})
+        self.assertEqual(report.words, {("es", "a/01-x"): ["vía"], ("gl", "a/01-x"): ["vella"]})
         before = self.entry("gl", "a/01-x")["previous"]
         self.assertEqual((before["text"], before["words"][1]["text"]), ("rúa nova", "nova"))
-        self.assertEqual(self.entry("es", "a/01-x")["previous"], {"text": "calle", "words": None})
+        self.assertEqual(self.entry("es", "a/01-x")["previous"],
+                         {"text": "calle", "words": [{"text": "calle", "phones": list("calle")}]})
         # the mark stays until the next change
         S.update("p", {("gl", "a/01-x"): "rúa vella", ("es", "a/01-x"): "vía"})
         self.assertEqual(self.entry("gl", "a/01-x")["previous"]["text"], "rúa nova")
@@ -103,8 +107,8 @@ class Store(unittest.TestCase):
     def test_cotovia_missing_stores_the_text_and_says_which_lack_phonemes(self):
         with self.no_cotovia():
             report = S.update("p", {("gl", "a/01-x"): "rúa xente", ("es", "a/01-x"): "calle"})
-        self.assertEqual(report.no_phonemes, ["a/01-x"])
-        self.assertEqual(report.reasons["a/01-x"].code, "cotovia.missing")
+        self.assertEqual(report.no_phonemes, [("gl", "a/01-x")])
+        self.assertEqual(report.reasons[("gl", "a/01-x")].code, "cotovia.missing")
         gl = self.entry("gl", "a/01-x")
         self.assertEqual((gl["text"], gl["words"]), ("rúa xente", None))
         self.assertTrue(gl["expected"], "the rules do not need Cotovía")
@@ -117,13 +121,13 @@ class Store(unittest.TestCase):
         S.update("p", {("gl", "a/01-x"): "rúa nova"})
         with self.no_cotovia():
             report = S.update("p", {("gl", "a/01-x"): "rúa vella"})
-        self.assertEqual((report.changed, report.words, report.no_phonemes), ([("gl", "a/01-x")], {}, ["a/01-x"]))
+        self.assertEqual((report.changed, report.words, report.no_phonemes), ([("gl", "a/01-x")], {}, [("gl", "a/01-x")]))
         self.assertIsNone(self.entry("gl", "a/01-x")["words"])
 
     def test_one_chunk_cotovia_cannot_read_does_not_stop_the_rest(self):
         report = S.update("p", {("gl", "a/01-x"): "中 rúa", ("gl", "a/02-y"): "rúa nova"})
-        self.assertEqual(report.no_phonemes, ["a/01-x"])
-        self.assertEqual(report.reasons["a/01-x"].code, "cotovia.bad_text")
+        self.assertEqual(report.no_phonemes, [("gl", "a/01-x")])
+        self.assertEqual(report.reasons[("gl", "a/01-x")].code, "cotovia.bad_text")
         self.assertIsNotNone(self.entry("gl", "a/02-y")["words"])
 
     def test_rules_version_change_recomputes(self):
@@ -177,7 +181,7 @@ class Store(unittest.TestCase):
         S.update("p", {("gl", "a/01-x"): "rúa nova vella"})
         self.says(RUA_NOVA)
         report = S.update("p", {("gl", "a/01-x"): "rúa nova"})
-        self.assertEqual((report.words, report.gone_words), ({"a/01-x": []}, {"a/01-x": ["vella"]}))
+        self.assertEqual((report.words, report.gone_words), ({("gl", "a/01-x"): []}, {("gl", "a/01-x"): ["vella"]}))
 
     def test_a_shorter_replacement_names_the_words_left_over(self):
         word = lambda text: {"text": text, "phones": list(text)}
@@ -272,11 +276,30 @@ class Store(unittest.TestCase):
         self.says(RUA_VELLA)
         report = S.update("p", {("gl", "a/01-x"): "rúa vella"})
         self.assertEqual((report.changed, report.words, report.gone_words),
-                         ([], {"a/01-x": ["vella"]}, {"a/01-x": []}))
+                         ([], {("gl", "a/01-x"): ["vella"]}, {("gl", "a/01-x"): []}))
         # reported once
         self.assertEqual(S.update("p", {("gl", "a/01-x"): "rúa vella"}).words, {})
         data = json.loads(S.store_path("p").read_text(encoding="utf-8"))
         self.assertEqual(schema.validate(data, schema.load_schema("script-store")), [])
+
+    def test_espeak_failing_stores_the_text_and_says_which_lack_phonemes(self):
+        with mock.patch.dict(os.environ, {"FAKE_ESPEAK_EXIT": "1"}):
+            report = S.update("p", {("es", "a/01-x"): "calle", ("en", "a/01-x"): "street", ("gl", "a/01-x"): "rúa"})
+        self.assertEqual(report.no_phonemes, [("en", "a/01-x"), ("es", "a/01-x")])
+        self.assertEqual(report.reasons[("en", "a/01-x")].code, "espeak.failed")
+        self.assertEqual((self.entry("en", "a/01-x")["words"], self.entry("es", "a/01-x")["words"]), (None, None))
+        self.assertIsNotNone(self.entry("gl", "a/01-x")["words"])
+
+    def test_a_store_from_before_gets_the_es_and_en_phonemes(self):
+        path = S.store_path("p")
+        path.parent.mkdir(parents=True)
+        old = {"text": "uno", "words": None, "expected": None, "rulesVersion": None}
+        path.write_text(json.dumps({"version": 1, "chunks": {"es": {"a/01-x": old}, "en": {"a/01-x": old}}}),
+                        encoding="utf-8")
+        report = S.update("p", {("es", "a/01-x"): "uno", ("en", "a/01-x"): "uno"})
+        self.assertEqual((report.unchanged, report.no_phonemes), (2, []))
+        for lang in ("es", "en"):
+            self.assertEqual(self.entry(lang, "a/01-x")["words"], [{"text": "uno", "phones": ["u", "n", "o"]}])
 
     def test_report_is_a_plain_record(self):
         self.assertIn("new", dataclasses.asdict(S.update("p", {})))

@@ -45,12 +45,16 @@ class Audit(unittest.TestCase):
         self.addCleanup(self.memory.stop)
         store = script_store.store_path("portal")
         store.parent.mkdir(parents=True)
+        english = {"inicio/01-a": entry("p", "a"), "inicio/02-b": entry("ð", "a")}
         chunks = {"inicio/01-a": entry("p", "e"), "inicio/02-b": entry("p", "a", previous={"text": "x", "words": None}),
                   "runtime/01-a": entry("p", "a")}
-        store.write_text(json.dumps({"version": 1, "chunks": {"gl": chunks}}), encoding="utf-8")
+        store.write_text(json.dumps({"version": 1, "chunks": {"gl": chunks, "en": english, "es": english}}), encoding="utf-8")
         self.final = paths.data_dir() / "proyectos" / "portal" / "final"
         for name in ("inicio/01-a", "inicio/02-b", "galivelop-runtime/01-a", "models/02-v"):
             wav(self.final / "gl" / (name + ".wav"))
+        for lang in ("en", "es"):
+            for name in ("inicio/01-a", "inicio/02-b"):
+                wav(self.final / lang / (name + ".wav"))
 
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -105,10 +109,33 @@ class Audit(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("el reconocedor de fonemas no está instalado", err)
 
-    def test_otro_idioma_aun_no(self):
-        code, _, err = self.run_cli("audit", "portal", "en")
+    def test_ingles_y_castellano_pliegan_cada_uno_lo_suyo(self):
+        found = {}
+        with mock.patch.dict(os.environ, {"FAKE_PHONEMES_HEARD": json.dumps([["p", 0.0, 0.1], ["a", 0.2, 0.3],
+                                                                             ["ɛɹ", 0.4, 0.5]])}):
+            for lang in ("en", "es"):
+                code, out, err = self.run_cli("audit", "portal", lang, "inicio/01-a", "--json")
+                self.assertEqual(code, 0, err)
+                found[lang] = [(f[0]["kind"], f[0]["op"], f[0]["heard"])
+                               for f in json.loads(out)["chunks"][0]["findings"]]
+        # en cuts the r-coloured vowel in two; es compares it as it comes
+        self.assertEqual(found, {"en": [("diff", "ins", "ɛ"), ("diff", "ins", "ɹ")], "es": [("diff", "ins", "ɛɹ")]})
+
+    def test_nota_de_oido_en_su_idioma(self):
+        code, _, err = self.run_cli("ear", "add", "portal", "inicio/01-a", "ok", "--language", "en")
+        self.assertEqual(code, 0, err)
+        self.assertEqual([n["language"] for n in ear_notes.load("portal")["inicio/01-a"]], ["en"])
+        code, _, err = self.run_cli("ear", "add", "portal", "runtime/01-a", "ok", "--language", "es")
         self.assertEqual(code, 1)
-        self.assertIn("todavía no está disponible", err)
+        self.assertIn('en "es"', err)
+        code, _, err = self.run_cli("ear", "add", "portal", "inicio/01-a", "ok")
+        self.assertEqual(code, 2)
+        self.assertIn("--language", err)
+
+    def test_otro_idioma_no(self):
+        code, _, err = self.run_cli("audit", "portal", "fr")
+        self.assertEqual(code, 1)
+        self.assertIn("no hay auditoría en \"fr\"", err)
 
     def test_final_en_otra_carpeta_y_vacia(self):
         code, _, err = self.run_cli("audit", "portal", "gl", "--final", str(self.dir / "otra"))
@@ -135,7 +162,7 @@ class Audit(unittest.TestCase):
         self.assertIn("esperando a que otro generador", err)
 
     def test_nota_de_oido(self):
-        code, _, err = self.run_cli("ear", "add", "portal", "galivelop-runtime/01-a", "bad", "--at", "0.2",
+        code, _, err = self.run_cli("ear", "add", "portal", "galivelop-runtime/01-a", "bad", "--language", "gl", "--at", "0.2",
                                     "--rule", "gl-x", "--note", "suena s")
         self.assertEqual(code, 0, err)
         notes = ear_notes.load("portal")["runtime/01-a"]
@@ -146,7 +173,7 @@ class Audit(unittest.TestCase):
         for argv, reason in ((("models/02-v", "bad"), "no hay ningún trozo"),
                              (("inicio/01-a", "ok", "--rule", "gl-nada"), "no existe la regla"),
                              (("inicio/01-a", "ok", "--at", "nan"), "segundo no válido")):
-            code, _, err = self.run_cli("ear", "add", "portal", *argv)
+            code, _, err = self.run_cli("ear", "add", "portal", *argv, "--language", "gl")
             self.assertEqual(code, 1, argv)
             self.assertIn(reason, err)
         self.assertEqual(ear_notes.load("portal"), {})

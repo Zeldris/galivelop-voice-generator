@@ -115,6 +115,7 @@ def _build(lang: str) -> argparse.ArgumentParser:
          arg("audios", "cli.arg.audios", nargs="*"), opt("--final", "cli.arg.audit_final"))
     g = group(top, "ear", "cli.cmd.ear")
     leaf(g, "add", "cli.cmd.ear_add", project, okey, arg("verdict", "cli.arg.verdict", choices=ear_notes.VERDICTS),
+         opt("--language", "cli.arg.ear_language", required=True, choices=ear_notes.LANGUAGES),
          opt("--at", "cli.arg.ear_at", type=float), opt("--rule", "cli.arg.ear_rule"),
          opt("--note", "cli.arg.ear_note", default=""))
 
@@ -456,16 +457,17 @@ def _audit(args, out: _Out) -> int:
 
 
 def _ear_add(args, out: _Out) -> None:
-    """``ear add``: note what the person heard in one audio of the audit (Galician, the one language audited)."""
-    stored = script_store.load(args.project).get(script_store.PHONETIC, {})
+    """``ear add``: note what the person heard in one audio of the audit."""
+    stored = script_store.load(args.project).get(args.language, {})
     key = audit_run.script_key(stored, args.key)
     if key is None:
-        raise GvoiceError("ear_notes.unknown_chunk", chunk=args.key)
+        raise GvoiceError("ear_notes.unknown_chunk", chunk=args.key, language=args.language)
     if args.rule is not None:
-        known = [r["id"] for r in phonetics.load_rules(script_store.PHONETIC, strict=True).rules]
+        known = [r["id"] for r in phonetics.load_rules(args.language, strict=True).rules]
         if args.rule not in known:
             raise GvoiceError("ear_notes.unknown_rule", rule=args.rule, known=", ".join(known))
-    item = ear_notes.add(args.project, key, args.verdict, at_s=args.at, rule=args.rule, note=args.note)
+    item = ear_notes.add(args.project, key, args.verdict, language=args.language, at_s=args.at, rule=args.rule,
+                         note=args.note)
     if out.as_json:
         out.data(dict(item, key=key))
     else:

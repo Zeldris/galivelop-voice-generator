@@ -2,7 +2,7 @@
 """Compara los guiones del Portal con lo ya generado y, si se pide, escribe las listas de la tanda siguiente.
 
 Solo lectura sobre el Portal. Con --write escribe t<N>.tsv, gl<N>.tsv y en<N>.tsv en <datos>/proyectos/portal/escucha/tandas/
-(nunca lanza el motor ni toca final/). Con --guardar-guiones copia los guiones, con los fonemas esperados del gallego, en
+(nunca lanza el motor ni toca final/). Con --guardar-guiones copia los guiones, con sus fonemas esperados, en
 <datos>/projects/portal/scripts.json (gvoice.script_store). Stdlib sola.
 Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--write] [--todo] [--guardar-guiones]
 """
@@ -214,8 +214,8 @@ def clasificar(portal, est, final=None, repo=None, renum=None, rama=None, tandas
 
 
 def guardar_guiones(portal, paginas, ilegibles=()):
-    """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con los fonemas
-    esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban; de las `ilegibles` no
+    """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con sus fonemas
+    esperados) y dice qué cambia. Con `paginas`, las demás se quedan como estaban; de las `ilegibles` no
     se quita nada."""
     from gvoice import script_store
     from gvoice.errors import GvoiceError
@@ -231,23 +231,21 @@ def guardar_guiones(portal, paginas, ilegibles=()):
           f"Esta vez: nuevos {len(r.new)}, cambiados {len(r.changed)}, renumerados {len(r.renumbered)}, "
           f"quitados {len(r.removed)}, sin cambios {r.unchanged}.")
 
-    def sonido(clave):
+    def sonido(trozo):
         partes = []
-        if r.words[clave]:
-            partes.append(f"suena distinto: {', '.join(r.words[clave])}")
-        if r.gone_words[clave]:
-            partes.append(f"ya no se dice: {', '.join(r.gone_words[clave])}")
+        if r.words[trozo]:
+            partes.append(f"suena distinto: {', '.join(r.words[trozo])}")
+        if r.gone_words[trozo]:
+            partes.append(f"ya no se dice: {', '.join(r.gone_words[trozo])}")
         return "; ".join(partes) or "mismos fonemas en cada palabra"
 
     for l, vieja, clave in r.renumbered:
         print(f"  renumerado {l} {vieja} -> {clave}")
     for l, clave in r.changed:
-        nota = ""
-        if l == "gl":
-            nota = f": {sonido(clave)}" if clave in r.words else ": sin fonemas anteriores o nuevos que comparar"
+        nota = f": {sonido((l, clave))}" if (l, clave) in r.words else ": sin fonemas anteriores o nuevos que comparar"
         print(f"  cambiado {l} {clave}{nota}")
-    for clave in sorted(set(r.words) - {c for l, c in r.changed if l == "gl"}):
-        print(f"  fonemas ya calculados gl {clave}: {sonido(clave)}")
+    for l, clave in sorted(set(r.words) - set(r.changed)):
+        print(f"  fonemas ya calculados {l} {clave}: {sonido((l, clave))}")
     for l, clave in r.removed:
         print(f"  quitado {l} {clave}")
     if r.skipped:
@@ -255,10 +253,11 @@ def guardar_guiones(portal, paginas, ilegibles=()):
               f"guiones): {', '.join(f'{l} {c}' for l, c in r.skipped)}")
     if ilegibles:
         print(f"  AVISO: hay guiones ilegibles; no se ha quitado nada de: {', '.join(sorted(ilegibles))}")
-    if r.no_phonemes:
-        n = len(r.no_phonemes)
-        motivos = sorted({r.reasons[c].message("es") for c in r.no_phonemes})
-        print(f"  Sin fonemas (gl): {n} {'trozo' if n == 1 else 'trozos'}: {', '.join(r.no_phonemes[:10])}"
+    for idioma in sorted({l for l, _ in r.no_phonemes}):
+        faltan = [c for l, c in r.no_phonemes if l == idioma]
+        n = len(faltan)
+        motivos = sorted({r.reasons[(idioma, c)].message("es") for c in faltan})
+        print(f"  Sin fonemas ({idioma}): {n} {'trozo' if n == 1 else 'trozos'}: {', '.join(faltan[:10])}"
               f"{'…' if n > 10 else ''}. Motivo: {'; '.join(motivos[:3])}")
 
 

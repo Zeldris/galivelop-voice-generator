@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Script store",
-  "description": "scripts.json of one project: the copy of its reading scripts per language and chunk key, with the expected phonemes of the Galician ones (0.5.0).",
+  "description": "scripts.json of one project: the copy of its reading scripts per language and chunk key, with their expected phonemes (0.5.0).",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "chunks"],
@@ -12,8 +12,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "es": {"$ref": "#/$defs/textChunks"},
-        "en": {"$ref": "#/$defs/textChunks"},
+        "es": {"$ref": "#/$defs/phoneticChunks"},
+        "en": {"$ref": "#/$defs/phoneticChunks"},
         "gl": {"$ref": "#/$defs/phoneticChunks"}
       }
     }
@@ -27,28 +27,6 @@
       "properties": {
         "text": {"type": "string", "minLength": 1},
         "phones": {"type": "array", "items": {"type": "string", "minLength": 1}}
-      }
-    },
-    "textChunks": {
-      "type": "object",
-      "propertyNames": {"$ref": "common.schema.json#/$defs/key"},
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["text", "words", "expected", "rulesVersion"],
-        "properties": {
-          "text": {"$ref": "#/$defs/text"},
-          "previous": {
-            "type": "object",
-            "description": "What the chunk had before the last change.",
-            "additionalProperties": false,
-            "required": ["text", "words"],
-            "properties": {"text": {"$ref": "#/$defs/text"}, "words": {"type": "null"}}
-          },
-          "words": {"type": "null", "description": "No phonemes for this language yet."},
-          "expected": {"type": "null"},
-          "rulesVersion": {"type": "null"}
-        }
       }
     },
     "phoneticChunks": {
@@ -76,7 +54,7 @@
             "items": {"$ref": "#/$defs/word"}
           },
           "expected": {
-            "type": "array",
+            "type": ["array", "null"],
             "description": "Places where a phonetic rule applies.",
             "items": {
               "type": "object",
@@ -93,7 +71,7 @@
               }
             }
           },
-          "rulesVersion": {"type": "integer", "minimum": 1}
+          "rulesVersion": {"type": ["integer", "null"], "minimum": 1}
         }
       }
     }

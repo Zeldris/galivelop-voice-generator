@@ -10,11 +10,14 @@ no rechaza, no mueve ni regenera nada. Decide el oído de la persona.
 
 ## Pasos
 
-1. Pregunta qué idiomas auditar. **Hoy solo gallego (`gl`)**; de inglés (`en`) y castellano (`es`) di que todavía no
-   están disponibles.
+1. Pregunta qué idiomas auditar: gallego (`gl`), castellano (`es`) o inglés (`en`). **Solo `gl` tiene reglas
+   fonéticas**; en `es` y `en` el informe trae diferencias «sin regla que lo explique», sin calibrar con ningún oído:
+   dilo al presentarlo. Cada idioma es una corrida aparte.
 2. Compara con la copia guardada de los guiones (`<datos>/projects/<p>/scripts.json`). Si cambiaron desde que se
-   guardó, refréscala antes con `gvv-portal-content` (`--guardar-guiones`), con la confirmación de la persona.
-3. Corre `nice -n 10 ionice -c 3 python3 -m gvoice audit <proyecto> gl [audios…]`. Sin audios, audita todo `final/gl/`; un audio es
+   guardó, refréscala antes con `gvv-portal-content` (`--guardar-guiones`), con la confirmación de la persona. Los fonemas esperados salen de Cotovía (`gl`) y de
+   `/usr/bin/espeak-ng` (`es`, `en`); una copia anterior no los tiene en `es`/`en` y esos audios salen sin comparar
+   hasta refrescarla.
+3. Corre `nice -n 10 ionice -c 3 python3 -m gvoice audit <proyecto> <gl|es|en> [audios…]`. Sin audios, audita todo `final/<idioma>/`; un audio es
    `pagina/nn-seccion` (`inicio/01-cabecera`) y una página entera, `pagina`. Para probar, empieza por uno.
    - Carga el reconocedor (unos 2,2 GB; ver `docs/investigacion/2026-12-10-reconocedor-deck.md`): un solo trabajo
      pesado a la vez, con `nice` e `ionice`, en segundo plano si son muchos.
@@ -22,6 +25,7 @@ no rechaza, no mueve ni regenera nada. Decide el oído de la persona.
 4. Presenta el informe (también queda en `<datos>/projects/<p>/audit/`). Di qué audios quedaron **sin comparar** y por
    qué; no los des por buenos.
 5. La persona escucha lo que quiera comprobar. Apunta lo que diga, aviso o no:
-   `python3 -m gvoice ear add <proyecto> <pagina/nn-seccion> <bad|ok> [--at <segundo>] [--rule <id>] [--note "<texto>"]`
-   (`bad` suena mal, `ok` suena bien). No anotes un veredicto que la persona no haya dado.
+   `python3 -m gvoice ear add <proyecto> <pagina/nn-seccion> <bad|ok> --language <gl|es|en> [--at <segundo>]
+   [--rule <id>] [--note "<texto>"]` (`bad` suena mal, `ok` suena bien; el idioma es el del audio escuchado; `--rule`
+   solo existe en `gl` por ahora). No anotes un veredicto que la persona no haya dado.
 6. Si el oído y la auditoría discrepan, se arregla la auditoría (sus reglas), no la nota: apúntalo como pendiente.

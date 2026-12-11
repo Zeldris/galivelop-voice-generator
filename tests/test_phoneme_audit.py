@@ -191,6 +191,44 @@ class Report(unittest.TestCase):
         self.assertEqual([(f.kind, f.rules, word) for f, word in built[0].findings], [("diff", (), "xa")])
 
 
+class Languages(unittest.TestCase):
+    """es and en have no rules yet, and fold what the recogniser writes in their own way (0.5.0 P9b)."""
+
+    def found(self, language, expected, said, words=()):
+        rs = phonetics.load_rules(language)
+        got = A.audit_chunk(rs, expected.split(), A.fold_heard(heard(*said.split()), language), words=words)
+        self.assertEqual({f.kind for f in got} - {"diff"}, set())
+        return [(f.op, f.expected, f.heard) for f in got]
+
+    def test_the_rule_files_are_valid_and_empty(self):
+        for language in ("es", "en"):
+            for strict in (False, True):
+                self.assertEqual(phonetics.load_rules(language, strict).rules, [])
+
+    def test_english_keeps_what_galician_folds(self):
+        for expected, said in (("ɹ", "ɾ"), ("ð", "d"), ("v", "b"), ("j", "i"), ("w", "u"), ("ɾ", "r")):
+            with self.subTest(said=said):
+                self.assertEqual(self.found("en", expected, said), [("sub", expected, said)])
+        self.assertEqual(self.found("en", "u ŋ a", "u n ɡ a"), [("ins", None, "n"), ("sub", "ŋ", "ɡ")])
+        self.assertEqual(self.found("en", "eɪ aɪ oʊ tʃ n ɔ ɹ ə l ɡ", "eɪ aɪ oʊ tʃ n̩ ɔɹ əl g"), [])
+
+    def test_spanish_folds(self):
+        self.assertEqual(self.found("es", "b d ɡ e o a i ʎ ʝ ɾ j u", "β ð ɣ ɛ ɔ aɪ ɟ ɟ r i w"), [])
+        self.assertEqual(self.found("es", "ʎ a", "ʝ a"), [])
+        self.assertEqual(self.found("es", "ɾ o", "ɹ o"), [("sub", "ɾ", "ɹ")])
+        self.assertEqual(self.found("es", "s i", "θ i"), [("sub", "s", "θ")])
+
+    def test_a_final_n_of_spanish_may_sound_before_a_velar(self):
+        words = [{"text": "tengo", "phones": "t e ŋ ɡ o".split()}]
+        self.assertEqual(self.found("es", "t e ŋ ɡ o", "t e n ɡ o", words), [])
+        self.assertEqual(self.found("en", "t e ŋ ɡ o", "t e n ɡ o", words), [("sub", "ŋ", "n")])
+
+    def test_foreign_words_depend_on_the_language(self):
+        words = [{"text": "GitHub", "phones": ["x"]}]
+        self.assertEqual(A.foreign(words, language="es"), ({0}, ["GitHub"]))
+        self.assertEqual(A.foreign(words, language="en"), (set(), []))
+
+
 class ByWord(unittest.TestCase):
     """Cases read word by word, through the report: ``said`` is what the recogniser wrote."""
 

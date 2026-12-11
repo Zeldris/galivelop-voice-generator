@@ -1,6 +1,6 @@
 """The readable report of the phoneme audit, per chunk, with the rule and the second of the audio (0.5.0, step P7).
 
-`build(rules, entries, heard)` takes the Galician entries of the script store (`gvoice.script_store`), whose
+`build(rules, entries, heard)` takes the entries of one language of the script store (`gvoice.script_store`), whose
 ``words[].phones`` are the expected phonemes, and what `gvoice.recognizer.recognize` heard of each take, under the same
 keys. `render` writes it in es or en. It only warns: nothing here accepts or rejects a take.
 """
@@ -30,8 +30,8 @@ def _chunk(rs: RuleSet, key: str, entry, heard: list, exceptions) -> Chunk:
         return Chunk(key, "nothing_expected")
     if not heard:  # a single warning, not one per missing phoneme
         return Chunk(key, "nothing_heard")
-    ignore, skipped = phoneme_audit.foreign(words, exceptions)
-    found = phoneme_audit.audit_chunk(rs, expected, phoneme_audit.fold_heard(heard), ignore, words)
+    ignore, skipped = phoneme_audit.foreign(words, exceptions, rs.language)
+    found = phoneme_audit.audit_chunk(rs, expected, phoneme_audit.fold_heard(heard, rs.language), ignore, words)
     written = [w["text"] for w in words for _ in w["phones"]]
     # an extra sound after the last phoneme goes with the last word
     return Chunk(key, "checked", tuple((f, written[min(f.pos, len(written) - 1)]) for f in found), tuple(skipped),
@@ -40,7 +40,8 @@ def _chunk(rs: RuleSet, key: str, entry, heard: list, exceptions) -> Chunk:
 
 def build(rs: RuleSet, entries: dict, heard: dict, exceptions=()) -> list:
     """One `Chunk` per key of `heard` (``{key: [(phoneme, start_s, end_s)]}``), in key order. `entries` is
-    ``{key: entry}`` of the script store; `exceptions` adds foreign words to `phoneme_audit.FOREIGN_WORDS`."""
+    ``{key: entry}`` of the script store; `exceptions` adds foreign words to those of the
+    language in `phoneme_audit.FOLDINGS`."""
     return [_chunk(rs, key, entries.get(key), heard[key], exceptions) for key in sorted(heard)]
 
 

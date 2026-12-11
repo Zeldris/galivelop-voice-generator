@@ -12,6 +12,9 @@ unit has to lie inside it; a final /ŋ/ heard as /n/ where no rule applies ("un"
 as `gvoice.recognizer` returns them, passed through `fold_heard` to bring them to the same symbols (what has to be
 folded is in docs/investigacion/2026-12-10-reconocedor-deck.md).
 
+What differs between languages that is not a rule (symbol folding, accepted pairs, splits, foreign words) is in
+`FOLDINGS`; the rules are the ones of the `RuleSet` given.
+
 What Cotovía and the rules write differently (docs/investigacion/2026-12-10-cotovia-deck.md) is not a fault: glides
 and their vowels are one class (``gü`` comes out as ɡu or ɡw), and a rule unit of several phonemes (``ks``, ``ou``,
 ``ɡw``) is matched against the same several tokens. `foreign` marks the words Cotovía reads the Galician way.
@@ -25,20 +28,57 @@ from dataclasses import dataclass, field
 from . import cotovia
 from .phonetics import RuleSet
 
-# what the recogniser writes -> what it stands for in Galician; a symbol not here is compared as it comes
-HEARD = {"ɕ": ("ʃ",), "β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɹ": ("ɾ",), "dʒ": ("ʝ",),
-         "eɪ": ("e", "i"), "aɪ": ("a", "i"), "oɪ": ("o", "i"), "aʊ": ("a", "u"), "oʊ": ("o", "u")}
-GLIDES = {"j": "i", "w": "u"}
-# (expected, heard) that are no fault: /ɟ/ for ll and y (gl-ll takes both sounds of ll), and the recogniser writes a
-# tap as /r/ in audio the person heard as right (2026-12-11); a trill heard as a tap is still reported
-ACCEPTED = frozenset({("ʎ", "ɟ"), ("ʝ", "ɟ"), ("ɾ", "r")})
-# (expected, heard) runs that are no fault: the recogniser splits /ŋ/ in two ("unha" -> u n ɡ a)
-SPLITS = ((("ŋ",), ("n", "ɡ")),)
-# (expected, heard) accepted where no rule calls it an error for that spelling: Cotovía writes syllable-final "n" as ŋ
-FINAL_N = ("ŋ", "n")
-INVENTORY = frozenset(cotovia.IPA.values()) | {"ʝ"}
-# words Cotovía reads letter by letter the Galician way ("GitHub" -> /xitub/): what differs there is not reported
-FOREIGN_WORDS = frozenset({"github", "steam"})
+@dataclass(frozen=True)
+class Folding:
+    """What tells one language from another in the comparison, apart from its rules."""
+    heard: dict = field(default_factory=dict)  # symbol -> the symbols it stands for; a symbol not here comes as it is
+    glides: dict = field(default_factory=dict)  # glide -> the vowel of its class
+    accepted: frozenset = frozenset()  # (expected, heard) that are no fault
+    splits: tuple = ()  # (expected, heard) runs that are no fault
+    final_n: tuple | None = None  # (expected, heard) accepted where no rule calls it an error for that spelling
+    inventory: frozenset = frozenset()  # symbols of more than one character, to cut the units of the rules
+    foreign_words: frozenset = frozenset()  # read the way of the language: what differs there is not reported
+
+
+# words Cotovía (and espeak-ng es) read letter by letter their own way ("GitHub" -> /xitub/)
+_FOREIGN = frozenset({"github", "steam"})
+# /ɟ/ for ll and y (gl-ll takes both sounds of ll), and the recogniser writes a tap as /r/ in audio the person heard
+# as right (2026-12-11); a trill heard as a tap is still reported
+_ACCEPTED = frozenset({("ʎ", "ɟ"), ("ʝ", "ɟ"), ("ɾ", "r")})
+_GLIDES = {"j": "i", "w": "u"}
+
+FOLDINGS = {
+    "gl": Folding(
+        heard={"ɕ": ("ʃ",), "β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɹ": ("ɾ",),
+               "dʒ": ("ʝ",), "eɪ": ("e", "i"), "aɪ": ("a", "i"), "oɪ": ("o", "i"), "aʊ": ("a", "u"),
+               "oʊ": ("o", "u")},
+        glides=_GLIDES, accepted=_ACCEPTED,
+        # the recogniser splits /ŋ/ in two ("unha" -> u n ɡ a)
+        splits=((("ŋ",), ("n", "ɡ")),),
+        final_n=("ŋ", "n"),  # Cotovía writes syllable-final "n" as ŋ
+        inventory=frozenset(cotovia.IPA.values()) | {"ʝ"}, foreign_words=_FOREIGN),
+    # es-ES: the allophones espeak-ng and the recogniser write apart (β ð ɣ ɛ ɔ) are one phoneme, a diphthong is two
+    # vowels, and ll said as y is the norm (yeísmo)
+    "es": Folding(
+        heard={"β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɛ": ("e",), "ɔ": ("o",),
+               "ɕ": ("ʃ",), "dʒ": ("ʝ",), "aɪ": ("a", "i"), "eɪ": ("e", "i"), "oɪ": ("o", "i"), "ɔɪ": ("o", "i"),
+               "aʊ": ("a", "u"), "eʊ": ("e", "u"), "oʊ": ("o", "u")},
+        glides=_GLIDES, accepted=_ACCEPTED | {("ʎ", "ʝ")},
+        final_n=("ŋ", "n"),  # the place of an "n" before a velar
+        inventory=frozenset({"tʃ"}), foreign_words=_FOREIGN),
+    # en-US: its diphthongs are phonemes of their own and j, w, ð, v are not variants of anything; the symbols that
+    # join two sounds (r-coloured vowels, əl) are cut so both sides can differ in only one of them
+    "en": Folding(
+        heard={"g": ("ɡ",), "n̩": ("n",), "l̩": ("l",), "əl": ("ə", "l"), "ɑɹ": ("ɑ", "ɹ"), "ɔɹ": ("ɔ", "ɹ"),
+               "oɹ": ("o", "ɹ"), "ɛɹ": ("ɛ", "ɹ"), "ɪɹ": ("ɪ", "ɹ"), "ʊɹ": ("ʊ", "ɹ"), "aɪɚ": ("aɪ", "ɚ"),
+               "aɪə": ("aɪ", "ə"), "iə": ("i", "ə")},
+        inventory=frozenset({"tʃ", "dʒ", "aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ"})),
+}
+
+
+def folding(language: str) -> Folding:
+    """The tables of `language`; a language without them is compared symbol by symbol."""
+    return FOLDINGS.get(language, Folding())
 
 
 @dataclass(frozen=True)
@@ -52,26 +92,31 @@ class Finding:
     pos: int | None = field(default=None, compare=False)  # index into the expected phonemes
 
 
-def fold_heard(heard: list) -> list:
-    """The recogniser's `(phoneme, start_s, end_s)` in the symbols of the expected ones; a diphthong written as one
-    symbol becomes two, both with its times."""
-    return [(ph, start, end) for token, start, end in heard for ph in HEARD.get(token, (token,))]
+def fold(symbol: str, language: str) -> tuple:
+    """The phonemes a symbol of the recogniser or of espeak-ng stands for in `language`."""
+    return folding(language).heard.get(symbol, (symbol,))
 
 
-def tokens(unit: str) -> tuple:
+def fold_heard(heard: list, language: str = "gl") -> list:
+    """The recogniser's `(phoneme, start_s, end_s)` in the symbols of the expected ones; a symbol of two phonemes
+    becomes two, both with its times."""
+    return [(ph, start, end) for token, start, end in heard for ph in fold(token, language)]
+
+
+def tokens(unit: str, language: str = "gl") -> tuple:
     """The phonemes of a rule unit (`ks` -> k, s; `tʃ` stays whole)."""
-    out, i = [], 0
+    out, i, inventory = [], 0, folding(language).inventory
     while i < len(unit):
-        size = 2 if unit[i:i + 2] in INVENTORY else 1
+        size = 2 if unit[i:i + 2] in inventory else 1
         out.append(unit[i:i + size])
         i += size
     return tuple(out)
 
 
-def foreign(words: list, extra=()) -> tuple:
+def foreign(words: list, extra=(), language: str = "gl") -> tuple:
     """For `words` (``{"text", "phones"}`` of the script store): the indices of the flattened phonemes that belong to a
     foreign word, and those words as written."""
-    known = FOREIGN_WORDS | {w.lower() for w in extra}
+    known = folding(language).foreign_words | {w.lower() for w in extra}
     indices, found, at = set(), [], 0
     for word in words:
         if word["text"].lower() in known:
@@ -82,7 +127,8 @@ def foreign(words: list, extra=()) -> tuple:
 
 
 def _same(rs: RuleSet, exp: str, got: str) -> bool:
-    return (exp, got) in ACCEPTED or rs.same(GLIDES.get(exp, exp), GLIDES.get(got, got))
+    tables = folding(rs.language)
+    return (exp, got) in tables.accepted or rs.same(tables.glides.get(exp, exp), tables.glides.get(got, got))
 
 
 def _spelling(words) -> list:
@@ -117,10 +163,10 @@ def _units(rs: RuleSet) -> list:
     for rule in rs.rules:
         for exp in rule["expect"]:
             for err in rule.get("typicalErrors", ()):
-                pair = tokens(exp), tokens(err)
+                pair = tokens(exp, rs.language), tokens(err, rs.language)
                 if len(pair[0]) > 1 or len(pair[1]) > 1:
                     units.setdefault(pair, []).append(rule)
-    return [(exp, got, None) for exp, got in SPLITS] + [(exp, got, why) for (exp, got), why in units.items()]
+    return [(exp, got, None) for exp, got in folding(rs.language).splits] + [(exp, got, why) for (exp, got), why in units.items()]
 
 
 def _explain(rs: RuleSet, exp: str, got: str) -> list:
@@ -138,7 +184,7 @@ def align(rs: RuleSet, expected: list, heard: list, words=()) -> list:
         exp, got = expected[i], heard[j][0]
         if _same(rs, exp, got):
             return True
-        return bool(spelled) and (exp, got) == FINAL_N and not any(
+        return bool(spelled) and (exp, got) == folding(rs.language).final_n and not any(
             _applies(rs, r, spelled, i, (exp,)) for r in _explain(rs, exp, got))
 
     def steps(i: int, j: int):

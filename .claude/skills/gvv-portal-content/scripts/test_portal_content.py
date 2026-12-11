@@ -69,7 +69,7 @@ class T(unittest.TestCase):
 
 
 class Guiones(unittest.TestCase):
-    """--guardar-guiones: el almacén va a una carpeta de datos temporal y Cotovía es la falsa de tests/."""
+    """--guardar-guiones: el almacén va a una carpeta de datos temporal y Cotovía y espeak-ng son los falsos de tests/."""
 
     def setUp(self):
         T.setUp(self)
@@ -78,6 +78,7 @@ class Guiones(unittest.TestCase):
         self.dice("un\tu^N\n")
         falsa = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../tests/fake_cotovia.py"))
         env = mock.patch.dict(os.environ, {"GVOICE_DATA_HOME": self.datos, "GVOICE_COTOVIA_SCRIPT": falsa,
+                                           "GVOICE_ESPEAK_SCRIPT": falsa.replace("cotovia", "espeak"),
                                            "FAKE_COTOVIA_OUT": self.salida, "GVOICE_LANG": "es"})
         env.start()
         self.addCleanup(env.stop)
@@ -109,7 +110,7 @@ class Guiones(unittest.TestCase):
         w(f"{self.p}/src/data/guiones/a.json", {"trozos": [{"seccion": "x", "es": "UNO", "gl": "outro", "en": "one"}]})
         self.dice("outro\tou^tro\n")
         out = self.corre("--guardar-guiones")
-        self.assertIn("cambiado es a/01-x", out)
+        self.assertIn("cambiado es a/01-x: suena distinto: UNO", out)
         self.assertIn("cambiado gl a/01-x: suena distinto: outro", out)
         self.assertIn("quitado es a/02-y", out)
 
@@ -177,6 +178,13 @@ class Guiones(unittest.TestCase):
         self.dice("outro\tou^tro\n")
         out = self.corre("--guardar-guiones")
         self.assertIn("fonemas ya calculados gl a/01-x: suena distinto: outro", out)
+
+    def test_sin_espeak_dice_cuales_por_idioma(self):
+        with mock.patch.dict(os.environ, {"FAKE_ESPEAK_EXIT": "1"}):
+            out = self.corre("--guardar-guiones")
+        self.assertIn("Sin fonemas (en): 1 trozo: a/01-x", out)
+        self.assertIn("Sin fonemas (es): 2 trozos: a/01-x, a/02-y", out)
+        self.assertIn("espeak-ng falló", out)
 
     def test_sin_cotovia_guarda_el_texto_y_dice_cuales(self):
         with mock.patch.dict(os.environ, {"GVOICE_COTOVIA_SCRIPT": ""}):

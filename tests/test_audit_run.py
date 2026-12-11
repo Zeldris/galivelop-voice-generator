@@ -67,10 +67,10 @@ class Audit(unittest.TestCase):
     def test_audita_todo_y_dice_lo_que_no_puede_mapear(self):
         chunks, report = self.chunks()
         self.assertEqual({k: c["status"] for k, c in chunks.items()}, {
-            "inicio/01-a": "checked", "inicio/02-b": "checked", "galivelop-runtime/01-a": "checked",
+            "inicio/01-a": "checked", "inicio/02-b": "checked", "runtime/01-a": "checked",
             "models/02-v": "no_script"})
         self.assertEqual([(f[0]["expected"], f[0]["heard"]) for f in chunks["inicio/01-a"]["findings"]], [("e", "a")])
-        self.assertEqual(chunks["galivelop-runtime/01-a"]["findings"], [])
+        self.assertEqual(chunks["runtime/01-a"]["findings"], [])
         self.assertTrue(chunks["inicio/02-b"]["changed"])
         text = report.read_text(encoding="utf-8")
         self.assertIn("models/02-v: sin comparar, no hay un guion guardado", text)
@@ -84,6 +84,19 @@ class Audit(unittest.TestCase):
         code, _, err = self.run_cli("audit", "portal", "gl", "inicio/09-z")
         self.assertEqual(code, 1)
         self.assertIn("no hay ningún audio \"inicio/09-z\"", err)
+
+    def test_el_informe_usa_la_clave_del_guion_como_las_notas(self):
+        keys = list(self.chunks()[0])
+        self.assertIn("runtime/01-a", keys)
+        self.assertNotIn("galivelop-runtime/01-a", keys)
+
+    def test_pagina_y_audio_con_y_sin_prefijo(self):
+        for wanted in ("runtime", "galivelop-runtime", "runtime/01-a", "galivelop-runtime/01-a"):
+            self.assertEqual(len(self.chunks(wanted)[0]), 1, wanted)
+
+    def test_las_dos_carpetas_de_una_pagina_no_comparten_nombre(self):
+        wav(self.final / "gl" / "runtime" / "01-a.wav")
+        self.assertEqual(sorted(self.chunks("runtime")[0]), ["galivelop-runtime/01-a", "runtime/01-a"])
 
     def test_sin_guion_no_arranca_el_reconocedor(self):
         with mock.patch.dict(os.environ, {recognizer.SCRIPT_ENV: str(self.dir / "no-existe")}):

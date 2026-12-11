@@ -17,6 +17,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from grun import fsutil
+
 from . import paths
 from .errors import GvoiceError
 
@@ -71,9 +73,10 @@ def add(project: str, key: str, verdict: str, at_s: float | None = None, rule: s
         raise GvoiceError("ear_notes.bad_time", at_s=str(at_s))
     item = {"at_s": at_s, "verdict": verdict, "rule": rule, "note": note,
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    notes = load(project)
-    notes.setdefault(key, []).append(item)
-    _save(project, notes)
+    with fsutil.lock(notes_path(project)):  # two adds at once would each save only its own note
+        notes = load(project)
+        notes.setdefault(key, []).append(item)
+        _save(project, notes)
     return item
 
 

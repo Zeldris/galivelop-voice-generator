@@ -14,7 +14,7 @@ no rechaza, no mueve ni regenera nada. Decide el oído de la persona.
    están disponibles.
 2. Compara con la copia guardada de los guiones (`<datos>/projects/<p>/scripts.json`). Si cambiaron desde que se
    guardó, refréscala antes con `gvv-portal-content` (`--guardar-guiones`), con la confirmación de la persona.
-3. Corre `python3 -m gvoice audit <proyecto> gl [audios…]`. Sin audios, audita todo `final/gl/`; un audio es
+3. Corre `nice -n 10 ionice -c 3 python3 -m gvoice audit <proyecto> gl [audios…]`. Sin audios, audita todo `final/gl/`; un audio es
    `pagina/nn-seccion` (`inicio/01-cabecera`) y una página entera, `pagina`. Para probar, empieza por uno.
    - Carga el reconocedor (unos 2,2 GB; ver `docs/investigacion/2026-12-10-reconocedor-deck.md`): un solo trabajo
      pesado a la vez, con `nice` e `ionice`, en segundo plano si son muchos.

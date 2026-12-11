@@ -1,6 +1,8 @@
 """Notas de oído por trozo y calibración del auditor (`gvoice.ear_notes`, 0.5.0 P8)."""
 import os
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +26,23 @@ class EarNotes(unittest.TestCase):
         self.assertEqual(E.load("p"), {"inicio/01": [n]})
         E.add("p", "inicio/01", "ok")
         self.assertEqual([x["verdict"] for x in E.load("p")["inicio/01"]], ["bad", "ok"])
+
+    def test_altas_a_la_vez_no_pierden_notas(self):
+        real = E.load
+
+        def lento(project):
+            notes = real(project)
+            time.sleep(0.02)  # abre la ventana entre leer y guardar
+            return notes
+
+        with mock.patch.object(E, "load", lento):
+            hilos = [threading.Thread(target=E.add, args=("p", "k", "ok"), kwargs={"note": str(i)})
+                     for i in range(12)]
+            for h in hilos:
+                h.start()
+            for h in hilos:
+                h.join()
+        self.assertEqual(sorted(int(n["note"]) for n in E.load("p")["k"]), list(range(12)))
 
     def test_veredicto_y_segundo_invalidos(self):
         with self.assertRaises(GvoiceError) as c:

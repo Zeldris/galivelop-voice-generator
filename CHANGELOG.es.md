@@ -11,6 +11,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- `gvoice audit <proyecto> gl [audios…]`: auditoría fonética del audio terminado (`final/gl/`) contra los guiones
+  guardados; informe por trozo con la regla y el segundo, que se imprime y se guarda en el proyecto. Solo avisa.
+  `gvoice ear add` anota lo que la persona oyó, para calibrarla. Skill `gvg-audit-voice`.
 - Los pedidos de línea aceptan `readAsSpanish`: Qwen, que no habla gallego, lee una línea de una voz `gl-ES` en su
   modo español; la toma sigue siendo `gl-ES`.
 - Las frases (`line`) aceptan `say` (lo que se le da al motor cuando debe diferir de `text`; el intento guarda ambos) y

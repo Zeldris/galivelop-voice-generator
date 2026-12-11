@@ -15,9 +15,10 @@ from .phonetics import RuleSet
 @dataclass(frozen=True)
 class Chunk:
     key: str
-    status: str            # "checked" | "no_phonemes" | "nothing_expected" | "nothing_heard"
+    status: str            # "checked" | "no_script" | "no_phonemes" | "nothing_expected" | "nothing_heard"
     findings: tuple = ()   # of (Finding, word as written)
     skipped: tuple = ()    # foreign words left unchecked
+    changed: bool = False  # the stored text changed once: the audio may read the one before
 
 
 def _chunk(rs: RuleSet, key: str, entry, heard: list, exceptions) -> Chunk:
@@ -33,7 +34,8 @@ def _chunk(rs: RuleSet, key: str, entry, heard: list, exceptions) -> Chunk:
     found = phoneme_audit.audit_chunk(rs, expected, phoneme_audit.fold_heard(heard), ignore, words)
     written = [w["text"] for w in words for _ in w["phones"]]
     # an extra sound after the last phoneme goes with the last word
-    return Chunk(key, "checked", tuple((f, written[min(f.pos, len(written) - 1)]) for f in found), tuple(skipped))
+    return Chunk(key, "checked", tuple((f, written[min(f.pos, len(written) - 1)]) for f in found), tuple(skipped),
+                 "previous" in entry)
 
 
 def build(rs: RuleSet, entries: dict, heard: dict, exceptions=()) -> list:
@@ -63,4 +65,6 @@ def render(chunks: list, lang: str | None = None) -> str:
         lines.extend(_line(f, word, lang) for f, word in chunk.findings)
         if chunk.skipped:
             lines.append(i18n.t("audit.skipped", lang, words=", ".join(chunk.skipped)))
+        if chunk.changed:
+            lines.append(i18n.t("audit.changed", lang))
     return "\n".join(lines)

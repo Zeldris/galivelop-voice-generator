@@ -8,11 +8,14 @@ Uso: portal_content.py [--portal RUTA] [--tandas RUTA] [--pagina SLUG]... [--wri
 """
 import argparse, fnmatch, glob, json, os, re, subprocess, sys
 
-LANGS = (("es", "t"), ("gl", "gl"), ("en", "en"))
-DATOS = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/escucha/tandas")
-FINAL = os.path.expanduser("~/.local/share/galivelop-voice/proyectos/portal/final")
-PORTAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../../../Portal-Galivelop"))
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../.."))  # el paquete gvoice
+sys.path.insert(0, REPO)
+from gvoice import final_audio
+
+LANGS = (("es", "t"), ("gl", "gl"), ("en", "en"))
+FINAL = str(final_audio.final_dir("portal"))
+DATOS = os.path.join(os.path.dirname(FINAL), "escucha", "tandas")
+PORTAL = os.path.normpath(os.path.join(os.path.dirname(__file__), "../../../../../Portal-Galivelop"))
 
 
 def norm(t):
@@ -148,7 +151,7 @@ def texto_entonces(portal, origen, seccion, l, epoch, rama=None):
 
 
 def carpetas(final, l, slug):
-    return [c for c in (f"{final}/{l}/{slug}", f"{final}/{l}/galivelop-{slug}") if os.path.isdir(c)]
+    return [c for c in (f"{final}/{l}/{n}" for n in final_audio.page_folders(slug)) if os.path.isdir(c)]
 
 
 def wav_final(final, l, slug, clave):
@@ -169,7 +172,8 @@ def huerfanos(portal, final):
     out = []
     for w in sorted(glob.glob(f"{final}/*/*/*.wav")):
         l, slug, f = w.split("/")[-3:]
-        slug = slug[len("galivelop-"):] if (slug[len("galivelop-"):], f.split("-", 1)[-1][:-4]) in secs else slug
+        pagina = final_audio.page_name(slug)
+        slug = pagina if (pagina, f.split("-", 1)[-1][:-4]) in secs else slug
         if (slug, f.split("-", 1)[-1][:-4]) not in secs:
             out.append(f"{l}/{w.split('/')[-2]}/{f}")
     return out
@@ -213,7 +217,6 @@ def guardar_guiones(portal, paginas, ilegibles=()):
     """Copia los guiones recogidos, de todos los idiomas, en el almacén del proyecto `portal` (con los fonemas
     esperados del gallego) y dice qué cambia. Con `paginas`, las demás se quedan como estaban; de las `ilegibles` no
     se quita nada."""
-    sys.path.insert(0, REPO)
     from gvoice import script_store
     from gvoice.errors import GvoiceError
 

@@ -1,6 +1,6 @@
 # Retro 2026-12-11 — rama `v/fonemas-0.5.0` antes de `main`
 
-**Estado:** pendiente de la decisión de la persona (se escribe aquí al decidir).
+**Estado:** aprobada y aplicada (P1, P2, P4: decididas por la persona el 2026-12-11 siguiendo las recomendaciones); P3 decidida: se deja en B7 sin tarea nueva.
 
 Sesión corta (41 llamadas, contexto medio 64k, techo 86k, sin compactar): Q-28, P-5ggw3p (pregunta al Portal) y
 P-b55kqz (hoja de marca). La revisión de fase 1 sobre lo posterior a `0e45fcf` (`phoneme_audit.py`, ~50 líneas) no

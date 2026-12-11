@@ -111,3 +111,6 @@ las crea una vez; desde entonces son del proyecto.
   conectado (retro 2026-11-24, P1, la aplica la persona).
 - 2026-11-27, R3 (`15c9eb88`): principal 10 llamadas, contexto medio 94k, 0 compactaciones; subagentes 2,96M de
   entrada en 39 llamadas.
+- Una pregunta se lee con `grep -n -A8 '^## Q-28' docs/questions.md` y una voz del portal con
+  `ls <datos>/proyectos/portal/voz/<voz>`: no con `sed` sobre `pending.md`/`questions.md` ni `grep -r` (Q-28 arrastró ~100k).
+- Otros repos (entregas de image-generator, Portal): subagente barato que devuelva el resumen, no `curl`/`ls` en la sesión principal.

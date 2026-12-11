@@ -39,6 +39,7 @@ class Folding:
     final_n: tuple | None = None  # (expected, heard) accepted where no rule calls it an error for that spelling
     inventory: frozenset = frozenset()  # symbols of more than one character, to cut the units of the rules
     foreign_words: frozenset = frozenset()  # read the way of the language: what differs there is not reported
+    unheard: frozenset = frozenset()  # expected symbols the recogniser does not hear: their deletion is no fault
 
 
 # words Cotovía (and espeak-ng es) read letter by letter their own way ("GitHub" -> /xitub/)
@@ -46,6 +47,8 @@ _FOREIGN = frozenset({"github", "steam"})
 # /ɟ/ for ll and y (gl-ll takes both sounds of ll), and the recogniser writes a tap as /r/ in audio the person heard
 # as right (2026-12-11); a trill heard as a tap is still reported
 _ACCEPTED = frozenset({("ʎ", "ɟ"), ("ʝ", "ɟ"), ("ɾ", "r")})
+# heard as right by the person (2026-12-11, ear-notes «generar», «IG»): one point each, not the pair
+_ACCEPTED_ES = {("ɾ", "l"), ("x", "ʒ")}
 _GLIDES = {"j": "i", "w": "u"}
 
 FOLDINGS = {
@@ -64,7 +67,7 @@ FOLDINGS = {
         heard={"β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɛ": ("e",), "ɔ": ("o",),
                "ɕ": ("ʃ",), "dʒ": ("ʝ",), "aɪ": ("a", "i"), "eɪ": ("e", "i"), "oɪ": ("o", "i"), "ɔɪ": ("o", "i"),
                "aʊ": ("a", "u"), "eʊ": ("e", "u"), "oʊ": ("o", "u")},
-        glides=_GLIDES, accepted=_ACCEPTED | {("ʎ", "ʝ"), ("ʝ", "ʎ"), ("ʝ", "j"), ("ʎ", "j")},
+        glides=_GLIDES, accepted=_ACCEPTED | _ACCEPTED_ES | {("ʎ", "ʝ"), ("ʝ", "ʎ"), ("ʝ", "j"), ("ʎ", "j")},
         assimilated=(("n", "m", frozenset("pbmf")),),  # "un poco", "informe": the "n" takes the lips of what follows
         final_n=("ŋ", "n"),  # the place of an "n" before a velar
         inventory=frozenset({"tʃ"}), foreign_words=_FOREIGN),
@@ -77,7 +80,10 @@ FOLDINGS = {
                "aɪə": ("aɪ", "ə"), "iə": ("i", "ə")},
         accepted=frozenset({("ɜ", "ɚ"), ("ᵻ", "ɪ"), ("ᵻ", "ə"), ("ɐ", "ə"), ("ə", "ɐ"), ("ɾ", "t"), ("t", "ɾ"),
                             ("ɔ", "ɑ"), ("ɑ", "ɔ")}),
-        inventory=frozenset({"tʃ", "dʒ", "aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ"})),
+        inventory=frozenset({"tʃ", "dʒ", "aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ"}),
+        # the recogniser does not hear an /ɹ/ or an /ɔ/ that the person hears (ear-notes «before one more», «Evaluator»);
+        # an /ɹ/ heard as another sound is still reported
+        unheard=frozenset({"ɹ", "ɔ"})),
 }
 
 
@@ -243,6 +249,8 @@ def audit_chunk(rs: RuleSet, expected: list, heard: list, ignore=frozenset(), wo
     spelled, out = _spelling(words), []
     for op, i, j, unit in align(rs, expected, heard, words):
         if op == "match" or (unit and unit[2] is None):  # a split is the same sound
+            continue
+        if op == "del" and not unit and expected[i] in folding(rs.language).unheard:
             continue
         # a lone extra sound sits between two expected ones: it may belong to either
         touched = (i - 1, i) if op == "ins" else range(i, i + (len(unit[0]) if unit else 1))

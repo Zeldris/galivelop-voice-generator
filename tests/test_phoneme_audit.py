@@ -233,6 +233,16 @@ class Languages(unittest.TestCase):
         self.assertEqual(self.found("es", "u n t o", "u m t o"), [("sub", "n", "m")])
         self.assertEqual(self.found("es", "u n", "u m"), [("sub", "n", "m")])
 
+    def test_english_unheard_r_and_open_o_missing_are_no_fault_but_the_rest_are(self):
+        self.assertEqual(self.found("en", "b ɹ ɔ", "b"), [])
+        self.assertEqual(self.found("en", "b ɹ a", "b ɾ a"), [("sub", "ɹ", "ɾ")])
+        self.assertEqual(self.found("en", "b ɹ a", "b ɹ"), [("del", "a", None)])
+        self.assertEqual(self.found("es", "b ɾ a", "b a"), [("del", "ɾ", None)])
+
+    def test_spanish_tap_as_l_and_x_as_zh_heard_as_right(self):
+        self.assertEqual(self.found("es", "x ɾ", "ʒ l"), [])
+        self.assertEqual(self.found("es", "ɾ", "n"), [("sub", "ɾ", "n")])
+
     def test_english_notations_of_one_sound(self):
         self.assertEqual(self.found("en", "ɜ ᵻ ᵻ ɐ ə ɾ t ɔ ɑ", "ɚ ɪ ə ə ɐ t ɾ ɑ ɔ"), [])
         self.assertEqual(self.found("en", "ɪ a", "i a"), [("sub", "ɪ", "i")])

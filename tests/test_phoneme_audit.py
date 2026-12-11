@@ -222,6 +222,21 @@ class Languages(unittest.TestCase):
         self.assertEqual(self.found("es", "ɾ o", "ɹ o"), [("sub", "ɾ", "ɹ")])
         self.assertEqual(self.found("es", "s i", "θ i"), [("sub", "s", "θ")])
 
+    def test_spanish_yeismo_heard_as_a_glide_or_a_lateral(self):
+        self.assertEqual(self.found("es", "ʝ a ʝ a ʎ a", "j a ʎ a j a"), [])
+        self.assertEqual(self.found("es", "ʝ a", "ʒ a"), [("sub", "ʝ", "ʒ")])
+
+    def test_a_spanish_n_takes_the_lips_of_a_following_labial_only(self):
+        for after in "pbmf":
+            with self.subTest(after=after):
+                self.assertEqual(self.found("es", "u n %s o" % after, "u m %s o" % after), [])
+        self.assertEqual(self.found("es", "u n t o", "u m t o"), [("sub", "n", "m")])
+        self.assertEqual(self.found("es", "u n", "u m"), [("sub", "n", "m")])
+
+    def test_english_notations_of_one_sound(self):
+        self.assertEqual(self.found("en", "ɜ ᵻ ᵻ ɐ ə ɾ t ɔ ɑ", "ɚ ɪ ə ə ɐ t ɾ ɑ ɔ"), [])
+        self.assertEqual(self.found("en", "ɪ a", "i a"), [("sub", "ɪ", "i")])
+
     def test_a_final_n_of_spanish_may_sound_before_a_velar(self):
         words = [{"text": "tengo", "phones": "t e ŋ ɡ o".split()}]
         self.assertEqual(self.found("es", "t e ŋ ɡ o", "t e n ɡ o", words), [])

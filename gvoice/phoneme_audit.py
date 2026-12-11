@@ -35,6 +35,7 @@ class Folding:
     glides: dict = field(default_factory=dict)  # glide -> the vowel of its class
     accepted: frozenset = frozenset()  # (expected, heard) that are no fault
     splits: tuple = ()  # (expected, heard) runs that are no fault
+    assimilated: tuple = ()  # (expected, heard, next expected ones): no fault right before one of those
     final_n: tuple | None = None  # (expected, heard) accepted where no rule calls it an error for that spelling
     inventory: frozenset = frozenset()  # symbols of more than one character, to cut the units of the rules
     foreign_words: frozenset = frozenset()  # read the way of the language: what differs there is not reported
@@ -63,15 +64,19 @@ FOLDINGS = {
         heard={"β": ("b",), "ð": ("d",), "ɣ": ("ɡ",), "g": ("ɡ",), "v": ("b",), "ɛ": ("e",), "ɔ": ("o",),
                "ɕ": ("ʃ",), "dʒ": ("ʝ",), "aɪ": ("a", "i"), "eɪ": ("e", "i"), "oɪ": ("o", "i"), "ɔɪ": ("o", "i"),
                "aʊ": ("a", "u"), "eʊ": ("e", "u"), "oʊ": ("o", "u")},
-        glides=_GLIDES, accepted=_ACCEPTED | {("ʎ", "ʝ")},
+        glides=_GLIDES, accepted=_ACCEPTED | {("ʎ", "ʝ"), ("ʝ", "ʎ"), ("ʝ", "j"), ("ʎ", "j")},
+        assimilated=(("n", "m", frozenset("pbmf")),),  # "un poco", "informe": the "n" takes the lips of what follows
         final_n=("ŋ", "n"),  # the place of an "n" before a velar
         inventory=frozenset({"tʃ"}), foreign_words=_FOREIGN),
     # en-US: its diphthongs are phonemes of their own and j, w, ð, v are not variants of anything; the symbols that
-    # join two sounds (r-coloured vowels, əl) are cut so both sides can differ in only one of them
+    # join two sounds (r-coloured vowels, əl) are cut so both sides can differ in only one of them. Accepted: the two
+    # ways of writing one vowel (ɜ/ɚ, espeak-ng's ᵻ and ɐ), the flapped t of American English and the cot-caught merger
     "en": Folding(
         heard={"g": ("ɡ",), "n̩": ("n",), "l̩": ("l",), "əl": ("ə", "l"), "ɑɹ": ("ɑ", "ɹ"), "ɔɹ": ("ɔ", "ɹ"),
                "oɹ": ("o", "ɹ"), "ɛɹ": ("ɛ", "ɹ"), "ɪɹ": ("ɪ", "ɹ"), "ʊɹ": ("ʊ", "ɹ"), "aɪɚ": ("aɪ", "ɚ"),
                "aɪə": ("aɪ", "ə"), "iə": ("i", "ə")},
+        accepted=frozenset({("ɜ", "ɚ"), ("ᵻ", "ɪ"), ("ᵻ", "ə"), ("ɐ", "ə"), ("ə", "ɐ"), ("ɾ", "t"), ("t", "ɾ"),
+                            ("ɔ", "ɑ"), ("ɑ", "ɔ")}),
         inventory=frozenset({"tʃ", "dʒ", "aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ"})),
 }
 
@@ -183,6 +188,9 @@ def align(rs: RuleSet, expected: list, heard: list, words=()) -> list:
     def same(i: int, j: int) -> bool:
         exp, got = expected[i], heard[j][0]
         if _same(rs, exp, got):
+            return True
+        if i + 1 < n and any((exp, got) == (a, b) and expected[i + 1] in nexts
+                             for a, b, nexts in folding(rs.language).assimilated):
             return True
         return bool(spelled) and (exp, got) == folding(rs.language).final_n and not any(
             _applies(rs, r, spelled, i, (exp,)) for r in _explain(rs, exp, got))

@@ -9,8 +9,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-12
+
 ### Añadido
 
+- `LICENSE` (MIT) y `galivelop-product.json` (manifiesto del marketplace, tipo `script`, icono en `docs/brand/`).
 - `gvoice audit <proyecto> gl [audios…]`: auditoría fonética del audio terminado (`final/gl/`) contra los guiones
   guardados; informe por trozo con la regla y el segundo, que se imprime y se guarda en el proyecto. Solo avisa.
   `gvoice ear add` anota lo que la persona oyó, para calibrarla. Skill `gvg-audit-voice`.

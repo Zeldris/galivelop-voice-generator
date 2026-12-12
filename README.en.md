@@ -9,7 +9,7 @@ voice are decided by each project in its `galivelop-voices.json`.
 
 ## Status
 
-Version **0.2.0**, in development. On `main`: F0, F1 (core: contract, orders, queue, worker and the `gvoice` CLI),
+Version **0.3.0**, in development. On `main`: F0, F1 (core: contract, orders, queue, worker and the `gvoice` CLI),
 F2.1-F2.5 (real engine on qwentts.cpp, model catalog, `gvoice bench`) and F5.1-F5.7 (web interface).
 
 Details, decisions D1-D19 and exit criteria in [`docs/plan.md`](docs/plan.md) (Spanish); vocabulary in

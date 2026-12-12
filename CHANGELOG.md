@@ -9,8 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 
+- `LICENSE` (MIT) and `galivelop-product.json` (marketplace manifest, type `script`, icon in `docs/brand/`).
 - `gvoice audit <project> gl [audios…]`: phoneme audit of the finished audio (`final/gl/`) against the stored
   scripts; a report per chunk with the rule and the second, printed and saved in the project. It only warns.
   `gvoice ear add` records what the person heard, to calibrate it. Skill `gvg-audit-voice`.

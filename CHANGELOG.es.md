@@ -9,6 +9,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-12
+
 ### Añadido
 
 - `LICENSE` (MIT) y `galivelop-product.json` (manifiesto del marketplace, tipo `script`, icono en `docs/brand/`).

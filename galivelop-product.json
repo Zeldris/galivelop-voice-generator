@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "galivelop-voice-generator",
+  "name": "Galivelop Voice Generator",
+  "description": {
+    "es": "Generador de voces local y sin dependencias: crea audios en español, gallego e inglés a partir de guiones, con un filtro automático que revisa cada toma antes de escucharla.",
+    "gl": "Xerador de voces local e sen dependencias: crea audios en español, galego e inglés a partir de guións, cun filtro automático que revisa cada toma antes de escoitala.",
+    "en": "Local, dependency-free voice generator: it creates audio in Spanish, Galician and English from scripts, with an automatic filter that checks every take before you listen to it."
+  },
+  "icon": "docs/brand/icono.svg",
+  "license": "MIT",
+  "website": "https://github.com/Zeldris/galivelop-voice-generator",
+  "platforms": {
+    "linux-x64": [
+      {
+        "type": "script",
+        "instructions": {
+          "es": "Descarga el código de esta versión, descomprímelo y ejecuta «bash instalar.sh» dentro de la carpeta. Instala el motor sin permisos de administrador; «bash instalar.sh --help» lista las opciones. Después usa «python3 -m gvoice».",
+          "gl": "Descarga o código desta versión, descomprímeo e executa «bash instalar.sh» dentro do cartafol. Instala o motor sen permisos de administrador; «bash instalar.sh --help» lista as opcións. Despois usa «python3 -m gvoice».",
+          "en": "Download this version's source code, unpack it and run \"bash instalar.sh\" inside the folder. It installs the engine without administrator rights; \"bash instalar.sh --help\" lists the options. Then use \"python3 -m gvoice\"."
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Retro 2026-12-12: LICENSE MIT, manifiesto del marketplace y 0.3.0
 
-**Estado:** pendiente (presentada a la persona 2026-12-12, sin respuesta)
+**Estado:** aprobada por la persona (2026-12-12): P1 aplicada; P2 sin cambio
 
 Rama `v/marketplace-product`. Revisión de código: el diff son LICENSE, JSON, SVG, CHANGELOG, versión y bitácora; sin código nuevo, revisado en la sesión, sin hallazgos. Sin medidas de `measure.py`: sesión corta.
 

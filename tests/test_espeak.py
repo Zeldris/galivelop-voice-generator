@@ -1,6 +1,7 @@
 """Fonemas esperados en inglés y castellano (`gvoice.espeak`, 0.5.0 P9b), con espeak-ng falso."""
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -89,23 +90,60 @@ class Espeak(unittest.TestCase):
             espeak.transcribe("a", "en", timeout=0.2)
         self.assertEqual(c.exception.code, "espeak.timeout")
 
+    def test_a_timeout_kills_the_whole_group(self):
+        pidfile = self.tmp / "child.pid"
+        slow = self.tmp / "slow2.py"
+        slow.write_text("import subprocess, sys, time\n"
+                        "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+                        "open(%r, 'w').write(str(c.pid))\ntime.sleep(30)\n" % str(pidfile), encoding="utf-8")
+        with mock.patch.dict(os.environ, {espeak.SCRIPT_ENV: str(slow)}), self.assertRaises(GvoiceError):
+            espeak.transcribe("a", "en", timeout=1.5)
+        child = int(pidfile.read_text())
+        for _ in range(50):
+            try:
+                os.kill(child, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            os.kill(child, 9)
+            self.fail("the child of the script survived the timeout")
+
+    def test_triple_bracket_does_not_keep_the_phoneme_input_opener(self):
+        self.says("a b c", ["a", "b", "c"])
+        espeak.transcribe("[[[a", "en")
+        sent = (self.tmp / "in.txt").read_text(encoding="utf-8")
+        self.assertNotIn("[[", sent)
+
     def test_under_flatpak_the_hosts_binary_runs_supervised(self):
         done = mock.Mock(returncode=0, stdout=b"a\n", stderr=b"")
         with mock.patch.dict(os.environ, {espeak.SCRIPT_ENV: ""}), \
                 mock.patch.object(espeak.verifier, "in_flatpak", return_value=True), \
                 mock.patch.object(espeak, "BINARY", str(self.tmp / "none")), \
-                mock.patch.object(espeak.subprocess, "run", return_value=done) as run:
+                mock.patch.object(espeak, "_run_group", return_value=done) as run:
             argv = espeak._command("es", 60.0)
             self.assertEqual(argv[:6], ["flatpak-spawn", "--host", "--watch-bus", "python3", "-c",
                                         espeak.verifier.HOST_SUPERVISOR])
             self.assertEqual(argv[6:10], ["70", "1", str(self.tmp / "none"), "-q"])
             self.assertEqual(espeak._run(argv, "a", 60.0), "a\n")
-            self.assertEqual(run.call_args.kwargs["timeout"], 60.0)
+            self.assertEqual(run.call_args.args[2], 60.0)
 
     def test_nothing_to_say_runs_nothing(self):
         self.assertEqual(espeak.transcribe("— …", "en"), [])
         self.assertFalse((self.tmp / "in.txt").exists())
 
 
+@unittest.skipUnless(os.path.isfile(espeak.BINARY), "espeak-ng is not installed")
+class RealBinary(unittest.TestCase):
+    def test_the_real_binary_says_something(self):
+        with mock.patch.dict(os.environ, {espeak.SCRIPT_ENV: ""}):
+            if espeak.verifier.in_flatpak():
+                self.skipTest("under Flatpak the binary is the host's")
+            words = espeak.transcribe("hola mundo", "es")
+        self.assertEqual(len(words), 2)
+        self.assertTrue(all(w.phones for w in words))
+
+
 if __name__ == "__main__":
     unittest.main()
+

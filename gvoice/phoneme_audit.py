@@ -105,6 +105,7 @@ class Finding:
 
 def fold(symbol: str, language: str) -> tuple:
     """The phonemes a symbol of the recogniser or of espeak-ng stands for in `language`."""
+    symbol = symbol.replace("\u0329", "")  # the syllabic mark (r̩ n̩ l̩) is cut on both sides
     return folding(language).heard.get(symbol, (symbol,))
 
 

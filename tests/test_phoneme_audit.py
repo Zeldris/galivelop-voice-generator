@@ -14,6 +14,12 @@ class Audit(unittest.TestCase):
     def setUp(self):
         self.rs = phonetics.load_rules("gl")
 
+    def test_the_syllabic_mark_is_cut_from_what_is_heard(self):
+        from gvoice import phoneme_audit
+        for symbol, folded in (("r\u0329", ("r",)), ("n\u0329", ("n",)), ("l\u0329", ("l",))):
+            self.assertEqual(phoneme_audit.fold(symbol, "es"), folded)
+            self.assertEqual(phoneme_audit.fold(symbol, "en"), folded)
+
     def test_igual_no_da_hallazgos(self):
         self.assertEqual(A.audit_chunk(self.rs, ["p", "e", "ʃ", "e"], heard("p", "e", "ʃ", "e")), [])
 

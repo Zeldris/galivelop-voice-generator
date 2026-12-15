@@ -21,6 +21,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import signal
 import string
 import subprocess
 import sys
@@ -56,9 +57,25 @@ def _command(voice: str, timeout: float) -> list:
     return head + ["-q", "-v", voice, "-b", "1", "--ipa", "--sep=_", "--stdin"]
 
 
+def _run_group(command: list, data: bytes, timeout: float) -> subprocess.CompletedProcess:
+    """`subprocess.run` that, when the time is up, kills the whole process group (a script or supervisor and its child)."""
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          start_new_session=True) as proc:
+        try:
+            out, err = proc.communicate(data, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.communicate()
+            raise
+        return subprocess.CompletedProcess(command, proc.returncode, out, err)
+
+
 def _run(command: list, text: str, timeout: float) -> str:
     try:
-        run = subprocess.run(command, input=text.encode("utf-8"), capture_output=True, timeout=timeout)
+        run = _run_group(command, text.encode("utf-8"), timeout)
     except subprocess.TimeoutExpired:
         raise GvoiceError("espeak.timeout", seconds=int(timeout)) from None
     except OSError as exc:
@@ -89,7 +106,7 @@ def transcribe(text: str, language: str, timeout: float = TIMEOUT_S) -> list:
     if not any(c.isalnum() for c in text):
         return []
     # "|" is what separates the words here, and "[[" would start espeak's own phoneme input
-    written = text.replace("|", " ").replace("[[", "[ [").split()
+    written = re.sub(r"\[(?=\[)", "[ ", text.replace("|", " ")).split()
     command = _command(VOICES[language], timeout)
     together = _groups(_run(command, " | ".join(written) + "\n", timeout).replace("\n", " "), language)
     marked = "".join("%s\n\n%s\n\n" % (token, SENTINEL) for token in written)

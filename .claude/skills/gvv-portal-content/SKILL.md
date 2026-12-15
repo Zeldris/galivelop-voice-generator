@@ -38,8 +38,9 @@ El Portal **escribe** los guiones; esta skill solo los **recoge** y dice qué fa
    `<datos>/proyectos/portal/escucha/tandas/` (`N` = la siguiente libre). Para lanzar se copia el patrón de `cadena-*.sh`
    (`lote.py`, `lote_gl.py`, `lote_en.py`); **solo la persona da la orden de generar**.
 4. Guarda la copia de los guiones: `... portal_content.py --guardar-guiones` (con o sin `--write`; respeta `--pagina` y
-   `--rama`). Escribe `<datos>/projects/portal/scripts.json`: el texto de cada trozo y, en gallego, los fonemas que
-   Cotovía espera por palabra y las reglas de pronunciación que le tocan. Dice qué trozos son nuevos, cambiaron (y en
+   `--rama`). Escribe `<datos>/projects/portal/scripts.json`: el texto de cada trozo y sus fonemas por palabra con las
+   reglas de pronunciación que le tocan (gallego: los que Cotovía espera, `gvoice/cotovia.py`; castellano e inglés: los de
+   espeak-ng, `gvoice/espeak.py`; reglas en `gvoice/phonetics/{gl,es,en}.json`). Dice qué trozos son nuevos, cambiaron (y en
    gallego qué palabras suenan distinto y cuáles ya no se dicen), cambiaron de número (misma página y sección: se
    mueven, no cuentan como quitados) o se quitaron. Un trozo cambiado guarda el texto y los fonemas anteriores hasta
    el siguiente cambio. Con `--rama`, «quitado» es respecto a esa rama. Sin Cotovía guarda el texto igual y dice qué

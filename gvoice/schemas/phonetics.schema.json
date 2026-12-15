@@ -17,7 +17,8 @@
     },
     "rules": {
       "type": "array",
-      "description": "Empty while a language has no rules: the audit then reports plain differences.",
+      "minItems": 1,
+      "description": "The rules of the language (at least one).",
       "items": {
         "type": "object",
         "additionalProperties": false,

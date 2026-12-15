@@ -115,6 +115,7 @@
   "error.order.voice_unknown": "\"{voice}\" is not a voice order of project \"{project}\"",
   "error.order.voice_not_fixed": "voice \"{voice}\" has no reference yet: choose one of its takes first",
   "error.order.read_as_spanish_not_gl": "readAsSpanish is only for gl-ES lines: voice \"{voice}\" has the variant {locale}",
+  "error.order.locale_unknown": "unknown locale \"{locale}\" (one of: {locales})",
   "error.order.locale_required": "order \"{order}\" is a new voice and needs a locale (one of: {locales})",
   "error.order.count_invalid": "the number of attempts must be an integer from {min} to {max}",
   "error.order.seed_range": "seed {seed} plus {count} attempts goes past the largest seed ({max})",

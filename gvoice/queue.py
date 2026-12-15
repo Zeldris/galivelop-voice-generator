@@ -37,7 +37,7 @@ from pathlib import Path
 from grun import fsutil, paths as grun_paths, queue as grun_queue
 from grun.errors import GrunError
 
-from . import engine, errors, i18n, limits, orders, paths, projects, schema
+from . import engine, errors, i18n, limits, orders, outputs, paths, projects, schema
 from .errors import GvoiceError
 
 KEEP_TERMINAL = 200
@@ -56,7 +56,11 @@ def worker_lock_path() -> Path:
 
 # what a take leaves in ``attempts/q<entry>`` besides its audio: the pending audio and its temporaries, the parts of a
 # ``split`` line, and the temporaries of `wavjoin` and `engine._write_atomic` for both
-_LEFTOVER = re.compile(r"\.pending\.wav.*|\.part\d+\.wav|\.\.(pending|part\d+)\.wav\..*\.tmp")
+_PENDING = re.escape(orders.PENDING_NAME)
+_PART = re.escape(orders.PART_NAME).replace("%d", r"\d+")
+_LEFTOVER = re.compile(
+    r"%s.*|%s|%s(%s|%s)\..*%s" % (_PENDING, _PART, re.escape(outputs.TEMP_PREFIX), _PENDING, _PART,
+                                  re.escape(outputs.TEMP_SUFFIX)))
 
 
 def clean_pending(entry: dict) -> None:

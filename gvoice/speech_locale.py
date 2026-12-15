@@ -4,6 +4,8 @@ Each locale gives the engine's language name and a fixed English phrase for the 
 free text: the same words must reach every take of every voice of that locale, so a variant never depends on how the
 author phrased the ``accent`` field. A line has no locale of its own: it uses the one of its voice's reference take.
 """
+from .errors import GvoiceError
+
 LOCALES = {
     "es-ES": ("Spanish", "Castilian Spanish from Spain, peninsular pronunciation with distinción "
                          "(θ for z/ce/ci), not Latin American"),
@@ -18,7 +20,8 @@ GALICIAN = "gl-ES"
 
 def _entry(locale):
     if locale not in LOCALES:
-        raise ValueError("unknown locale: %r" % (locale,))  # the order schema keeps others out
+        # the order schema keeps others out; a stored order or a take edited by hand can still bring one
+        raise GvoiceError("order.locale_unknown", locale=str(locale), locales=", ".join(LOCALES))
     return LOCALES[locale]
 
 

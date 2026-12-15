@@ -50,6 +50,7 @@ import hashlib
 import io
 import os
 import random
+import re
 import tempfile
 import wave
 from datetime import datetime, timezone
@@ -543,10 +544,15 @@ def attempt_audio(project: str, key: str, attempt: dict) -> Path:
     return paths.inside(_order_dir(project, key), attempt["audio"])
 
 
+PENDING_NAME = ".pending.wav"  # the pending audio of a take, in its ``attempts/q<entry>`` folder
+PART_NAME = ".part%d.wav"  # a sentence of a ``split`` line, next to the pending audio (`worker._split_line`)
+QUEUE_FOLDER = re.compile(r"q\d+")  # ``attempts/q<entry>``, the folder of a take made by a queue entry
+
+
 def pending_audio_path(project: str, key: str, entry_id: int) -> Path:
     """Where the engine writes the audio of queue entry `entry_id` before it is final:
     ``attempts/q<entry>/.pending.wav`` (same folder as the final ``audio.wav``). Path only."""
-    return _order_dir(project, key) / "attempts" / ("q%d" % int(entry_id)) / ".pending.wav"
+    return _order_dir(project, key) / "attempts" / ("q%d" % int(entry_id)) / PENDING_NAME
 
 
 def _attempt_folder(attempt_id: int, entry_id) -> str:

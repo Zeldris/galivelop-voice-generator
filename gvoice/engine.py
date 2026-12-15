@@ -30,7 +30,7 @@ from typing import Callable, Optional
 
 from grun import engine as grun_engine, fsutil
 
-from . import paths
+from . import outputs, paths
 from .errors import GvoiceError
 
 FAKE_VERSION = "fake-1"
@@ -177,7 +177,8 @@ def wav_bytes(seed_material: bytes, text: str) -> bytes:
 def _write_atomic(path, data: bytes) -> None:
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(out.parent), prefix="." + out.name + ".", suffix=".tmp")
+    fd, tmp = tempfile.mkstemp(dir=str(out.parent), prefix=outputs.TEMP_PREFIX + out.name + ".",
+                               suffix=outputs.TEMP_SUFFIX)
     try:
         fsutil.honour_umask(fd)
         with os.fdopen(fd, "wb") as fh:

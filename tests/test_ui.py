@@ -433,6 +433,23 @@ class Registry(unittest.TestCase):
             self.assertEqual(record["data"], os.path.join(tmp, "data"))
             self.assertEqual(left, [])
 
+    def test_serve_survives_a_data_folder_that_cannot_be_resolved(self):
+        """Without HOME (or with the current folder deleted) `abspath` raised after «listening»: it must not."""
+        import os
+        import tempfile
+        from unittest import mock
+
+        from grun import registry
+
+        with tempfile.TemporaryDirectory() as tmp:
+            seen = []
+            env = {"GALIVELOP_STATE_HOME": os.path.join(tmp, "state")}
+            with mock.patch.dict(os.environ, env), mock.patch.object(server.paths, "data_dir", side_effect=RuntimeError("no home")), \
+                    mock.patch.object(server.Server, "serve_forever", lambda srv, *a, **k: seen.extend(r["record"] for r in registry.records() if r["alive"])), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(server.serve(0), 0)
+            self.assertEqual([(r["app"], r["roles"]) for r in seen], [("gvoice", ["server"])])
+
 
 if __name__ == "__main__":
     unittest.main()

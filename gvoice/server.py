@@ -214,7 +214,11 @@ def serve(port: int = DEFAULT_PORT, host: str = "127.0.0.1", lang: str | None = 
     print(i18n.t("cli.out.ui_listening", lang, host=url_host(host), port=server.port), flush=True)
     try:
         # informative only (grun invariant 17): `grun doctor` and `grun status` see who listens on which port
-        with registry.registered("gvoice", "server", port=server.port, data=os.path.abspath(str(paths.data_dir()))):
+        try:
+            data = os.path.abspath(str(paths.data_dir()))
+        except (OSError, RuntimeError, ValueError):  # no HOME, or a relative GVOICE_DATA_HOME and no current directory
+            data = None
+        with registry.registered("gvoice", "server", port=server.port, data=data):
             server.serve_forever()
     except KeyboardInterrupt:
         pass

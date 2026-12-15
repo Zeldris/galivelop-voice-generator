@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -218,7 +219,7 @@ class SingleWorkerTests(WorkerBase):
         self.assertEqual(queue.get(1)["state"], "queued")
 
     def test_lock_failed_is_told_in_both_languages(self):
-        """grun 0.6 raises ``worker.lock_failed`` when the worker lock cannot be opened or flock fails (ENOLCK...)."""
+        """grun (runtime 0.6, grun 0.1.0) raises ``worker.lock_failed`` when the worker lock cannot be opened or flock fails (ENOLCK...)."""
         from grun.errors import GrunError
         exc = errors.from_grun(GrunError("worker.lock_failed", path="/d/worker.lock", reason="ENOLCK"))
         for lang in ("es", "en"):
@@ -581,6 +582,22 @@ class LineTests(WorkerBase):
         folder = orders.attempt_dir(self.p, "narrator/intro-01", attempt)
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["audio.wav"])
 
+    def test_split_line_keeps_a_load_of_zero_ms_and_is_unknown_only_without_data(self):
+        class Eng:
+            def __init__(self, loads):
+                self.loads = iter(loads)
+
+            def line(self, job, should_cancel):
+                Path(job.output).write_bytes(engine.wav_bytes(b"xxxxxxxx", "ab"))
+                return engine.EngineResult(duration_ms=5, engine_version="t", load_ms=next(self.loads))
+
+        for loads, expected in (([0, 0], 0), ([0, 7], 7), ([None, None], None), ([None, 3], 3)):
+            with tempfile.TemporaryDirectory() as tmp:
+                job = engine.LineJob(spk="s", rvq=None, text="A. B.", seed=1, output=os.path.join(tmp, "out.wav"),
+                                     model="m", machine={}, timeout_s=1, sampling={}, reference_text="r")
+                result = worker._split_line(["A.", "B."], job, Eng(loads), lambda: False)
+                self.assertEqual(result.load_ms, expected, loads)
+
     def test_replay_of_a_split_line_with_say_gives_the_same_audio(self):
         _, attempt = self._spy_line(text="Dr. Uno. Dos", say="Doctor Uno. Dos tres.", split=True)
         self.assertTrue(attempt["split"])
@@ -670,8 +687,9 @@ class MemoryTests(WorkerBase):
 
     def test_wait_for_memory_outside_the_worker_says_it_once_and_ends_on_cancel(self):
         machine = dict(limits.load_machine(), minFreeMemoryMb=1500)
+        say = lambda free, need: "replay waits: %d of %d" % (free, need)
         self.set_free(500)
-        worker._wait_for_memory({"id": "replay"}, engine.FakeEngine(), machine, lambda: True)  # does not watch
+        worker.wait_for_memory(engine.FakeEngine(), machine, lambda: True, say)  # does not watch
         calls = []
 
         def cancel_on_third():
@@ -680,12 +698,12 @@ class MemoryTests(WorkerBase):
 
         err = io.StringIO()
         with mock.patch("sys.stderr", err), self.assertRaises(machine_lock.WaitCancelled):
-            worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, cancel_on_third, "en")
+            worker.wait_for_memory(self.watching_engine(), machine, cancel_on_third, say)
         self.assertEqual(len(calls), 3)
         self.assertEqual(err.getvalue().count("\n"), 1)
         self.assertIn("replay", err.getvalue())
         self.set_free(2000)
-        worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, lambda: True)  # enough: no wait
+        worker.wait_for_memory(self.watching_engine(), machine, lambda: True, say)  # enough: no wait
 
     def start(self):
         self.push()

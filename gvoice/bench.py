@@ -25,12 +25,11 @@ from pathlib import Path
 from . import engine as engine_mod
 from grun import fsutil
 
-from . import i18n, limits, machine_lock, paths
+from . import i18n, limits, machine_lock, paths, worker
 from .errors import GvoiceError
 
 STEPS = ("design", "print", "produce")
 DEFAULT_SEED = 7
-MEMORY_POLL_S = 0.5
 LANGUAGE = "Spanish"
 INSTRUCTION = ("A calm adult male narrator with a warm, low voice, speaking Spanish at a steady, unhurried pace.")
 # the phrases of the doc were not kept as text: a ~3 s one and a ~12 s one
@@ -104,25 +103,6 @@ class _Interrupt:
     def __exit__(self, *exc):
         if self._old is not None:
             signal.signal(signal.SIGINT, self._old)
-
-
-def _wait_for_memory(eng, machine, should_cancel, lang) -> None:
-    if not getattr(eng, "watches_memory", False):
-        return
-    said = False
-    while True:
-        free = limits.available_memory_mb()
-        try:
-            limits.check_memory(free, machine)
-            return
-        except limits.LimitError as exc:
-            if not said:
-                said = True
-                print(i18n.t("bench.waiting_memory", lang, free=exc.params["free"], min=exc.params["min"]),
-                      file=sys.stderr)
-        if should_cancel():
-            raise engine_mod.Cancelled()
-        time.sleep(MEMORY_POLL_S)
 
 
 def _row(spec) -> dict:
@@ -205,7 +185,8 @@ def run(eng, machine: dict, models, devices, steps, seed, out: Path, lang=None) 
                         save()
                         continue
                     try:
-                        _wait_for_memory(eng, machine, should_cancel, lang)
+                        worker.wait_for_memory(eng, machine, should_cancel, lambda free, need: i18n.t(
+                            "bench.waiting_memory", lang, free=free, min=need))
                         method, job = _job(spec, machine)
                         started = time.monotonic()
                         try:
@@ -222,9 +203,9 @@ def run(eng, machine: dict, models, devices, steps, seed, out: Path, lang=None) 
                             row["device"] = result.device
                         doc["engineCommit"] = doc["engineCommit"] or result.engine_commit
                         doc["engineVersion"] = doc["engineVersion"] or result.engine_version
-                    except engine_mod.Cancelled as exc:
+                    except (engine_mod.Cancelled, machine_lock.WaitCancelled) as exc:  # the wait has no stats
                         row.update(status=CANCELLED)
-                        stats = exc.stats or {}
+                        stats = getattr(exc, "stats", None) or {}
                         row.update(peak_rss_mb=stats.get("peak_rss_mb"), min_free_mb=stats.get("min_free_mb"))
                         doc["cancelled"] = True
                         save()

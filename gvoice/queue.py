@@ -55,7 +55,7 @@ def worker_lock_path() -> Path:
 
 
 # what a take leaves in ``attempts/q<entry>`` besides its audio: the pending audio and its temporaries, the parts of a
-# ``split`` line, and the temporaries of `wavjoin` and `engine._write_atomic` for both
+# ``split`` line, and the temporaries of `wavjoin` and `fsutil.write_bytes` for both
 _PENDING = re.escape(orders.PENDING_NAME)
 _PART = re.escape(orders.PART_NAME).replace("%d", r"\d+")
 _LEFTOVER = re.compile(

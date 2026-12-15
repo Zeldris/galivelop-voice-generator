@@ -12,7 +12,7 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   (`cli.ui_host_not_local`). Con `::1` el servidor escucha en IPv6 y la URL es `http://[::1]:<puerto>/`.
 - Una voz importada (clonada, con `clip`, o de huella sola, con `print`, en vez de ficha) no tiene ficha ni se le piden
   tomas: `GET …/sheet` y `POST …/attempts` responden 409 `order.clip_no_design`. Sus tomas (importadas) no se regeneran con `take replay`
-  (`take.replay_imported`). Un `take replay` cortado con Ctrl-C, SIGTERM o SIGHUP mientras
+  (`take.replay_imported`); si falta la carpeta de la toma, `take replay` termina con `take.replay_no_folder`. Un `take replay` cortado con Ctrl-C, SIGTERM o SIGHUP mientras
   espera o genera (o llega justo al acabar el motor, antes de guardar) termina con `take.replay_cancelled`. En una voz clonada, la lista y el
   detalle llevan `clip` en vez de `designSheet`/`testText`, y sus tomas `origin: "clip"` y `seed: null`; en una de
   huella sola llevan `print`, y sus tomas `origin: "print"` y `seed: null`, sin audio.
@@ -90,4 +90,5 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
 - `POST .../choose` de otra toma que no pasa: 409 `order.choose_unchecked` o `order.choose_failed` (`attempt`, y en la
   segunda `verdict` y `reasons`). `POST .../undo` hacia una: 409 `order.undo_unchecked` o `order.undo_failed`. La API no
   fuerza: se hace con `gvoice choose --force` o `gvoice undo --force`, que guardan `forced: true` y `forcedReason` en la
-  toma.
+  toma. `undo` hacia una toma `forced` se acepta sin `--force` mientras el motivo sea el que se guardó en `forcedReason`;
+  si el motivo cambió, se rechaza con `order.undo_unchecked` o `order.undo_failed`, como cualquier otra.

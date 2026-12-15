@@ -17,7 +17,8 @@ if os.environ.get("FAKE_COTOVIA_HANG"):  # a pid file per process: this one and 
     pids = Path(os.environ["FAKE_COTOVIA_HANG"])
     child = subprocess.Popen([sys.executable, "-c", "import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);"
                               "time.sleep(300)"])
-    pids.write_text("%d %d" % (os.getpid(), child.pid))
+    Path(str(pids) + ".part").write_text("%d %d" % (os.getpid(), child.pid))
+    os.replace(str(pids) + ".part", pids)   # all or nothing: the test reads it while this runs
     time.sleep(300)
 code = int(os.environ.get("FAKE_COTOVIA_EXIT", "0"))
 if code:

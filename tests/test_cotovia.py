@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import signal
 import tempfile
 import time
 import unittest
@@ -136,10 +137,18 @@ class TranscribeTest(unittest.TestCase):
 
     def test_timeout_kills_the_whole_group_even_what_ignores_sigterm(self):
         pids = self.tmp / "pids.txt"
+
+        def reap():  # a failed assertion must not leave processes deaf to SIGTERM running for 5 minutes
+            for pid in pids.read_text().split() if pids.exists() else []:
+                try:
+                    os.kill(int(pid), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        self.addCleanup(reap)
         with mock.patch.dict(os.environ, {"FAKE_COTOVIA_HANG": str(pids)}), \
                 mock.patch.object(verifier, "KILL_GRACE_S", 0.5):
             with self.assertRaises(GvoiceError) as ctx:
-                cotovia.transcribe("a rúa", timeout=2.5)
+                cotovia.transcribe("a rúa", timeout=6)  # a loaded Deck may take seconds to start the fake
         self.assertEqual(ctx.exception.code, "cotovia.timeout")
         found = [int(p) for p in pids.read_text().split()]
         self.assertEqual(len(found), 2)

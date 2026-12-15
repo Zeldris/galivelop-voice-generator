@@ -168,6 +168,9 @@ def _run(command: list, tmp: str, timeout: float) -> str:
         raise
     finally:
         verifier._signal_group(proc, signal.SIGKILL)  # what the leader left behind
+        for pipe in (proc.stdout, proc.stderr):  # an exception before communicate() ends leaves them open
+            if pipe is not None:
+                pipe.close()
     if proc.returncode != 0:
         reason = stderr.decode("latin-1").strip()[-STDERR_CHARS:]
         raise GvoiceError("cotovia.failed", reason="exit %d: %s" % (proc.returncode, reason))

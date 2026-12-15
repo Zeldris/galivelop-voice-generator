@@ -34,7 +34,7 @@ def _params(project: str, order: dict, take: dict) -> dict:
     return p
 
 
-def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_cancel=None) -> dict:
+def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_cancel=None, on_wait=None) -> dict:
     """Replay take `take_id` of order `key`; returns ``{at, device, sha256, same, expected}`` (what is stored on the
     take is the same without ``expected``). Raises ``take.replay_sample`` for a sample take and
     ``take.replay_no_audio`` when there is nothing to compare with. It writes no line in the D16 log on purpose: a
@@ -55,10 +55,12 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_
         if not audio.is_file():
             raise GvoiceError("take.replay_no_audio", take=take_id, order=key)
         expected = checks.sha256_of(audio)
+    if not orders.attempt_dir(project, key, take).is_dir():  # the folder the replay works in
+        raise GvoiceError("take.replay_no_folder", take=take_id, order=key)
     eng = engine or engine_mod.get_engine()
     try:
         # the folder only exists under the lock, and `worker.clean_workdirs` only runs while holding it
-        with machine_lock.hold(should_cancel):
+        with machine_lock.hold(should_cancel, on_wait):
             folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(orders.attempt_dir(project, key, take)))
             try:
                 machine = limits.load_machine()

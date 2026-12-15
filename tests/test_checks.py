@@ -279,6 +279,30 @@ class ReplayTests(CliBase):
         self.edit(lambda a: a["sampling"].update(temperature=0.123))
         self.assertEqual(self.run_cli("take", "replay", PROJECT, "narrator", "1")[0], 1)  # other sampling, other audio
 
+    def test_a_take_without_its_folder_is_refused_clearly(self):
+        import shutil
+        shutil.rmtree(self.path.parent / "attempts")
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(PROJECT, "narrator", 1)
+        self.assertEqual(ctx.exception.code, "take.replay_no_folder")
+        self.assertIn("no attempt folder", ctx.exception.message("en"))
+
+    def test_the_wait_for_the_machine_is_announced(self):
+        import contextlib
+        seen = []
+
+        @contextlib.contextmanager
+        def hold(should_cancel=None, on_wait=None, *a, **kw):
+            seen.append(on_wait)
+            raise RuntimeError("stop here")
+            yield
+
+        with mock.patch.object(replay.machine_lock, "hold", hold), self.assertRaises(RuntimeError):
+            replay.replay(PROJECT, "narrator", 1, on_wait=print)
+        self.assertEqual(seen, [print])
+        code, _, err = self.run_cli("take", "replay", PROJECT, "narrator", "1")  # real lock free: no message
+        self.assertNotIn("busy", err)
+
     def test_a_sample_cannot_be_replayed(self):
         self.ok("order", "submit", PROJECT, self.write_order("s.json", {"type": "voice", "key": "s", "locale": "es-ES",
                 "sample": {"audio": make_wav(self.tmp / "s.wav"), "text": "Hola.", "source": "own",

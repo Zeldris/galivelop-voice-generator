@@ -598,7 +598,8 @@ def _run(args, out: _Out) -> int:
     elif cmd == "take":
         try:
             with _cancel_on_signals() as cancelled:
-                found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled)
+                found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled,
+                                      on_wait=lambda: print(i18n.t("replay.waiting_lock", out.lang), file=sys.stderr))
         except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
             if not isinstance(exc, GvoiceError) and os.environ.get("GVOICE_DEBUG") == "1":
                 traceback.print_exc()  # a foreseen error carries no trace, as in `main`

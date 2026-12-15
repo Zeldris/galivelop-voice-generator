@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `espeak-ng` runs in its own process group and, on timeout, the whole group is killed; `[[[` in a text no longer leaves `[[` for the engine.
+- The phoneme audit strips syllabic marks (r̩, n̩, l̩) from what was heard too; `phonetics.schema.json` again requires at least one rule.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

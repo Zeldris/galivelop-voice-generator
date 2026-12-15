@@ -1704,3 +1704,5 @@
 {"agent":"main","branch":"v/marketplace-product","cacheRead":315759,"cacheWrite":2559,"date":"2026-12-15","input":14,"model":"claude-sonnet-5-5","output":1309,"recorded":"2026-12-15T12:21:08Z","refs":[],"session":"91f67597"}
 {"agent":"main","branch":"v/marketplace-product","cacheRead":412010,"cacheWrite":7415,"date":"2026-12-15","input":18,"model":"claude-sonnet-5-5","output":2120,"recorded":"2026-12-15T12:53:16Z","refs":[],"session":"91f67597"}
 {"agent":"main","branch":"v/marketplace-product","cacheRead":125265,"cacheWrite":745,"date":"2026-12-15","input":6,"model":"claude-sonnet-5-5","output":1665,"recorded":"2026-12-15T13:11:46Z","refs":[],"session":"91f67597"}
+{"agent":"gw-worker","branch":"v/marketplace-product","cacheRead":1752283,"cacheWrite":55404,"date":"2026-12-15","input":88,"model":"claude-sonnet-5-5","output":14325,"recorded":"2026-12-15T13:28:21Z","refs":[],"session":"91f67597"}
+{"agent":"main","branch":"v/marketplace-product","cacheRead":195619,"cacheWrite":4694,"date":"2026-12-15","input":8,"model":"claude-sonnet-5-5","output":459,"recorded":"2026-12-15T13:28:21Z","refs":[],"session":"91f67597"}

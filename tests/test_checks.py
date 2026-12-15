@@ -301,6 +301,21 @@ class ReplayTests(CliBase):
         self.assertEqual(self.leftovers(), [])
         self.assertNotIn("replay", orders.get(PROJECT, "narrator")["attempts"][0])
 
+    def test_replay_prints_the_trace_only_with_debug_and_not_for_a_foreseen_error(self):
+        os.environ["GVOICE_FAKE_FAIL"] = "boom"
+        with mock.patch.dict(os.environ, {"GVOICE_DEBUG": "1"}):
+            code, _, err = self.run_cli("take", "replay", PROJECT, "narrator", "1")
+            self.assertEqual(code, 2)
+            self.assertIn("Traceback", err)
+            self.assertIn("boom", err)
+            code, _, err = self.run_cli("take", "replay", PROJECT, "narrator", "9")  # a GvoiceError
+            self.assertEqual(code, 2)
+            self.assertNotIn("Traceback", err)
+            self.assertIn("9", err)
+        code, _, err = self.run_cli("take", "replay", PROJECT, "narrator", "1")
+        self.assertEqual(code, 2)
+        self.assertNotIn("Traceback", err)
+
     def test_the_start_of_the_worker_deletes_a_killed_replay_folder(self):
         old = self.path.parent / ".replay-old"
         old.mkdir()

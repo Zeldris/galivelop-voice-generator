@@ -318,6 +318,7 @@
   "bench.progress": "gvoice bench: [{n}/{total}] {step} {model} en {device} ({phrase})",
   "bench.waiting_memory": "gvoice bench: espera memoria: hay {free} MB libres y el perfil pide {min} MB",
   "bench.waiting_lock": "gvoice bench: la máquina está ocupada por otro generador; espera",
+  "bench.models_ignored": "gvoice bench: --models se ignora: ningún paso elegido ({steps}) usa modelos",
   "bench.done": "Banco escrito en {out}",
   "error.bench.bad_steps": "pasos desconocidos en --steps: {steps} (valen {allowed})",
   "error.bench.empty_list": "{option} no puede quedar vacío",

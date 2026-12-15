@@ -687,8 +687,9 @@ class MemoryTests(WorkerBase):
 
     def test_wait_for_memory_outside_the_worker_says_it_once_and_ends_on_cancel(self):
         machine = dict(limits.load_machine(), minFreeMemoryMb=1500)
+        say = lambda free, need: "replay waits: %d of %d" % (free, need)
         self.set_free(500)
-        worker._wait_for_memory({"id": "replay"}, engine.FakeEngine(), machine, lambda: True)  # does not watch
+        worker.wait_for_memory(engine.FakeEngine(), machine, lambda: True, say)  # does not watch
         calls = []
 
         def cancel_on_third():
@@ -697,12 +698,12 @@ class MemoryTests(WorkerBase):
 
         err = io.StringIO()
         with mock.patch("sys.stderr", err), self.assertRaises(machine_lock.WaitCancelled):
-            worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, cancel_on_third, "en")
+            worker.wait_for_memory(self.watching_engine(), machine, cancel_on_third, say)
         self.assertEqual(len(calls), 3)
         self.assertEqual(err.getvalue().count("\n"), 1)
         self.assertIn("replay", err.getvalue())
         self.set_free(2000)
-        worker._wait_for_memory({"id": "replay"}, self.watching_engine(), machine, lambda: True)  # enough: no wait
+        worker.wait_for_memory(self.watching_engine(), machine, lambda: True, say)  # enough: no wait
 
     def start(self):
         self.push()

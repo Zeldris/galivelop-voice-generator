@@ -185,8 +185,8 @@ def run(eng, machine: dict, models, devices, steps, seed, out: Path, lang=None) 
                         save()
                         continue
                     try:
-                        worker._wait_for_memory({"id": "bench"}, eng, machine, should_cancel, lang,
-                                        say=lambda free, need: i18n.t("bench.waiting_memory", lang, free=free, min=need))
+                        worker.wait_for_memory(eng, machine, should_cancel, lambda free, need: i18n.t(
+                            "bench.waiting_memory", lang, free=free, min=need))
                         method, job = _job(spec, machine)
                         started = time.monotonic()
                         try:
@@ -203,9 +203,9 @@ def run(eng, machine: dict, models, devices, steps, seed, out: Path, lang=None) 
                             row["device"] = result.device
                         doc["engineCommit"] = doc["engineCommit"] or result.engine_commit
                         doc["engineVersion"] = doc["engineVersion"] or result.engine_version
-                    except engine_mod.Cancelled as exc:
+                    except (engine_mod.Cancelled, machine_lock.WaitCancelled) as exc:  # the wait has no stats
                         row.update(status=CANCELLED)
-                        stats = exc.stats or {}
+                        stats = getattr(exc, "stats", None) or {}
                         row.update(peak_rss_mb=stats.get("peak_rss_mb"), min_free_mb=stats.get("min_free_mb"))
                         doc["cancelled"] = True
                         save()

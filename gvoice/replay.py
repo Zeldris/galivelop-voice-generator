@@ -12,6 +12,8 @@ import shutil
 import tempfile
 from datetime import datetime, timezone
 
+from grun import i18n as grun_i18n
+
 from . import checks, limits, machine_lock, orders, queue, sampling, worker
 from . import engine as engine_mod
 from .errors import GvoiceError
@@ -60,7 +62,8 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_
             folder = tempfile.mkdtemp(prefix=REPLAY_PREFIX, dir=str(orders.attempt_dir(project, key, take)))
             try:
                 machine = limits.load_machine()
-                worker._wait_for_memory({"id": "replay"}, eng, machine, should_cancel, lang)
+                worker.wait_for_memory(eng, machine, should_cancel, lambda free, need: grun_i18n.t(
+                    "worker.waiting_memory", lang, id="replay", free=free, min=need))
                 model = take.get("model")
                 if not model and order["type"] == "line":
                     model = queue.production_model(project, machine)

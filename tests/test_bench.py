@@ -239,6 +239,27 @@ class FailureTests(BenchBase):
         self.assertIn("cancelled", (self.out / "bench.md").read_text())
         self.assertFalse(machine_lock.busy())
 
+    def test_cancel_while_waiting_for_memory_leaves_a_cancelled_row(self):
+        class Watching(engine.FakeEngine):
+            watches_memory = True
+
+        self.meminfo.write_text("MemTotal: 16000000 kB\nMemAvailable: 100000 kB\n")  # below the profile's minimum
+        polls = []
+        err = io.StringIO()
+
+        def cancel_on_third():
+            polls.append(1)
+            return len(polls) >= 3
+
+        with mock.patch.object(bench, "_Interrupt") as interrupt, mock.patch.object(bench.worker, "MEMORY_POLL_S", 0.001), \
+                contextlib.redirect_stderr(err):
+            interrupt.return_value.__enter__.return_value = interrupt.return_value
+            type(interrupt.return_value).flag = mock.PropertyMock(side_effect=lambda: cancel_on_third())
+            doc = bench.run(Watching(), self.machine, ["0.6b-base"], ["Vulkan0"], ["design"], 7, self.out, "en")
+        self.assertEqual([(r["step"], r["status"]) for r in doc["rows"]], [("design", "cancelled")])
+        self.assertTrue(doc["cancelled"] and not doc["ok"])
+        self.assertEqual(err.getvalue().count("waiting for memory"), 1)
+
     def test_cancel_exit_code_is_130(self):
         class Interrupted(engine.FakeEngine):
             def design(self, job, should_cancel):

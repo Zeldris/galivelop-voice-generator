@@ -31,7 +31,7 @@ take is stored with the verdict ``off`` and there is no job.
 A take runs with the effective sampling it was queued with (``sampling`` of the entry, completed with
 `sampling.effective`: an entry from before 0.4.1 has none) and also stores ``sha256`` of its audio and ``checks``
 (`checks.for_take`: metrics and warnings without listening, or ``{"error": code}``; never fails the job). `build_job`
-builds the engine job and `run_job` runs it (also used by `replay`, with `_wait_for_memory` and `_error_for`).
+builds the engine job and `run_job` runs it (also used by `replay`, with `wait_for_memory` and `_error_for`).
 
 Audio: named after the queue entry id. The engine writes ``attempts/q<entry>/.pending.wav``; `VoiceRunner.add_attempt`
 `os.replace`s it onto ``audio.wav`` and only then calls `orders.add_attempt(..., entry_id=entry)`, idempotent per
@@ -235,10 +235,11 @@ def run_job(eng, job, should_cancel, split=False):
     return eng.line(job, should_cancel)
 
 
-def _wait_for_memory(entry: dict, eng, machine: dict, should_cancel, lang=None, say=None) -> None:
-    """Wait (polling, cancelable) until free memory is at least ``minFreeMemoryMb``, outside the worker (`replay`; the
-    worker's own wait is grun's, `VoiceRunner.min_free_memory_mb`). Engines that do not watch memory (the fake one) never
-    wait. Says why it waits, once, on stderr: with grun's text of the entry, or with ``say(free, min)`` (`bench`)."""
+def wait_for_memory(eng, machine: dict, should_cancel, say) -> None:
+    """Wait (polling, cancelable) until free memory is at least ``minFreeMemoryMb``, outside the worker (`replay` and
+    `bench`; the worker's own wait is grun's, `VoiceRunner.min_free_memory_mb`). Engines that do not watch memory (the
+    fake one) never wait. Says why it waits once, on stderr, with the text ``say(free, min)``. Cancelling raises
+    ``machine_lock.WaitCancelled``."""
     if not getattr(eng, "watches_memory", False):
         return
     said = False
@@ -250,12 +251,7 @@ def _wait_for_memory(entry: dict, eng, machine: dict, should_cancel, lang=None, 
         except limits.LimitError as exc:
             if not said:
                 said = True
-                if say is not None:
-                    text = say(exc.params["free"], exc.params["min"])
-                else:  # grun's text, the one of the worker's own wait
-                    text = grun_i18n.t("worker.waiting_memory", lang, id=entry["id"], free=exc.params["free"],
-                                       min=exc.params["min"])
-                print(text, file=sys.stderr)
+                print(say(exc.params["free"], exc.params["min"]), file=sys.stderr)
         if should_cancel():
             raise machine_lock.WaitCancelled()
         time.sleep(MEMORY_POLL_S)
@@ -550,8 +546,8 @@ def run(once: bool = False, engine=None, lang=None) -> int:
     """Process queued entries (one with `once`, else until none is left); returns how many were handled.
 
     `lang` is the language of the messages the worker prints. Raises ``GvoiceError("worker.already_running")`` if
-    another process holds the worker lock and ``GvoiceError("worker.lock_failed")`` (runtime 0.6, grun 0.1.0) if the lock cannot be
-    opened or taken."""
+    another process holds the worker lock and ``GvoiceError("worker.lock_failed")`` (runtime 0.6, grun 0.1.0) if the
+    lock cannot be opened or taken."""
     runner = VoiceRunner(engine or engine_mod.get_engine(), lang)
     work_queue = queue._queue(_WorkerQueue)
     work_queue.runner = runner

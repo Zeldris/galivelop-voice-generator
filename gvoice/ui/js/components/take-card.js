@@ -205,6 +205,7 @@ export function takeCard({ project, key, type, models = [], actions, onPlay = ()
   function release() {
     if (!audio.paused) audio.pause();
     audio.removeAttribute('src');
+    if (typeof audio.load === 'function') audio.load();   // drop the media resource, not only the attribute
     if (url) api.revokeAudioUrl(url);
     url = null; srcReady = null; pendingAt = null;
     if (peaksStarted) wave.setPeaks([]);

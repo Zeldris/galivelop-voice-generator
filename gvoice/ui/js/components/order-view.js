@@ -70,10 +70,15 @@ export function orderView(route) {
     try {
       // the project (print models) is asked for until one load succeeds: a first load cancelled by a later refresh
       // (`loads.run` keeps only the last) must not leave the models, or the gallery, unloaded
-      const res = await loads.run(Promise.all([api.order(project, key), api.queue().catch(() => null), projectLoaded ? Promise.resolve(null) : api.project(project)]));
+      // the queue is read BEFORE the order: a `check` that ends between the two reads then shows in the order (the take is
+      // judged) and not as «unchecked» until the next reload; the other way round it would be the queue that is stale
+      const res = await loads.run((async () => {
+        const q = await api.queue().catch(() => null);
+        return [q, await api.order(project, key), projectLoaded ? null : await api.project(project)];
+      })());
       if (res === STALE || !alive()) return;
-      order = res[0];
-      if (res[1] === null) failures++; else { failures = 0; entries = openEntries(res[1], project, key); }  // queue down: keep what was known
+      order = res[1];
+      if (res[0] === null) failures++; else { failures = 0; entries = openEntries(res[0], project, key); }  // queue down: keep what was known
       if (res[2]) { models = (res[2].config && res[2].config.printModels) || []; projectLoaded = true; }
       if (!mounted) { replace(bodyHost, body); mounted = true; }
       paint();
@@ -159,7 +164,7 @@ export function orderView(route) {
     pending.textContent = n ? t('ui.order.pending', { n }) : '';
   }
 
-  /** «Comparar A/B»: la toma enfocada (si tiene audio) contra la elegida u otra con audio; sin dos tomas con audio, apagado. */
+  /** «Comparar A/B»: la toma enfocada (si se puede oír) contra la elegida u otra que se pueda oír; sin dos tomas que se puedan oír, apagado. */
   function paintCompare() {
     const pair = order ? pickPair(order, { a: current, b: order.chosen }) : null;
     compareHash = pair ? to.compare(project, key, pair.a, pair.b) : null;

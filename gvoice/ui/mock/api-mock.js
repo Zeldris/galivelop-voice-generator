@@ -185,6 +185,8 @@ function listeningSummary(a) {
 const blocked = (a) => 'queueEntry' in a && !(a.check && a.check.verdict === 'pass');
 const verdictOf = (a) => (!('queueEntry' in a) ? null : !a.check || a.check.verdict === 'off' ? 'unchecked' : a.check.verdict);
 export const gateOf = (a) => ({ playable: !!a.forced || !blocked(a), eligible: !blocked(a), verdict: verdictOf(a) });
+/* The reason the filter blocks a take (`code` and `reasons`), to compare with the `forcedReason` kept when it was forced. */
+const blockReason = (a) => (verdictOf(a) === 'unchecked' ? 'unchecked' : `${a.check.verdict}:${[...new Set((a.check.reasons || []).map((r) => r.code))].join(',')}`);
 /* El error con que `choose` (`order.choose_*`) y `undo` (`order.undo_*`) rechazan la toma. */
 function refusal(lang, verb, a) {
   const verdict = verdictOf(a);
@@ -456,7 +458,8 @@ route('POST', '/api/projects/{p}/orders/{key}/undo', async (c) => {
   const target = o.chosenHistory[o.chosenHistory.length - 1];
   if (target !== null && o.attempts.find((x) => x.id === target).state === 'discarded') return fail(c.lang, 409, 'order.undo_discarded', { attempt: target });
   const back = target === null ? null : o.attempts.find((x) => x.id === target);
-  if (back && blocked(back) && !back.forced) return refusal(c.lang, 'undo', back);
+  // like `orders.undo`: a forced take is accepted only while the reason it was forced for is still the current one
+  if (back && blocked(back) && !(back.forced && (back.forcedReason === undefined || back.forcedReason === blockReason(back)))) return refusal(c.lang, 'undo', back);
   const old = o.chosen;
   o.chosenHistory.pop(); o.chosen = target;
   return ok({ old, new: target, entries: printsJob(c.params.p, o, target) });

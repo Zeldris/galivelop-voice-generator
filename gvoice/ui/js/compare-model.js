@@ -4,8 +4,8 @@
 import { isPlayable } from './take-model.js';
 
 /** Las dos tomas a comparar → `{a, b}` (ids de tomas que se pueden oír y distintas) o `null` si el pedido tiene
-    menos de dos. `query` es la del hash (`a`, `b`, como texto): vale el id que sea de una toma con audio; `a` si no, la
-    elegida (si tiene audio) o la primera con audio; `b`, si no vale (o es igual que `a`), la primera otra con audio. */
+    menos de dos. `query` es la del hash (`a`, `b`, como texto): vale el id que sea de una toma que se pueda oír (`isPlayable`); `a` si no, la
+    elegida (si se puede oír) o la primera que se pueda oír; `b`, si no vale (o es igual que `a`), la primera otra que se pueda oír. */
 export function pickPair(order, query = {}) {
   const ids = ((order && order.attempts) || []).filter(isPlayable).map((x) => x.id).sort((x, y) => x - y);
   if (ids.length < 2) return null;

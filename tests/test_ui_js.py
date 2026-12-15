@@ -1967,6 +1967,18 @@ const mountLoose = async (key, query = {}) => {   // no espera al audio: para lo
 };
 """
 
+    def test_the_queue_is_read_before_the_order_so_a_check_that_ends_between_them_is_not_missed(self):
+        got = self.run_js(self.ORDER_ENV + self.LOOSE + """
+const calls = [];
+const rq = api.queue, ro = api.order;
+api.queue = (...a) => { calls.push('queue'); return rq(...a); };
+api.order = async (...a) => { calls.push('order'); return ro(...a); };
+const view = await mountLoose('narrator/intro-01');
+out({ seen: calls.slice(0, 2) });
+view.cleanup();
+""")
+        self.assertEqual(got["seen"], ["queue", "order"])
+
     def test_a_refresh_that_cancels_the_first_load_still_mounts_the_gallery_with_the_models(self):
         got = self.run_js(self.ORDER_ENV + """
 const realOrder = api.order; let calls = 0;

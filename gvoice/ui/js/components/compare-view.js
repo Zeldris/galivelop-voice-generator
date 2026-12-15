@@ -99,6 +99,7 @@ export function compareView(route) {
     if (!audio) return;
     try { audio.pause(); } catch { /* sin reproductor real */ }
     audio.removeAttribute('src');
+    if (typeof audio.load === 'function') audio.load();   // drop the media resource, not only the attribute
     if (s.url) api.revokeAudioUrl(s.url);
     s.url = null; s.audio = null;
   }

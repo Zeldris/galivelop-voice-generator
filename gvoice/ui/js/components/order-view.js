@@ -74,7 +74,8 @@ export function orderView(route) {
       // judged) and not as «unchecked» until the next reload; the other way round it would be the queue that is stale
       const res = await loads.run((async () => {
         const q = await api.queue().catch(() => null);
-        return [q, await api.order(project, key), projectLoaded ? null : await api.project(project)];
+        const rest = await Promise.all([api.order(project, key), projectLoaded ? null : api.project(project)]);
+        return [q, rest[0], rest[1]];
       })());
       if (res === STALE || !alive()) return;
       order = res[1];

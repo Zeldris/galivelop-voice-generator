@@ -124,6 +124,15 @@ class TranscribeTest(unittest.TestCase):
         self.out.write_bytes(b"")
         self.assertEqual(self.assertCode("cotovia.bad_output").params["reason"], "no words")
 
+    def test_relative_script_and_data_home_are_resolved_before_the_cwd_changes(self):
+        rel = os.path.relpath(FAKE)
+        self.assertFalse(os.path.isabs(rel))
+        with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: rel}):
+            self.assertEqual(cotovia.transcribe("a rúa"), [cotovia.Word("rúa", ("r", "u", "a"))])
+        with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: "", "GVOICE_DATA_HOME": os.path.relpath(self.tmp)}):
+            self.assertTrue(cotovia.root().is_absolute())
+            self.assertEqual(cotovia.root(), self.tmp.resolve() / "engine" / "cotovia" / "root")
+
     def test_missing_binary(self):
         with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: "", "GVOICE_DATA_HOME": str(self.tmp)}):
             self.assertCode("cotovia.missing")

@@ -60,13 +60,13 @@ class Word:
 
 
 def root() -> Path:
-    return paths.engine_dir() / "cotovia" / "root"
+    return Path(os.path.abspath(paths.engine_dir())) / "cotovia" / "root"  # the process runs with cwd=tmp
 
 
 def _command() -> list:
     script = os.environ.get(SCRIPT_ENV)
     if script:
-        return [sys.executable, script]
+        return [sys.executable, os.path.abspath(script)]  # the process runs with cwd=tmp
     binary, data = root() / "usr/bin/cotovia", root() / "usr/share/cotovia/data"
     if not binary.is_file() or not data.is_dir():
         raise GvoiceError("cotovia.missing", path=str(root()))

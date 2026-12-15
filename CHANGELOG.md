@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A locale that is not known now fails as an error with code `order.locale_unknown` (texts in Spanish and English) instead of a bare `ValueError`.
 - `gvoice ui` no longer dies after «listening» when the data folder cannot be resolved (no `HOME`, or a relative `GVOICE_DATA_HOME` with the current folder deleted).
 - The load time of a `split` line is 0 ms when every part reports 0, not «unknown».
+- `gvoice order submit -` (order from stdin) now expands `~` in `sample.audio`, as it does from a file.
+- `gvoice take replay` prints the trace of an unforeseen error when `GVOICE_DEBUG=1` (exit code still 2).
+- `gvoice bench --models …` warns on stderr when no chosen step uses models, instead of ignoring it silently.
+- `gvoice take replay` cancelled by a signal that arrives after the engine finished but before the result is stored now ends as a cancel (`take.replay_cancelled`, exit 2, nothing stored) instead of ignoring the signal.
+- A stored filter verdict this version does not know is shown as stored instead of failing with `KeyError`.
 - `espeak-ng` runs in its own process group and, on timeout, the whole group is killed; `[[[` in a text no longer leaves `[[` for the engine.
 - The phoneme audit strips syllabic marks (r̩, n̩, l̩) from what was heard too; `phonetics.schema.json` again requires at least one rule.
 

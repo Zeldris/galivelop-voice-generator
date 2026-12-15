@@ -39,7 +39,7 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_
     take is the same without ``expected``). Raises ``take.replay_sample`` for a sample take and
     ``take.replay_no_audio`` when there is nothing to compare with. It writes no line in the D16 log on purpose: a
     replay is a check of a take, not the generation of an order. `should_cancel` is asked while waiting for the lock
-    and for memory and while the engine runs: true raises ``take.replay_cancelled`` and stores nothing."""
+    and for memory, while the engine runs and once more before storing: true raises ``take.replay_cancelled`` and stores nothing."""
     should_cancel = should_cancel or (lambda: False)
     order = orders.get(project, key)
     take = next((a for a in order["attempts"] if a["id"] == take_id), None)
@@ -74,6 +74,8 @@ def replay(project: str, key: str, take_id: int, engine=None, lang=None, should_
                                               device=take.get("device"), no_fallback=True)
                 result = worker.run_job(eng, job, should_cancel, extra.get("split", False))
                 found = checks.sha256_of(output)
+                if should_cancel():  # a signal after the last query of the engine: same end as one seen in time
+                    raise engine_mod.Cancelled()
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
     except (machine_lock.WaitCancelled, engine_mod.Cancelled):

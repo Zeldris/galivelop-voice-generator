@@ -184,6 +184,24 @@ class OrderTests(CliBase):
         out = self.js("order", "submit", PROJECT, "-", stdin=json.dumps(VOICE))
         self.assertEqual(len(out["entries"]), 1)
 
+    def test_read_order_expands_the_tilde_of_the_sample_audio_from_stdin_too(self):
+        order = {"sample": {"audio": "~/voz.wav"}}
+        with mock.patch.dict(os.environ, {"HOME": "/home/x"}), \
+                mock.patch.object(sys, "stdin", io.StringIO(json.dumps(order))):
+            self.assertEqual(cli._read_order("-")["sample"]["audio"], "/home/x/voz.wav")
+        with mock.patch.object(sys, "stdin", io.StringIO(json.dumps({"sample": {"audio": "rel/voz.wav"}}))):
+            self.assertEqual(cli._read_order("-")["sample"]["audio"], "rel/voz.wav")  # no file to resolve it against
+
+    def test_an_unknown_stored_verdict_is_shown_as_stored(self):
+        out = cli._Out("en", False)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cli._show_filter(out, {"check": {"verdict": "maybe"}})
+            cli._show_filter(out, {"check": {"verdict": "pass"}, "forced": True,
+                                   "forcedReason": {"params": {"verdict": "odd"}}})
+        self.assertIn("maybe", buf.getvalue())
+        self.assertIn("odd", buf.getvalue())
+
     def test_list_and_show(self):
         self.add_project()
         self.assertIn("No orders", self.ok("order", "list", PROJECT))

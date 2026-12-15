@@ -144,6 +144,16 @@ class FakeEngineMatrixTests(BenchBase):
         self.assertTrue((folder / "bench.json").is_file())
         self.assertEqual(len(doc["rows"]), 2)
 
+    def test_models_without_a_step_that_uses_them_warns_and_changes_nothing(self):
+        code, stdout, err = self.bench("--steps", "design", "--models", "1.7b-base", "--json")
+        self.assertEqual(code, 0)
+        self.assertIn("--models is ignored", err)
+        self.assertEqual(json.loads(stdout)["steps"], ["design"])
+        _, _, err = self.bench("--steps", "design", "--models", "1.7b-base", "--lang", "es")
+        self.assertIn("--models se ignora", err)
+        self.assertNotIn("ignored", self.bench("--steps", "design")[2])
+        self.assertNotIn("ignored", self.bench("--steps", "print", "--models", "1.7b-base")[2])
+
     def test_bad_options_say_why(self):
         code, _, err = self.bench("--steps", "design,paint")
         self.assertEqual(code, 1)

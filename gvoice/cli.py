@@ -171,10 +171,12 @@ def _read_order(source: str) -> dict:
     except (OSError, ValueError) as exc:  # includes UnicodeDecodeError
         raise GvoiceError("cli.order_unreadable", path=source, reason=str(exc))
     sample = order.get("sample") if isinstance(order, dict) else None
-    if source != "-" and isinstance(sample, dict) and isinstance(sample.get("audio"), str) and sample["audio"]:
-        # a relative audio path is relative to the order file, not to where gvoice was run
+    if isinstance(sample, dict) and isinstance(sample.get("audio"), str) and sample["audio"]:
         audio = os.path.expanduser(sample["audio"])
-        sample["audio"] = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
+        if source != "-":
+            # a relative audio path is relative to the order file, not to where gvoice was run
+            audio = os.path.join(os.path.dirname(os.path.abspath(source)), audio)
+        sample["audio"] = audio  # from stdin there is no file: a relative path stays as written
     return order
 
 
@@ -253,20 +255,26 @@ VERDICT_TEXTS = {"pass": "cli.out.verdict_pass", "fail": "cli.out.verdict_fail",
                  "off": "cli.out.verdict_off", None: "cli.out.verdict_unchecked"}
 
 
+def _verdict_text(out: _Out, verdict) -> str:
+    """The text of a stored verdict; one this version does not know is shown as it is stored."""
+    key = VERDICT_TEXTS.get(verdict) if verdict is None or isinstance(verdict, str) else None
+    return out.t(key) if key else str(verdict)
+
+
 def _show_filter(out: _Out, a: dict) -> None:
     """What the take filter said of a take (nothing for a take it never judges) and whether it was forced."""
     check = a.get("check")
     if check is None and "queueEntry" not in a:
         return
     check = check or {}
-    out.line("cli.out.attempt_filter", verdict=out.t(VERDICT_TEXTS[check.get("verdict")]))
+    out.line("cli.out.attempt_filter", verdict=_verdict_text(out, check.get("verdict")))
     for key, items in (("cli.out.attempt_filter_reason", check.get("reasons", ())),
                        ("cli.out.attempt_filter_warning", check.get("warnings", ()))):
         for item in items:
             out.line(key, code=item["code"], detail=item.get("detail", ""))
     if a.get("forced"):
         was = (a.get("forcedReason") or {}).get("params", {}).get("verdict")
-        out.line("cli.out.attempt_forced", verdict=out.t(VERDICT_TEXTS[was]))
+        out.line("cli.out.attempt_forced", verdict=_verdict_text(out, was))
 
 
 def _show_listening_summary(out: _Out, project: str, a: dict) -> None:
@@ -538,10 +546,13 @@ def _bench(args, out: _Out) -> int:
         raise GvoiceError("bench.bad_steps", steps=", ".join(unknown), allowed=", ".join(bench.STEPS))
     model_ids = bench.split_list(args.models, produce)
     devices = bench.split_list(args.devices, [(machine.get("engine") or {}).get("device") or "cpu"])
-    for option, value in (("--steps", steps), ("--devices", devices),
-                          ("--models", model_ids if set(steps) & {"print", "produce"} else steps)):
+    uses_models = bool(set(steps) & {"print", "produce"})
+    required = [("--steps", steps), ("--devices", devices)] + ([("--models", model_ids)] if uses_models else [])
+    for option, value in required:
         if not value:
             raise GvoiceError("bench.empty_list", option=option)
+    if args.models is not None and not uses_models:
+        print(out.t("bench.models_ignored", steps=", ".join(steps)), file=sys.stderr)
     target = Path(args.out).expanduser().resolve() if args.out else bench.default_out().resolve()
     doc = bench.run(engine.get_engine(), machine, model_ids, devices, steps, args.seed, target, out.lang)
     if out.as_json:
@@ -589,6 +600,8 @@ def _run(args, out: _Out) -> int:
             with _cancel_on_signals() as cancelled:
                 found = replay.replay(args.project, args.key, args.take, lang=out.lang, should_cancel=cancelled)
         except Exception as exc:  # 1 means "different audio" here, so an error is 2 (engine failures included)
+            if not isinstance(exc, GvoiceError) and os.environ.get("GVOICE_DEBUG") == "1":
+                traceback.print_exc()  # a foreseen error carries no trace, as in `main`
             print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
             return 2
         if out.as_json:

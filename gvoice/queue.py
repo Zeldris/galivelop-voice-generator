@@ -181,7 +181,7 @@ def enqueue_check(project: str, key: str, take: int):
     if attempt is None:
         raise GvoiceError("order.attempt_unknown", attempt=take, order=key)
     if attempt.get("check") is not None and (attempt["check"].get("verdict") in ("pass", "fail")
-                               or limits.load_machine().get("check") == "off"):
+                                             or limits.load_machine().get("check") == "off"):
         return None
     queue = _queue()
     with fsutil.lock(paths.data_dir() / "queue.check"):  # as in `enqueue_prints`

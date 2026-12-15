@@ -136,12 +136,20 @@ class ChooseTests(GateBase):
         self.made("fail")
         self.choose(force=True)
         first = orders.get(self.p, "narrator")
-        orders.set_check(self.p, "narrator", 1, orders.check_record("error"))  # judged again, other reasons
-        self.choose(force=True)
+        self.choose(force=True)  # the same reason: nothing new to record
         again = orders.get(self.p, "narrator")
         self.assertEqual((again["chosen"], again["chosenHistory"]), (first["chosen"], first["chosenHistory"]))
-        self.assertEqual((again["attempts"][0]["forced"], again["attempts"][0]["forcedReason"]),
-                         (first["attempts"][0]["forced"], first["attempts"][0]["forcedReason"]))
+        self.assertEqual(again["attempts"][0], first["attempts"][0])
+
+    def test_force_on_the_chosen_take_again_records_a_new_reason(self):
+        self.made(None, count=2)
+        self.choose(1, force=True)
+        self.choose(2, force=True)
+        orders.set_check(self.p, "narrator", 1, orders.check_record("fail", [{"code": "wer", "detail": ""}]))
+        self.refused("order.undo_failed", queue.undo, self.p, "narrator")  # judged again: the old force is stale
+        self.choose(1, force=True)
+        self.choose(2, force=True)
+        self.assertEqual(queue.undo(self.p, "narrator")["new"], 1)  # forced again with the reason it has now
 
     def test_the_refusal_words_the_verdict_as_order_show_does(self):
         self.made("fail")

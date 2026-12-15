@@ -824,14 +824,16 @@ def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> d
 
     A take the filter blocks (`filter_block`) raises ``order.choose_unchecked`` or ``order.choose_failed`` unless
     `force`, which stores ``forced`` and ``forcedReason`` on it and adds ``forced`` (the reason) to the result. The
-    already chosen take is not asked again: choosing it elects nothing new."""
+    already chosen take is not asked again: choosing it elects nothing new, and its ``forcedReason`` is rewritten only
+    when the filter's reason is no longer the one stored."""
     def change(order):
         item = _attempt(order, attempt_id)
         check_choosable(item)
         old = order["chosen"]
         blocked = filter_block(item)
         if blocked and force:
-            if not (old == attempt_id and item.get("forced")):  # the chosen take already forced: nothing new
+            if not (old == attempt_id and item.get("forced") and item.get("forcedReason") == blocked):
+                # the chosen take already forced for this very reason: nothing new to record
                 item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
         elif blocked and old != attempt_id:
             raise GvoiceError(blocked["code"], **blocked["params"])

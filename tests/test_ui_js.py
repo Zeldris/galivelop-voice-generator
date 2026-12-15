@@ -2361,6 +2361,23 @@ out({ status: res.status, code: res.json.error.code, message: res.json.error.mes
         with mock.patch.object(limits, "load_machine", return_value={"check": "required"}):
             self.assertEqual(got, [orders.take_gate(t) for t in takes])
 
+    def test_mock_undo_of_a_forced_take_matches_the_core(self):
+        """A blocked take comes back by `undo` only if it was forced for the reason the filter gives now (`orders.undo`)."""
+        bad = {"id": 1, "queueEntry": 1, "check": {"verdict": "fail", "reasons": [{"code": "wer", "detail": ""}]}}
+        reason = {"code": "order.choose_failed", "params": {"attempt": 1, "verdict": "fail", "reasons": "wer"}}
+        stale = {"code": "order.choose_failed", "params": {"attempt": 1, "verdict": "fail", "reasons": "cuts"}}
+        takes = [bad, {**bad, "forced": True}, {**bad, "forced": True, "forcedReason": reason},
+                 {**bad, "forced": True, "forcedReason": stale}, {"id": 1}, {"id": 1, "queueEntry": 1, "check": {"verdict": "pass"}}]
+        got = self.run_js("const { undoable } = await mod('mock/api-mock.js');\n"
+                          f"out({json.dumps(takes)}.map(undoable)); process.exit(0);")
+
+        def core(take):  # the rule of `orders.undo`, with the forced reason as the take carries it
+            blocked = orders.filter_block(take)
+            return not (blocked and take.get("forcedReason") != blocked)
+        with mock.patch.object(limits, "load_machine", return_value={"check": "required"}):
+            self.assertEqual(got, [core(t) for t in takes])
+        self.assertEqual(got, [False, False, True, False, True, True])
+
     # ---- F5.5: comparación A/B ----
 
     def test_compare_model_picks_the_pair_and_the_switch_point(self):

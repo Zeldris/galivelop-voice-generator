@@ -91,4 +91,5 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   segunda `verdict` y `reasons`). `POST .../undo` hacia una: 409 `order.undo_unchecked` o `order.undo_failed`. La API no
   fuerza: se hace con `gvoice choose --force` o `gvoice undo --force`, que guardan `forced: true` y `forcedReason` en la
   toma. `undo` hacia una toma `forced` se acepta sin `--force` mientras el motivo sea el que se guardó en `forcedReason`;
-  si el motivo cambió, se rechaza con `order.undo_unchecked` o `order.undo_failed`, como cualquier otra.
+  si el motivo cambió, o la toma está `forced` sin `forcedReason`, se rechaza con `order.undo_unchecked` o
+  `order.undo_failed`, como cualquier otra.

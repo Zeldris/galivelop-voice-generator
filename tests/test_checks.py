@@ -353,6 +353,22 @@ class ReplayTests(CliBase):
                 self.assertEqual(self.leftovers(), [])
                 self.assertNotIn("replay", orders.get(PROJECT, "narrator")["attempts"][0])
 
+    def test_a_cancel_after_the_engine_finished_stores_nothing_and_cleans_up(self):
+        done = []
+
+        class Then(engine.FakeEngine):
+            def design(self, job, should_cancel):
+                found = super().design(job, should_cancel)
+                done.append(True)  # the signal arrives once the engine is over
+                return found
+
+        with self.assertRaises(GvoiceError) as ctx:
+            replay.replay(PROJECT, "narrator", 1, engine=Then(), should_cancel=lambda: bool(done))
+        self.assertEqual(ctx.exception.code, "take.replay_cancelled")
+        self.assertTrue(done)
+        self.assertEqual(self.leftovers(), [])
+        self.assertNotIn("replay", orders.get(PROJECT, "narrator")["attempts"][0])
+
     def test_replay_leaves_an_ignored_signal_alone_and_restores_the_others(self):
         before = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         self.addCleanup(signal.signal, signal.SIGHUP, before[signal.SIGHUP])

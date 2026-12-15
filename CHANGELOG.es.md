@@ -17,6 +17,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - `gvoice order submit -` (pedido por stdin) expande ahora `~` en `sample.audio`, como cuando viene de archivo.
 - `gvoice take replay` imprime la traza de un error imprevisto con `GVOICE_DEBUG=1` (el código de salida sigue siendo 2).
 - `gvoice bench --models …` avisa por stderr cuando ningún paso elegido usa modelos, en vez de ignorarlo en silencio.
+- `gvoice take replay` cortado por una señal que llega con el motor ya terminado y antes de guardar el resultado acaba ahora como cancelación (`take.replay_cancelled`, código 2, nada guardado) en vez de ignorar la señal.
 - Un veredicto del filtro guardado que esta versión no conoce se muestra tal cual, en vez de fallar con `KeyError`.
 - `espeak-ng` se lanza en su propio grupo de procesos y, al vencer el tiempo, se mata el grupo entero; `[[[` en un texto ya no deja `[[` para el motor.
 - La auditoría fonética quita las marcas silábicas (r̩, n̩, l̩) también en lo oído; `phonetics.schema.json` vuelve a exigir al menos una regla.

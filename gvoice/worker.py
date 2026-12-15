@@ -55,7 +55,6 @@ import contextlib
 import dataclasses
 import functools
 import os
-import re
 import shutil
 import sys
 import time
@@ -120,9 +119,6 @@ def _log_line(entry: dict, machine: dict, provider: str, result=None, error=None
         pass
 
 
-_QUEUE_FOLDER = re.compile(r"q\d+")  # ``attempts/q<entry>``, see `orders.pending_audio_path`
-
-
 def clean_workdirs() -> int:
     """Delete the ``.qwentts-*`` and ``.replay-*`` (inside a take's folder) folders under the projects' data that a
     killed run left, and an ``attempts/q<entry>`` folder that this leaves empty; returns how many workdirs. Only safe
@@ -137,7 +133,7 @@ def clean_workdirs() -> int:
                 shutil.rmtree(os.path.join(root, name), ignore_errors=True)
                 dirs.remove(name)
                 removed += 1
-        if removed > before and _QUEUE_FOLDER.fullmatch(os.path.basename(root)) \
+        if removed > before and orders.QUEUE_FOLDER.fullmatch(os.path.basename(root)) \
                 and os.path.basename(os.path.dirname(root)) == "attempts":
             with contextlib.suppress(OSError):
                 os.rmdir(root)  # only if it is empty
@@ -160,16 +156,17 @@ def _split_line(pieces: list, job, eng, should_cancel):
     parts, results = [], []
     try:
         for index, piece in enumerate(pieces):
-            part = output.parent / (".part%d.wav" % index)
+            part = output.parent / (orders.PART_NAME % index)
             parts.append(part)
             results.append(eng.line(dataclasses.replace(job, text=piece, output=str(part)), should_cancel))
         audio_ms = wavjoin.join(parts, output)
     finally:
         for part in parts:
             _unlink(part)
+    known = [r.load_ms for r in results if r.load_ms is not None]
     return dataclasses.replace(
         results[-1], duration_ms=sum(r.duration_ms for r in results), audio_ms=audio_ms,
-        load_ms=sum(r.load_ms for r in results if r.load_ms is not None) or None)
+        load_ms=sum(known) if known else None)  # 0 is a time; None only when no part measured it
 
 
 def build_job(project: str, p: dict, output, machine: dict, model, device=None, no_fallback=False):
@@ -238,10 +235,10 @@ def run_job(eng, job, should_cancel, split=False):
     return eng.line(job, should_cancel)
 
 
-def _wait_for_memory(entry: dict, eng, machine: dict, should_cancel, lang=None) -> None:
+def _wait_for_memory(entry: dict, eng, machine: dict, should_cancel, lang=None, say=None) -> None:
     """Wait (polling, cancelable) until free memory is at least ``minFreeMemoryMb``, outside the worker (`replay`; the
     worker's own wait is grun's, `VoiceRunner.min_free_memory_mb`). Engines that do not watch memory (the fake one) never
-    wait. Says why it waits, once, on stderr."""
+    wait. Says why it waits, once, on stderr: with grun's text of the entry, or with ``say(free, min)`` (`bench`)."""
     if not getattr(eng, "watches_memory", False):
         return
     said = False
@@ -253,9 +250,12 @@ def _wait_for_memory(entry: dict, eng, machine: dict, should_cancel, lang=None) 
         except limits.LimitError as exc:
             if not said:
                 said = True
-                # the text is grun's, the one of the worker's own wait
-                print(grun_i18n.t("worker.waiting_memory", lang, id=entry["id"], free=exc.params["free"],
-                                  min=exc.params["min"]), file=sys.stderr)
+                if say is not None:
+                    text = say(exc.params["free"], exc.params["min"])
+                else:  # grun's text, the one of the worker's own wait
+                    text = grun_i18n.t("worker.waiting_memory", lang, id=entry["id"], free=exc.params["free"],
+                                       min=exc.params["min"])
+                print(text, file=sys.stderr)
         if should_cancel():
             raise machine_lock.WaitCancelled()
         time.sleep(MEMORY_POLL_S)
@@ -550,7 +550,8 @@ def run(once: bool = False, engine=None, lang=None) -> int:
     """Process queued entries (one with `once`, else until none is left); returns how many were handled.
 
     `lang` is the language of the messages the worker prints. Raises ``GvoiceError("worker.already_running")`` if
-    another process holds the worker lock."""
+    another process holds the worker lock and ``GvoiceError("worker.lock_failed")`` (runtime 0.6, grun 0.1.0) if the lock cannot be
+    opened or taken."""
     runner = VoiceRunner(engine or engine_mod.get_engine(), lang)
     work_queue = queue._queue(_WorkerQueue)
     work_queue.runner = runner

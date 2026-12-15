@@ -58,6 +58,18 @@ class UiTests(unittest.TestCase):
             self.assertEqual([x for x in enum if "ui.newOrder.locale." + x not in texts], [], lang)
 
 
+class UnknownLocaleTests(unittest.TestCase):
+    def test_an_unknown_locale_is_a_project_error_with_texts_in_both_languages(self):
+        from gvoice.errors import GvoiceError
+        for call in (speech_locale.language, speech_locale.phrase):
+            with self.assertRaises(GvoiceError) as ctx:
+                call("fr-FR")
+            self.assertEqual((ctx.exception.code, ctx.exception.params["locale"]), ("order.locale_unknown", "fr-FR"))
+        self.assertIn("fr-FR", ctx.exception.message("en"))
+        self.assertIn("locale desconocido", ctx.exception.message("es"))
+        self.assertNotIn("error.order.locale_unknown", ctx.exception.message("es"))
+
+
 class InstructionTests(unittest.TestCase):
     def test_phrase_is_the_fixed_one_and_last(self):
         self.assertEqual(speech_locale.phrase("es-ES"), ES_ES)

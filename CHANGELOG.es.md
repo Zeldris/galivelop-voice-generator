@@ -11,6 +11,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Un locale desconocido falla ahora como un error con código `order.locale_unknown` (textos en español e inglés) y no como un `ValueError` sin traducir.
+- `gvoice ui` ya no muere tras «escuchando» cuando no se puede resolver la carpeta de datos (sin `HOME`, o `GVOICE_DATA_HOME` relativo con la carpeta actual borrada).
+- El tiempo de carga de una línea partida (`split`) es 0 ms cuando todos sus trozos dicen 0, no «desconocido».
 - `espeak-ng` se lanza en su propio grupo de procesos y, al vencer el tiempo, se mata el grupo entero; `[[[` en un texto ya no deja `[[` para el motor.
 - La auditoría fonética quita las marcas silábicas (r̩, n̩, l̩) también en lo oído; `phonetics.schema.json` vuelve a exigir al menos una regla.
 

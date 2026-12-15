@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A locale that is not known now fails as an error with code `order.locale_unknown` (texts in Spanish and English) instead of a bare `ValueError`.
+- `gvoice ui` no longer dies after «listening» when the data folder cannot be resolved (no `HOME`, or a relative `GVOICE_DATA_HOME` with the current folder deleted).
+- The load time of a `split` line is 0 ms when every part reports 0, not «unknown».
 - `espeak-ng` runs in its own process group and, on timeout, the whole group is killed; `[[[` in a text no longer leaves `[[` for the engine.
 - The phoneme audit strips syllabic marks (r̩, n̩, l̩) from what was heard too; `phonetics.schema.json` again requires at least one rule.
 

@@ -10,6 +10,9 @@ from pathlib import Path
 
 from grun import fsutil
 
+TEMP_PREFIX = "."  # a temporary is ``.<name>.<random>.tmp`` in the folder of the file it will replace
+TEMP_SUFFIX = ".tmp"
+
 
 @contextlib.contextmanager
 def atomic_output(path):
@@ -17,7 +20,7 @@ def atomic_output(path):
     exit it is synced and replaces `path` (os.replace); on any error it is removed and `path` stays as it was. `path`
     must not be a symlink (resolve it first: os.replace would swap it)."""
     path = Path(path)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=TEMP_PREFIX + path.name + ".", suffix=TEMP_SUFFIX)
     try:
         fsutil.honour_umask(fd)
         os.close(fd)

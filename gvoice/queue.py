@@ -180,7 +180,7 @@ def enqueue_check(project: str, key: str, take: int):
     attempt = next((a for a in orders.get(project, key)["attempts"] if a["id"] == take), None)
     if attempt is None:
         raise GvoiceError("order.attempt_unknown", attempt=take, order=key)
-    if "check" in attempt and (attempt["check"].get("verdict") in ("pass", "fail")
+    if attempt.get("check") is not None and (attempt["check"].get("verdict") in ("pass", "fail")
                                or limits.load_machine().get("check") == "off"):
         return None
     queue = _queue()

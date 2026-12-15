@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from gvoice import engine_qwentts, models, orders, queue
+from gvoice.errors import GvoiceError
 from tests.test_cli import CliBase, PROJECT
 
 FAKE = str(Path(__file__).resolve().parent / "fake_qwentts.py")
@@ -114,6 +115,14 @@ class ReadAsSpanish(CliBase):
         self.fails("order", "submit", PROJECT, path, lang="es", message="es solo para líneas gl-ES")
         self.assertEqual(queue.list_entries(["queued"]), [])
         self.assertNotIn(KEY, [o["key"] for o in orders.list_orders(PROJECT)])
+
+    def test_a_new_take_is_refused_when_the_voice_stopped_being_galician(self):
+        self.chosen_voice()
+        self.submit(readAsSpanish=True)
+        self.voice("es-ES")  # the same clip: the reference take is es-ES now
+        with self.assertRaises(GvoiceError) as caught:
+            orders.attempt_specs(PROJECT, KEY)
+        self.assertEqual(caught.exception.code, "order.read_as_spanish_not_gl")
 
     def test_a_voice_that_stops_being_galician_after_queueing_fails_the_take(self):
         self.chosen_voice()

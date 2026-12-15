@@ -132,6 +132,28 @@ class ChooseTests(GateBase):
         orders.mark(self.p, "narrator", 1, "discarded")
         self.refused("order.choose_discarded", self.choose, force=True)
 
+    def test_force_on_the_chosen_take_again_changes_nothing(self):
+        self.made("fail")
+        self.choose(force=True)
+        first = orders.get(self.p, "narrator")
+        orders.set_check(self.p, "narrator", 1, orders.check_record("error"))  # judged again, other reasons
+        self.choose(force=True)
+        again = orders.get(self.p, "narrator")
+        self.assertEqual((again["chosen"], again["chosenHistory"]), (first["chosen"], first["chosenHistory"]))
+        self.assertEqual((again["attempts"][0]["forced"], again["attempts"][0]["forcedReason"]),
+                         (first["attempts"][0]["forced"], first["attempts"][0]["forcedReason"]))
+
+    def test_the_refusal_words_the_verdict_as_order_show_does(self):
+        self.made("fail")
+        error = self.refused("order.choose_failed", self.choose)
+        self.assertIn("verdict does not pass", error.message("en"))
+        self.assertIn("veredicto no pasa", error.message("es"))
+
+    def test_a_take_with_a_null_check_does_not_stop_the_queueing(self):
+        self.made(None)
+        orders.set_check(self.p, "narrator", 1, None)
+        self.assertIsNotNone(queue.enqueue_check(self.p, "narrator", 1))
+
     def test_a_take_that_passes_later_drops_the_old_force(self):
         self.made("fail", count=2)
         self.choose(1, force=True)

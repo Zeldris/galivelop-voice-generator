@@ -23,6 +23,8 @@ class GvoiceError(_grun.GrunError):
         params = self.params
         if self.code == "order.origin_changed":  # was/new are origin codes (sample, sheet): render them in `lang`
             params = dict(params, **{k: i18n.t("order.origin." + params[k], lang) for k in ("was", "new")})
+        if self.code in ("order.choose_failed", "order.undo_failed"):  # the verdict, as `order show` words it
+            params = dict(params, verdict=i18n.t("cli.out.verdict_" + str(params["verdict"]), lang))
         text = i18n.t("error." + self.code, lang, **params)
         lines = [schema.format_error(e, lang) for e in self.errors]
         return "\n".join([text] + lines)

@@ -512,6 +512,10 @@ def attempt_specs(project: str, key: str, count: int = 1, *, seed=None) -> list:
     else:
         extra = {"voice": order["voice"], "reference": _fixed_voice(project, order["voice"])[1],
                  "text": order["text"]}
+        if order.get("readAsSpanish"):  # the voice may have been chosen again since the order was submitted
+            locale = _reference_and_locale(project, order["voice"])[1]
+            if locale != speech_locale.GALICIAN:
+                raise GvoiceError("order.read_as_spanish_not_gl", voice=order["voice"], locale=locale or "-")
         if order.get("say"):
             extra["said"] = order["say"]
         if order.get("split"):
@@ -848,7 +852,8 @@ def choose(project: str, key: str, attempt_id: int, *, force: bool = False) -> d
         old = order["chosen"]
         blocked = filter_block(item)
         if blocked and force:
-            item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
+            if not (old == attempt_id and item.get("forced")):  # the chosen take already forced: nothing new
+                item["forced"], item["forcedReason"] = True, copy.deepcopy(blocked)
         elif blocked and old != attempt_id:
             raise GvoiceError(blocked["code"], **blocked["params"])
         elif (item.get("check") or {}).get("verdict") == "pass":  # an older --force no longer says anything

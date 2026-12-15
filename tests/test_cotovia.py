@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import cotovia
+from gvoice import cotovia, verifier
 from gvoice.errors import GvoiceError
 
 FAKE = Path(__file__).resolve().parent / "fake_cotovia.py"
@@ -132,6 +133,32 @@ class TranscribeTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: "", "GVOICE_DATA_HOME": os.path.relpath(self.tmp)}):
             self.assertTrue(cotovia.root().is_absolute())
             self.assertEqual(cotovia.root(), self.tmp.resolve() / "engine" / "cotovia" / "root")
+
+    def test_timeout_kills_the_whole_group_even_what_ignores_sigterm(self):
+        pids = self.tmp / "pids.txt"
+        with mock.patch.dict(os.environ, {"FAKE_COTOVIA_HANG": str(pids)}), \
+                mock.patch.object(verifier, "KILL_GRACE_S", 0.5):
+            with self.assertRaises(GvoiceError) as ctx:
+                cotovia.transcribe("a rúa", timeout=2.5)
+        self.assertEqual(ctx.exception.code, "cotovia.timeout")
+        found = [int(p) for p in pids.read_text().split()]
+        self.assertEqual(len(found), 2)
+        for pid in found:
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and self.alive(pid):
+                time.sleep(0.05)
+            self.assertFalse(self.alive(pid), pid)
+
+    @staticmethod
+    def alive(pid):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        try:  # a zombie of this process counts as gone
+            return Path("/proc/%d/stat" % pid).read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        except OSError:
+            return False
 
     def test_missing_binary(self):
         with mock.patch.dict(os.environ, {cotovia.SCRIPT_ENV: "", "GVOICE_DATA_HOME": str(self.tmp)}):

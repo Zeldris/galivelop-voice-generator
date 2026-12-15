@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -20,7 +21,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import paths
+from . import paths, verifier
 from .errors import GvoiceError
 
 SCRIPT_ENV = "GVOICE_COTOVIA_SCRIPT"
@@ -152,15 +153,25 @@ def parse(output: str, expanded: str = "") -> list:
 
 def _run(command: list, tmp: str, timeout: float) -> str:
     try:
-        run = subprocess.run(command, cwd=tmp, capture_output=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise GvoiceError("cotovia.timeout", seconds=int(timeout)) from None
+        proc = subprocess.Popen(command, cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                start_new_session=True)
     except OSError as exc:
         raise GvoiceError("cotovia.failed", reason=str(exc)) from None
-    if run.returncode != 0:
-        reason = run.stderr.decode("latin-1").strip()[-STDERR_CHARS:]
-        raise GvoiceError("cotovia.failed", reason="exit %d: %s" % (run.returncode, reason))
-    return run.stdout.decode("latin-1")
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        verifier._kill_group(proc)  # the whole group, also what ignores SIGTERM
+        proc.communicate()
+        raise GvoiceError("cotovia.timeout", seconds=int(timeout)) from None
+    except BaseException:
+        verifier._kill_group(proc)
+        raise
+    finally:
+        verifier._signal_group(proc, signal.SIGKILL)  # what the leader left behind
+    if proc.returncode != 0:
+        reason = stderr.decode("latin-1").strip()[-STDERR_CHARS:]
+        raise GvoiceError("cotovia.failed", reason="exit %d: %s" % (proc.returncode, reason))
+    return stdout.decode("latin-1")
 
 
 def transcribe(text: str, timeout: float = TIMEOUT_S) -> list:

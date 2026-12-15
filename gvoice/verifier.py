@@ -175,7 +175,7 @@ def batch_timeout_s(batch) -> float:
 def check(items, timeout_s: Optional[float] = None, should_cancel: Callable[[], bool] = lambda: False,
           on_tick: Optional[Callable[[subprocess.Popen], None]] = None) -> dict:
     """Judge a batch of ``{"id", "audio", "text", "locale"}`` and return ``{id: result}`` (check-result.schema.json).
-    Without `timeout_s` the limit is `batch_timeout_s` of the batch.
+    Without `timeout_s` (or with one that is NaN or infinite) the limit is `batch_timeout_s` of the batch.
 
     Ids must be different (`ValueError`). An empty batch starts nothing. Raises `VerifierError` or `Cancelled`."""
     batch = [{"id": i["id"], "audio": os.path.abspath(i["audio"]), "text": i["text"], "locale": i["locale"]}
@@ -185,7 +185,7 @@ def check(items, timeout_s: Optional[float] = None, should_cancel: Callable[[], 
         raise ValueError("repeated id in the batch: %r" % ids)
     if not batch:
         return {}
-    if timeout_s is None:
+    if timeout_s is None or isinstance(timeout_s, bool) or not math.isfinite(timeout_s):  # NaN and inf are no limit
         timeout_s = batch_timeout_s(batch)
     argv = command(timeout_s)
     with tempfile.TemporaryDirectory(prefix="gvoice-check-") as tmp:

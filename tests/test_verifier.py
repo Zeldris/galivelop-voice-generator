@@ -213,6 +213,12 @@ class TimeLimit(Base):
         self.assertEqual(verifier.batch_timeout_s([{"audio": str(self.dir / "none.wav")}]),
                          verifier.TIMEOUT_BASE_S + verifier.TIMEOUT_TAKE_S)
 
+    def test_a_limit_that_is_not_finite_takes_the_limit_of_its_batch(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(timeout_s=bad), mock.patch.object(verifier, "batch_timeout_s", return_value=30.0) as limit:
+                self.assertEqual(len(verifier.check(self.items(), timeout_s=bad)), 2)
+                self.assertEqual(len(limit.call_args[0][0]), 2)
+
     def test_a_run_without_one_takes_the_limit_of_its_batch(self):
         with mock.patch.object(verifier, "batch_timeout_s", return_value=1.0) as limit:
             os.environ["FAKE_VERIF_HANG"] = "1"

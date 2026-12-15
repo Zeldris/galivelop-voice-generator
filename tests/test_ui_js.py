@@ -1981,8 +1981,8 @@ view.cleanup();
 
     def test_a_refresh_that_cancels_the_first_load_still_mounts_the_gallery_with_the_models(self):
         got = self.run_js(self.ORDER_ENV + """
-const realOrder = api.order; let calls = 0;
-api.order = (...a) => (++calls === 1 ? new Promise(() => {}) : realOrder(...a));   // el primer GET no vuelve
+const realQueue = api.queue; let calls = 0;
+api.queue = (...a) => (++calls === 1 ? new Promise(() => {}) : realQueue(...a));   // la primera lectura de la carga (la cola, que va antes que el pedido) no vuelve
 api.undo = async () => ({ new: null });
 const view = orderView({ project: 'example-world', key: 'narrator', query: {} });
 doc.body.append(view.node);

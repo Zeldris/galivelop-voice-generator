@@ -302,28 +302,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-34
 - Refs: P-k4f7q6
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Se acepta la orden de estado de gvoice en JSON y el lanzador instalado en ~/.local/bin?
 - Recommendation: Aceptar: Terminal la espera y es código pequeño
+- Answer: aceptar
+- Answered: 2026-12-23
 
 ## Q-35
 - Refs: P-y8sxsb
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Se acepta que los AppImage vivan en ~/Desktop/galivelop-apps/ con el icono de cada app?
 - Recommendation: Aceptar: basta anotarlo como regla hasta que haya AppImage
+- Answer: aceptar como regla
+- Answered: 2026-12-23
 
 ## Q-36
 - Refs: P-x4ncn6
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Se acepta usar gmod como fuente de los modelos y la máquina de gvoice?
 - Recommendation: Aceptar, pero para una versión posterior: toca motores y perfiles
+- Answer: aceptar para una versión posterior
+- Answered: 2026-12-23
 
 ## Q-37
 - Refs: P-66ewt9
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Se acepta montar la skill de vídeo gw-media-video 0.3.1?
 - Recommendation: Aceptar: es copiar la skill; el motivo de marca se propone aparte
+- Answer: aceptar
+- Answered: 2026-12-23

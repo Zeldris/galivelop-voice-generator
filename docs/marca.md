@@ -21,9 +21,18 @@ En una frase: voice es el Portal con el frambuesa donde el Portal pone el alga.
 El peligro heredado (`#a3135f`) se parece al acento: un fallo va siempre con ✗ y texto, nunca solo color; la toma
 elegida se marca con forma, no solo con el acento.
 
-## Motivo y vetos
+## Motivo
 
-Motivo: la onda como dato. Nunca se muestran micrófonos, cascos, bocas, rostros, personas ni nada que sugiera clonar
+La onda se dibuja de izquierda a derecha con el audio real que está sonando (decidido por la persona el 2026-12-23, Q-38).
+
+- **Qué es:** lo único que se mueve en los vídeos del proyecto. Cada tramo sale de las muestras del archivo que se oye, en su
+  momento; si la voz calla, la línea se queda plana.
+- **Qué representa:** la onda como dato. Lo que se ve es lo que se oye, sin adornos.
+- **Qué no debe sugerir:** una onda inventada o en bucle, un ecualizador que baila con la música, ni una voz clonada.
+
+## Vetos
+
+Nunca se muestran micrófonos, cascos, bocas, rostros, personas ni nada que sugiera clonar
 una voz.
 
 ## Piezas

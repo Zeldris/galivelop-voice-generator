@@ -94,6 +94,16 @@ Deducidos de los guiones de social-manage, video-generator, music-generator y el
 
 Los ritmos por tono son una propuesta por validar; solo `cuenta` se ha probado (P-cd3xz3).
 
+Aprobados por la persona el 2026-12-23 (Q-40) y consultados ese día a social-manage (P-p4xmyh), video-generator (P-7twa5d) y
+music-generator (P-b6ap4x) antes de grabar los clips.
+
+## La receta, en el generador del Portal
+
+Desde el 2026-12-23 (Q-39) `tandas/lote.py` usa por defecto la receta aprobada (`RECETA=clara`). `RECETA=huella` recupera la de antes
+para seguir una tanda ya empezada, como la del vídeo de apertura (P-y9gw47). Cada tanda apunta la suya en `receta.txt` y el
+generador se niega a mezclarlas, porque no suenan igual. Por lo mismo, un trozo nuevo dentro de una página vieja del Portal puede
+notarse: esa página se regenera entera o sigue con la receta vieja.
+
 ## Fuentes
 
 - Clonado con muestra o solo huella: <https://deepwiki.com/dffdeeq/Qwen3-TTS-streaming/3.3-voice-cloning-modes>

@@ -128,10 +128,12 @@ LAUNCHER_MARK="Escrito por instalar.sh (gvoice)."
 
 # Escribe ~/.local/bin/gvoice; sale con 1, sin tocarlo, si ahí hay algo que no escribió este script.
 put_launcher() {
-  local dir="${HOME:?}/.local/bin" file text
+  local dir="${HOME:?}/.local/bin" file text boot
   file="$dir/gvoice"
-  text="$(printf '#!/bin/sh\n# %s Written by instalar.sh.\nPYTHONPATH=%s"${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m gvoice "$@"' \
-    "$LAUNCHER_MARK" "$(python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$ROOT")")"
+  # No `python3 -m`: it puts the current folder before the standard library, so a `json.py` there would run.
+  boot='import sys; root = sys.argv.pop(1); sys.path[:] = [root] + [p for p in sys.path if p]; import runpy; runpy.run_module("gvoice", run_name="__main__", alter_sys=True)'
+  text="$(printf "#!/bin/sh\n# %s Written by instalar.sh.\nexec python3 -c '%s' %s \"\$@\"" \
+    "$LAUNCHER_MARK" "$boot" "$(python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$ROOT")")"
   if [ -L "$file" ] || { [ -e "$file" ] && ! { [ -f "$file" ] && grep -qF "$LAUNCHER_MARK" "$file"; }; }; then
     echo "$PREFIX_TAG $(m "aviso: $file no lo escribió instalar.sh; no se toca" \
                           "warning: $file was not written by instalar.sh; it is left alone")" >&2

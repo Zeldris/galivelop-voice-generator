@@ -338,7 +338,7 @@
   "cli.out.status_stopped": "gvoice no está en marcha.",
   "cli.out.status_worker_on": "Trabajador: en marcha.",
   "cli.out.status_worker_off": "Trabajador: parado.",
-  "cli.out.status_job": "Trabajo {id} ({kind}): {project} {order}, desde {since}; modelo en memoria: {model}.",
+  "cli.out.status_job": "Trabajo {id} ({kind}): {project} {order}, desde {since}; modelo: {model}.",
   "ui.actions.close": "Cerrar",
   "ui.actions.cancel": "Cancelar",
   "ui.nav.skip": "Saltar al contenido",

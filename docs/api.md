@@ -98,7 +98,9 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
 
 Para saber si la interfaz corre y qué está haciendo sin hablar HTTP (lo usa Galivelop Terminal). Sale con **0** si la
 interfaz (`gvoice ui`) corre y con **1** si no, y en los dos casos escribe el informe. Es una lectura pura: no crea
-archivos, no toma candados, no recupera la cola y no espera. Todas las claves están siempre; lo que no se sabe es `null`.
+archivos, solo sondea los candados un instante, sin quedárselos, no recupera la cola y no espera. Todas las claves están
+siempre; lo que no se sabe es `null`. Un error inesperado también sale con 1: quien lo lea debe mirar si hay JSON en
+stdout, no solo el código.
 Misma forma que `gvig.status/1` (`gimg --json serve --status`) en lo que comparten.
 
 ```json
@@ -115,6 +117,6 @@ Misma forma que `gvig.status/1` (`gimg --json serve --status`) en lo que compart
 | `version` | La de gvoice instalada, que es la que responde a la orden; `null` si la interfaz no corre |
 | `worker` | Si hay un trabajador vivo. Hasta F4 es otro proceso (`gvoice work`): puede ser `true` con `running: false` |
 | `job` | El trabajo en marcha o `null`. `kind`: `voice`, `line`, `prints` (huellas) o `check` (filtro). `progress` es hoy siempre `null`: el motor no lo dice |
-| `model` | El modelo de voz del trabajo mientras tiene la máquina; `null` si espera su turno, en `check` o sin trabajo (el motor es un proceso por trabajo: entre dos no queda nada en memoria). `memoryBytes` es siempre `null`: el motor no lo dice |
+| `model` | El modelo que usa el trabajo que tiene la máquina; puede no estar cargado todavía (espera de memoria libre). `null` si espera su turno, en `check` o sin trabajo. `memoryBytes` es siempre `null`: el motor no lo dice |
 
 Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al revés: sus pids son de otro espacio.

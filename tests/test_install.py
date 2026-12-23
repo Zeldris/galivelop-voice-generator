@@ -406,6 +406,17 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(ran.returncode, 1, ran.stderr)
         self.assertEqual(json.loads(ran.stdout)["schema"], "gvoice.status/1")
 
+    def test_a_module_in_the_current_folder_is_not_run(self):
+        self.assertEqual(self.only_cli().returncode, 0)
+        work = self.base / "work"
+        work.mkdir()
+        (work / "json.py").write_text("open('planted', 'w').close()\nraise SystemExit('planted json.py')\n")
+        env = dict(os.environ, GVOICE_DATA_HOME=str(self.base / "data"), GALIVELOP_STATE_HOME=str(self.base / "state"))
+        env.pop("PYTHONPATH", None)
+        ran = subprocess.run([str(self.launcher), "--json", "status"], capture_output=True, text=True, env=env, cwd=work)
+        self.assertFalse((work / "planted").exists(), ran.stderr)
+        self.assertEqual(json.loads(ran.stdout)["schema"], "gvoice.status/1")
+
     def test_a_folder_with_a_quote_and_spaces(self):
         root = self.base / "it's a $HOME copy"
         root.mkdir()
@@ -416,12 +427,17 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         ran = subprocess.run([str(self.launcher), "--help"], capture_output=True, text=True, cwd=self.base)
         self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertTrue(ran.stdout.startswith("usage: gvoice "), ran.stdout)
 
     def test_a_second_run_leaves_it_and_an_old_one_is_rewritten(self):
         self.only_cli()
         good = self.launcher.read_text()
         self.assertIn("ya estaba al día", self.only_cli().stdout)
         self.launcher.write_text(good.replace(str(ROOT), "/old/place"))
+        self.assertEqual(self.only_cli().returncode, 0)
+        self.assertEqual(self.launcher.read_text(), good)
+        old = good.split("exec ")[0] + 'PYTHONPATH=/old/place"${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m gvoice "$@"\n'
+        self.launcher.write_text(old)
         self.assertEqual(self.only_cli().returncode, 0)
         self.assertEqual(self.launcher.read_text(), good)
 

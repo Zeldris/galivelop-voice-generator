@@ -338,7 +338,7 @@
   "cli.out.status_stopped": "gvoice is not running.",
   "cli.out.status_worker_on": "Worker: running.",
   "cli.out.status_worker_off": "Worker: stopped.",
-  "cli.out.status_job": "Job {id} ({kind}): {project} {order}, since {since}; model in memory: {model}.",
+  "cli.out.status_job": "Job {id} ({kind}): {project} {order}, since {since}; model: {model}.",
   "ui.actions.close": "Close",
   "ui.actions.cancel": "Cancel",
   "ui.nav.skip": "Skip to content",

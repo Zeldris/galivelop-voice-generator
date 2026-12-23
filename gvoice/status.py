@@ -1,9 +1,10 @@
 """`gvoice status`: does the interface run, and what is it doing? The ``gvoice.status/1`` report (P-k4f7q6), with the
 shape of ``gvig.status/1`` where both say the same (`docs/api.md`).
 
-A pure read that never fails and never waits: it takes no lock, creates no file and does not recover the queue
-(`queue.list_entries` would). What cannot be known is ``null``. The parts are independent: the server is found in grun's
-registry, the worker by its lock and the job in the queue file, so a `gvoice work` without interface shows up too."""
+A pure read that never fails and never waits: it only probes the locks for an instant and keeps none, creates no file
+and does not recover the queue (`queue.list_entries` would). What cannot be known is ``null``. The parts are
+independent: the server is found in grun's registry, the worker by its lock and the job in the queue file, so a
+`gvoice work` without interface shows up too."""
 from __future__ import annotations
 
 import contextlib
@@ -57,8 +58,8 @@ def _running_entry() -> "dict | None":
 
 
 def _model(entry: dict) -> "dict | None":
-    """The voice model of `entry` while it holds the machine: the engine is one process per job, so a model is loaded only
-    then. ``memoryBytes`` is always null: the engine does not say it. The take filter loads no voice model."""
+    """The model used by the job that holds the machine (`entry`). It may not be loaded yet (the job can be waiting for
+    free memory). ``memoryBytes`` is always null: the engine does not say it. The take filter uses no voice model."""
     holder = machine_lock.holder() or {}
     if holder.get("app") != APP or holder.get("entry") != entry["id"]:
         return None

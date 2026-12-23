@@ -107,8 +107,9 @@ notarse: esa página se regenera entera o sigue con la receta vieja.
 Prueba con tres trozos de `galivelop-shared-dealer` ya publicados: `01-cabecera` y `04-afondo` pasan con una y dos tomas, y la
 persona los oye mejor que los viejos (la presencia sube menos de 1 dB). `06-avance`, de 86 palabras, dio chasquidos en las 4 tomas
 enteras; en partes de 35 palabras como máximo pasó con 4 tomas para 3 partes. Es el valor por defecto con `clara`.
-Entre su primera y su segunda parte el tono salta 1,2 st, por encima del límite de 1 del método: `lote.py` pasa el filtro de siempre
-pero aún no aplica el control de tono al elegir las partes. Pendiente de añadir.
+Entre su primera y su segunda parte el tono saltaba 1,2 st, por encima del límite de 1 del método. Desde entonces `lote.py` mide el
+tono de cada parte (`tandas/f0.py`) y, si dos seguidas se separan más de `SALTO_ST` (1), repite la que más se aleja del clip. Con
+tres tomas más de la primera parte, el salto máximo queda en 0,73 st.
 
 ## Fuentes
 

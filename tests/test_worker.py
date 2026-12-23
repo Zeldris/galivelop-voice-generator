@@ -266,7 +266,9 @@ class SingleWorkerTests(WorkerBase):
         self.addCleanup(proc.wait)
         self.addCleanup(proc.kill)
         deadline = time.monotonic() + 60  # a loaded CI runner took more than 5 s to start the worker
-        while not machine_lock.busy() and proc.poll() is None and time.monotonic() < deadline:
+        # "running" too: the recovery at startup holds the lock for a moment and lets it go before claiming the job
+        while (not (queue.get(1)["state"] == "running" and machine_lock.busy())
+               and proc.poll() is None and time.monotonic() < deadline):
             time.sleep(0.02)
         self.assertTrue(machine_lock.busy(), f"the worker never took the lock (exit code {proc.poll()})")
         self.assertTrue(queue.worker_alive())

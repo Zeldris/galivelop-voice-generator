@@ -1,0 +1,72 @@
+# Tono controlado y castellano más claro (2026-12-23)
+
+Encargo de la persona: castellano más claro y limpio, un «tono» por contexto sin saltos entre audios, y un método
+que lo controle. Datos y scripts en `<datos>/proyectos/portal/escucha/tono-2026-12-23/`.
+
+## Qué le pasaba al castellano
+
+Medianas sobre los audios aprobados de `final/` (139 es, 139 en, 140 gl):
+
+| Medida | es | en | gl |
+|---|---|---|---|
+| Salto de tono dentro de una página, mediana / máximo (semitonos) | 1,3 / 3,6 | 0,9 / 1,6 | 0,9 / 1,6 |
+| Presencia 2-5 kHz frente a 100-1000 Hz (dB) | −20,65 | −18,95 | — |
+| Pausa interna máxima (s) | 1,82 | 1,25 | 1,62 |
+
+La presencia compara idiomas con fonemas distintos: es orientativa. Peor caso: `equipo/04-unete` (216 Hz) y
+`equipo/01-cabecera` (199 Hz) frente a 184 Hz de mediana, la página que la persona ya oyó como «otra voz».
+
+## Prueba de recetas
+
+Siete recetas, tres textos y dos semillas (7 y 11): 6 tomas por receta. «Baile» = desviación del tono entre tomas.
+
+| Receta | Baile (st) | Pausa máx. (s) | Presencia (dB) | NISQA medio / peor |
+|---|---|---|---|---|
+| A: 0.6B, huella, t 0,9 (la de hoy) | 0,60 | 1,01 | −20,2 | 4,64 / 4,12 |
+| B: 0.6B, huella, t 0,6 | 0,99 | 2,70 | −21,4 | 4,81 / 4,56 |
+| C: 0.6B, muestra, t 0,9 | 0,45 | 0,62 | −21,5 | 4,81 / 4,49 |
+| D: 1.7B, huella, t 0,9 | 0,42 | 0,91 | −20,9 | 4,85 / 4,20 |
+| E: 1.7B, muestra, t 0,9 | 0,61 | 0,82 | −21,6 | 4,78 / 4,19 |
+| **F: 1.7B, muestra, t 0,6** | **0,30** | **0,58** | −21,8 | 4,83 / **4,67** |
+| G: 1.7B, muestra de cabecera, t 0,6 | 0,49 | 0,18 | −21,7 | 4,85 / 4,37 |
+
+- **La muestra manda en el estilo:** G copia el ritmo de su clip (3,15 palabras/s) y casi no hace pausas. Cambiar el
+  clip cambia el tono; la huella (`--ref-spk`) mantiene la voz.
+- **Bajar solo la temperatura no basta** (B empeora): hace falta la muestra.
+- **La muestra también copia lo apagado.** Con el clip ecualizado (`ref/clara.wav`), las 9 frases de P-cd3xz3 suben de
+  −21,6 a −19,1 dB de presencia, y 17 de 18 tomas (dos muestras, semilla 7) entran en los límites a la primera.
+
+El filtro completo solo se ha pasado a las tomas de P-cd3xz3, no a las 42 de esta tabla (se paró a mitad por
+duración); con 6 tomas por receta, las diferencias pequeñas no significan nada.
+
+## Método propuesto
+
+Un **tono** es una carpeta con cuatro cosas: clip de referencia de la misma voz (15-20 s, limpio, ecualizado y
+aprobado de oído), su texto exacto, el muestreo fijo (modelo, temperatura) y sus límites medibles.
+
+1. Se elige o graba el clip del tono y la persona lo aprueba. Es lo único que se decide de oído cada vez.
+2. Se genera todo un guion con ese clip, un solo modelo y una sola temperatura; la semilla solo cambia si algo falla.
+3. Filtro de siempre (texto, ruido, cortes) **más el control de tono** (`control_tono.py`): ±1 st respecto del clip,
+   2,2-3,1 palabras/s, pausa interna ≤ 1 s, melodía de 3,5-8,5 st.
+4. Se elige la serie más pareja, no la mejor toma suelta, y se iguala el nivel de cada frase (`monta.py`).
+5. Una toma buena puede ser el clip del tono siguiente, siempre comparada con la huella original para no derivar.
+
+## Tonos que hacen falta
+
+Deducidos de los guiones de social-manage, video-generator, music-generator y el Portal; ninguno tiene catálogo.
+
+| Tono | Para qué | Ritmo |
+|---|---|---|
+| `lectura` | Páginas del Portal | el actual |
+| `cuenta` | Presentación, taller, devlog: primera persona, tranquilo, humor seco | 2,5-2,8 |
+| `guia` | Tutorial y demo: instrucciones claras | 2,3-2,6 |
+| `dato` | Versiones, cifras, interno: sobrio | 2,5-2,8 |
+| `sereno` | Comercial, sin sonar a anuncio | 2,2-2,5 |
+
+Los ritmos por tono son una propuesta por validar; solo `cuenta` se ha probado (P-cd3xz3).
+
+## Fuentes
+
+- Clonado con muestra o solo huella: <https://deepwiki.com/dffdeeq/Qwen3-TTS-streaming/3.3-voice-cloning-modes>
+- Riesgo de titubeos copiados y cortes: <https://github.com/QwenLM/Qwen3-TTS/discussions/279>
+- Voces propias con temperatura 0,7: <https://lucumr.pocoo.org/2026/10/29/qwen3-custom-voices/>

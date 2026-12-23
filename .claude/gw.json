@@ -26,6 +26,7 @@
   "protectedBranch": "main",
   "pushToProtected": "pr",
   "install": [],
+  "checkWrapper": "sh -c 'if command -v gvrun >/dev/null; then exec gvrun hold cpu --app gvoice -- \"$@\"; fi; exec \"$@\"' sh",
   "check": [
     "bash -n .githooks/pre-commit",
     "bash -n .githooks/pre-push",

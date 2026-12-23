@@ -365,7 +365,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-41
 - Refs: A-e1w94y
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Pongo en .claude/gw.json el checkWrapper de gvrun, para que el check espere turno de CPU (aviso A-e1w94y de galivelop-runtime)?
 - Recommendation: sí: el flujo instalado ya lo admite y sin gvrun corre igual; a cambio, un push puede esperar turno
+- Answer: sí
+- Answered: 2026-12-23

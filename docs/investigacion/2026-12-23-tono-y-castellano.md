@@ -63,6 +63,16 @@ aprobado de oído), su texto exacto, el muestreo fijo (modelo, temperatura) y su
 - Resultado de P-cd3xz3: 9 de 9 frases pasan, desviación de tono entre frases de unos 0,3 st y saltos de menos de 1 st.
   Hicieron falta 24 tomas para 9 frases, casi todas repetidas por chasquidos o por elegir la serie más pareja.
 
+### El inglés, con el mismo método
+
+Misma huella, clip propio en inglés (19,5 s de un audio ya aprobado) y temperatura 0,6. Entre frases: desviación 0,18 st y salto
+máximo 0,61 st. 33 tomas para 9 frases.
+
+- El límite de ritmo del castellano no vale tal cual: 22 audios ingleses aprobados van de 2,7 a 3,1 pal/s, y las frases 3 y 8 se
+  quedaron en 3,3-3,4 (toma sin recortar) con cinco semillas cada una. La semilla no frena una frase; está por oír si molesta.
+- El filtro rechazaba «a hundred and seventy» porque el reconocedor escribe «170». Ahora, si hay cifras y no casa, transcribe
+  otra vez sin permitirlas.
+
 ## Tonos que hacen falta
 
 Deducidos de los guiones de social-manage, video-generator, music-generator y el Portal; ninguno tiene catálogo.

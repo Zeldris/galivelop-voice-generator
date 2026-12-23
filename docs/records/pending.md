@@ -129,6 +129,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Leves de la revisión de bloque f17fbf9-0.4.1 (2026-11-26), sin arreglar: `effects.py` ~189 un fallo de `os.replace` sale como `effects.failed` («ffmpeg ha fallado») aunque ffmpeg terminó bien (código propio `effects.write_failed`); `order-model.js` `isAbsolutePath` acepta `C:\…` y el servidor es Linux, y el comentario de `buildOrder` no lista `absolute`; `voice.schema.json` ~95 no prohíbe `sampling` en la rama de muestra ni obliga a campos pese a decir «todos los campos rellenos».
 - Leves de la revisión de bloque de 0.4.x (2026-12-01), sin arreglar:
   - `checks.py`: sin tope de duración al cargar el WAV.
+- **P-k4f7q6, leves de la revisión de `666636b` (2026-12-23), sin arreglar:** `gvoice/status.py`: `model` sale del perfil
+  y la configuración de quien pregunta, no de los del trabajador, y no dice si ya está cargado (que el trabajador lo
+  apunte al arrancar el motor); `worker` da `false` cuando `worker_alive()` no puede saberlo; `_url` puede dar otro
+  programa que escuche en `127.0.0.1` con el mismo puerto si la interfaz está en `::1`; un registro de grun con `roles`
+  no iterable revienta. `instalar.sh`, `put_launcher`: escribe sin temporal (disco lleno: lanzador vacío y sin marca) y,
+  sin `HOME`, corta la instalación entera.
 - **B10, leves de la revisión (2026-12-15):** `cotovia.transcribe(timeout=inf/NaN)` lanza `OverflowError`/`ValueError` o no vence (solo `verifier.check` lo normaliza); `cotovia` importa las privadas `_kill_group`/`_signal_group` de `verifier` (mejor un módulo común); falta un test del `finally` con SIGKILL tras una salida normal con un hijo vivo; `communicate()` tras el kill no tiene plazo si un nieto hizo `setsid`; el test compara con `.resolve()` y el código usa `abspath`. Con `timeout_s` infinito, `verifier.check` usa el plazo del lote sin avisar.
 - **B8, leves de la revisión (2026-12-15):**
   - `gvoice/ui/mock/api-mock.js` `undo` y `take-card.js`/`compare-view.js` `audio.load()` sin test del DOM (el DOM falso no modela `load`); el simulador no puede forzar una toma, así que `forcedReason` solo existe en datos de prueba.

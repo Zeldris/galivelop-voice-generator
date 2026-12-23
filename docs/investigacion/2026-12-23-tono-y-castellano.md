@@ -122,7 +122,7 @@ persona los oye mejor que los viejos (la presencia sube menos de 1 dB). `06-avan
 enteras; en partes de 35 palabras como máximo pasó con 4 tomas para 3 partes. Es el valor por defecto con `clara`.
 Entre su primera y su segunda parte el tono saltaba 1,2 st, por encima del límite de 1 del método. Desde entonces `lote.py` mide el
 tono de cada parte (`tandas/f0.py`) y, si dos seguidas se separan más de `SALTO_ST` (1), repite la que más se aleja del clip. Con
-tres tomas más de la primera parte, el salto máximo queda en 0,73 st.
+tres tomas más de la primera parte, el salto máximo queda en 0,73 st. La persona lo aprobó de oído ese mismo día.
 
 ## El filtro, a volumen fijo
 

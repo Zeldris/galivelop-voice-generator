@@ -97,6 +97,17 @@ Los ritmos por tono son una propuesta por validar; solo `cuenta` se ha probado (
 Aprobados por la persona el 2026-12-23 (Q-40) y consultados ese día a social-manage (P-p4xmyh), video-generator (P-7twa5d) y
 music-generator (P-b6ap4x) antes de grabar los clips.
 
+### Lo que contestaron (2026-12-23)
+
+- **social-manage** (P-p4xmyh, cerrada): sirven los cinco y no falta ninguno. `cuenta` para presentación, taller y Tarkor; `guia` para
+  demos y tutoriales; `dato` para versiones y cifras; `sereno` para comerciales de galivelop.com; `lectura` no lo usan. Primero `cuenta`
+  y `guia`. Cada pedido llevará la línea `tono: …`. Calculan la duración con el ritmo más 1,2 s entre frases y piden los ritmos
+  definitivos cuando estén validados.
+- **music-generator** (P-b6ap4x): sirven los cinco. Propone, sin haberlo oído con la voz: `lectura` sin música; `cuenta` lo-fi a 70-80
+  BPM; `guia` colchón y arpegio escaso a 70-80; `dato` colchón con pulso hacia 80; `sereno` vals hacia 92. Baja la música quien monta,
+  18 LU por debajo de la voz. Le ayuda recibir el tono, el texto, la frase importante, la duración total del vídeo y si habrá golpes.
+- **video-generator** (P-7twa5d): sin contestar.
+
 ## La receta, en el generador del Portal
 
 Desde el 2026-12-23 (Q-39) `tandas/lote.py` usa por defecto la receta aprobada (`RECETA=clara`). `RECETA=huella` recupera la de antes

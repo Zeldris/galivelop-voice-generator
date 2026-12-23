@@ -104,6 +104,12 @@ para seguir una tanda ya empezada, como la del vídeo de apertura (P-y9gw47). Ca
 generador se niega a mezclarlas, porque no suenan igual. Por lo mismo, un trozo nuevo dentro de una página vieja del Portal puede
 notarse: esa página se regenera entera o sigue con la receta vieja.
 
+Prueba con tres trozos de `galivelop-shared-dealer` ya publicados: `01-cabecera` y `04-afondo` pasan con una y dos tomas, y la
+persona los oye mejor que los viejos (la presencia sube menos de 1 dB). `06-avance`, de 86 palabras, dio chasquidos en las 4 tomas
+enteras; en partes de 35 palabras como máximo pasó con 4 tomas para 3 partes. Es el valor por defecto con `clara`.
+Entre su primera y su segunda parte el tono salta 1,2 st, por encima del límite de 1 del método: `lote.py` pasa el filtro de siempre
+pero aún no aplica el control de tono al elegir las partes. Pendiente de añadir.
+
 ## Fuentes
 
 - Clonado con muestra o solo huella: <https://deepwiki.com/dffdeeq/Qwen3-TTS-streaming/3.3-voice-cloning-modes>

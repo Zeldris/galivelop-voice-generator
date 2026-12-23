@@ -335,3 +335,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Aceptar: es copiar la skill; el motivo de marca se propone aparte
 - Answer: aceptar
 - Answered: 2026-12-23
+
+## Q-38
+- Refs: P-66ewt9
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Qué motivo (lo único que se mueve en todos los vídeos del proyecto) va en docs/marca.md? a) la onda se dibuja de izquierda a derecha con el audio real que suena; b) una línea del guion se estira y se vuelve la onda de esa frase; c) varias tomas apiladas como ondas: las descartadas se aplanan y queda la elegida
+- Recommendation: a: concreta lo que la marca ya dice («la onda como dato») y es un dato real

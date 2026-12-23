@@ -342,3 +342,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-23
 - Question: ¿Qué motivo (lo único que se mueve en todos los vídeos del proyecto) va en docs/marca.md? a) la onda se dibuja de izquierda a derecha con el audio real que suena; b) una línea del guion se estira y se vuelve la onda de esa frase; c) varias tomas apiladas como ondas: las descartadas se aplanan y queda la elegida
 - Recommendation: a: concreta lo que la marca ya dice («la onda como dato») y es un dato real
+
+## Q-39
+- Refs: P-cd3xz3
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿La receta nueva (1.7B, clip claro, temperatura 0,6) pasa a ser la del castellano en los próximos pedidos?
+- Recommendation: Sí, si el oído lo confirma en presentacion-es.wav
+
+## Q-40
+- Refs: P-cd3xz3
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Se aprueban los cinco tonos: lectura, cuenta, guia, dato y sereno?
+- Recommendation: Sí a los cinco; un clip por tono, empezando por cuenta y lectura

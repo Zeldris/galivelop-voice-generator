@@ -51,6 +51,18 @@ aprobado de oído), su texto exacto, el muestreo fijo (modelo, temperatura) y su
 4. Se elige la serie más pareja, no la mejor toma suelta, y se iguala el nivel de cada frase (`monta.py`).
 5. Una toma buena puede ser el clip del tono siguiente, siempre comparada con la huella original para no derivar.
 
+## Lo que enseñó el primer montaje
+
+- **NISQA puntúa peor lo que suena más alto.** La misma toma, solo con más volumen, pasa de 4,67 (a −23 LUFS) a 3,85 (a
+  −16). Los límites se calibraron con audios a unos −23 LUFS: `juzga.sh` mide ya una copia a ese nivel. Falta
+  comprobar y arreglar lo mismo en el filtro de siempre (`pending.md`).
+- **El limitador resta calidad** (hasta 0,16 de NISQA a igual volumen): `monta.py` solo aplica ganancia y se queda en unos −18 LUFS.
+- **El reconocedor pierde el final en audios de más de un minuto:** el montaje se juzga frase por frase, cortada del
+  archivo unido, más los cortes sobre el conjunto.
+- Los límites de ritmo son para tomas sin recortar; con los bordes recortados la misma toma sube unas 0,3 palabras/s.
+- Resultado de P-cd3xz3: 9 de 9 frases pasan, desviación de tono entre frases de unos 0,3 st y saltos de menos de 1 st.
+  Hicieron falta 24 tomas para 9 frases, casi todas repetidas por chasquidos o por elegir la serie más pareja.
+
 ## Tonos que hacen falta
 
 Deducidos de los guiones de social-manage, video-generator, music-generator y el Portal; ninguno tiene catálogo.

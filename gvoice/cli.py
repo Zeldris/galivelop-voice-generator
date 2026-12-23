@@ -4,7 +4,8 @@ Copiado de gimg@fa1076e (D7); adaptado a gvoice (D9, D10): sin perfiles, composi
 los pedidos son ``voice`` o ``line`` y se identifican por proyecto + clave.
 
 Exit codes: 0 ok, 1 a `GvoiceError` or an unexpected error (the message goes to stderr), 2 usage error, 130
-interrupted; ``take replay`` is 0 for the same audio, 1 for different audio and 2 for an error. ``--json`` prints the data instead of text; ``--lang`` picks the language of the messages."""
+interrupted; ``take replay`` is 0 for the same audio, 1 for different audio and 2 for an error; ``status`` is 0 when the
+interface runs and 1 when it does not. ``--json`` prints the data instead of text; ``--lang`` picks the language of the messages."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, i18n,
                limits, listening, machine_lock, models, orders, phonetics, projects, queue, replay, schema,
-               script_store, server, sheet, worker)
+               script_store, server, sheet, status, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -135,6 +136,7 @@ def _build(lang: str) -> argparse.ArgumentParser:
          opt("--out", "cli.arg.bench_out"))
     leaf(top, "ui", "cli.cmd.ui", opt("--port", "cli.arg.port", type=int, default=server.DEFAULT_PORT),
          opt("--host", "cli.arg.host", default="127.0.0.1"))
+    leaf(top, "status", "cli.cmd.status")
     leaf(top, "work", "cli.cmd.work", opt("--once", "cli.arg.once", action="store_true"))
     g = group(top, "fx", "cli.cmd.fx")
     leaf(g, "apply", "cli.cmd.fx_apply", arg("chain", "cli.arg.fx_chain"), arg("src", "cli.arg.fx_src"),
@@ -629,10 +631,30 @@ def _run(args, out: _Out) -> int:
             out.line("cli.out.fx_applied", dst=args.dst, name=chain["name"])
     elif cmd == "ui":
         return server.serve(args.port, args.host, out.lang)
+    elif cmd == "status":
+        return _status(out)
     elif cmd == "work":
         handled = worker.run(once=args.once, lang=out.lang)
         out.data({"processed": handled}) if out.as_json else out.line("cli.out.processed", count=handled)
     return 0
+
+
+def _status(out: _Out) -> int:
+    report = status.collect()
+    job, model = report["job"], report["model"]
+    if out.as_json:
+        out.data(report)
+    else:
+        if report["running"]:
+            out.line("cli.out.status_running", url=out.none(report["url"]), pid=report["pid"],
+                     since=out.none(report["startedAt"]))
+        else:
+            out.line("cli.out.status_stopped")
+        out.line("cli.out.status_worker_on" if report["worker"] else "cli.out.status_worker_off")
+        if job:
+            out.line("cli.out.status_job", id=job["id"], kind=job["kind"], project=job["project"], order=job["order"],
+                     since=out.none(job["since"]), model=out.none(model and model["name"]))
+    return 0 if report["running"] else 1
 
 
 @contextlib.contextmanager

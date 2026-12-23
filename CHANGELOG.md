@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `gvoice status`: whether the interface runs (exit 0) or not (exit 1), with the worker, the job and the model in progress; `--json` gives `gvoice.status/1` (`docs/api.md`).
+- `instalar.sh` writes the `gvoice` launcher in `~/.local/bin`; `--only-cli` writes only that. A `gvoice` it did not write is left alone.
+
 ### Fixed
 
 - A locale that is not known now fails as an error with code `order.locale_unknown` (texts in Spanish and English) instead of a bare `ValueError`.

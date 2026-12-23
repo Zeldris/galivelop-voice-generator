@@ -20,8 +20,12 @@ Details, decisions D1-D19 and exit criteria in [`docs/plan.md`](docs/plan.md) (S
 ```sh
 bash instalar.sh               # builds CPU and Vulkan, downloads the models, checks they start (no root)
 bash instalar.sh --dry-run     # prints the commands without running them; also `--cpu-only` and `--skip-models`
+bash instalar.sh --only-cli    # only the `gvoice` launcher in ~/.local/bin; the normal install writes it too
 export GVOICE_ENGINE=qwentts   # or {"engine": "qwentts"} in config.json
 ```
+
+With the launcher, `gvoice …` is `python3 -m gvoice …` from any folder; a `gvoice` the installer did not write is left
+alone, with a warning.
 
 On SteamOS (no compiler) it builds with the Flatpak SDK `org.freedesktop.Sdk//25.08` (`flatpak --user`, D17); inside a
 Flatpak it uses that compiler and probes the binaries on the host; on other distributions, `cmake`, `g++` and `git`.
@@ -40,6 +44,7 @@ python3 -m gvoice choose <project> narrator 1        # fixes the voice and queue
 python3 -m gvoice attempt new <project> narrator     # another take; also `mark`, `note`
 python3 -m gvoice undo <project> narrator            # back to the previous reference
 python3 -m gvoice queue list                         # also `queue cancel <entry>`
+python3 -m gvoice status                             # whether the interface runs (exit 0) or not (1), and the job in progress; with `--json`, `gvoice.status/1` (`docs/api.md`)
 python3 -m gvoice models verify                       # also `list` and `fetch` (downloads what is missing); `--engine qwentts`
 python3 -m gvoice bench --devices Vulkan0,cpu       # times design, print and produce with the engine and writes `bench.md` (the bench table) in `<data>/bench/<date>/`; also `--models`, `--steps`, `--seed`, `--out`
 python3 -m gvoice fx apply lectura voice.wav clean.wav   # cleans a reading voice (denoise, dereverb, silence trim, -16 LUFS) with ffmpeg; the first argument is a preset or a path to a `.json` chain; `--json` prints the filter used

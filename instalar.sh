@@ -2,6 +2,7 @@
 # Instala el motor real (qwentts.cpp) para galivelop-voice-generator (D17). Sin root. Idempotente. bash 3.2.
 #
 # Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run] [--help]
+#      bash instalar.sh --only-cli [--dry-run] pone solo el lanzador `gvoice` en ~/.local/bin (el modo normal también)
 #      bash instalar.sh --verif [--dry-run]    instala solo el filtro de tomas (verif/) en <datos>/engine/verif:
 #      venv, NISQA (pesos CC BY-NC-SA 4.0), DNSMOS y el reconocedor de fonemas. GVOICE_VERIF_PYTHON elige el Python del venv (en
 #      flatpak, uno del anfitrión: el venv se crea y se llena allí).
@@ -43,6 +44,7 @@ CPU_ONLY=0
 SKIP_MODELS=0
 DRY=0
 VERIF=0
+ONLY_CLI=0
 
 # --- idioma de los mensajes ----------------------------------------------------------------------------------
 UI_LANG=es
@@ -63,7 +65,9 @@ usage() {
     cat <<'USAGE'
 Usage: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
        bash instalar.sh --verif [--dry-run]
+       bash instalar.sh --only-cli [--dry-run]
 
+  --only-cli      write only the `gvoice` launcher in ~/.local/bin (the normal install writes it too)
   --cpu-only      build only the CPU version (no Vulkan)
   --skip-models   do not download or verify the models (`python3 -m gvoice models fetch`)
   --dry-run       print every command ("DRY-RUN: ..." lines) without running it or touching the disk or the network
@@ -75,7 +79,9 @@ USAGE
     cat <<'USAGE'
 Uso: bash instalar.sh [--cpu-only] [--skip-models] [--dry-run]
        bash instalar.sh --verif [--dry-run]
+       bash instalar.sh --only-cli [--dry-run]
 
+  --only-cli      pone solo el lanzador `gvoice` en ~/.local/bin (la instalación normal también lo pone)
   --cpu-only      compila solo la versión CPU (sin Vulkan)
   --skip-models   no baja ni verifica los modelos (`python3 -m gvoice models fetch`)
   --dry-run       imprime cada orden (líneas "DRY-RUN: ...") sin ejecutarla ni tocar disco ni red
@@ -95,6 +101,7 @@ while [ $# -gt 0 ]; do
     --skip-models) SKIP_MODELS=1 ;;
     --dry-run) DRY=1 ;;
     --verif) VERIF=1 ;;
+    --only-cli) ONLY_CLI=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "instalar.sh: $(m 'opción desconocida' 'unknown option'): $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -113,6 +120,43 @@ run() {
 }
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+have python3 || die "$(m "falta python3 (lo necesita gvoice)" "python3 is missing (gvoice needs it)")"
+
+# --- lanzador (como el de gvig) ------------------------------------------------------------------------------
+LAUNCHER_MARK="Escrito por instalar.sh (gvoice)."
+
+# Escribe ~/.local/bin/gvoice; sale con 1, sin tocarlo, si ahí hay algo que no escribió este script.
+put_launcher() {
+  local dir="${HOME:?}/.local/bin" file text
+  file="$dir/gvoice"
+  text="$(printf '#!/bin/sh\n# %s Written by instalar.sh.\nPYTHONPATH=%s"${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m gvoice "$@"' \
+    "$LAUNCHER_MARK" "$(python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$ROOT")")"
+  if [ -L "$file" ] || { [ -e "$file" ] && ! { [ -f "$file" ] && grep -qF "$LAUNCHER_MARK" "$file"; }; }; then
+    echo "$PREFIX_TAG $(m "aviso: $file no lo escribió instalar.sh; no se toca" \
+                          "warning: $file was not written by instalar.sh; it is left alone")" >&2
+    return 1
+  fi
+  if [ -x "$file" ] && [ "$(cat "$file")" = "$text" ]; then
+    say "$(m "el lanzador $file ya estaba al día" "the launcher $file was already up to date")"
+  elif [ "$DRY" = 1 ]; then
+    say "$(m "escribiría el lanzador $file (desde $ROOT)" "would write the launcher $file (from $ROOT)")"
+  else
+    # con `put_launcher || …` no vale `set -e` aquí dentro
+    { mkdir -p "$dir" && printf '%s\n' "$text" > "$file" && chmod 755 "$file"; } || return 1
+    say "$(m "lanzador escrito: $file" "launcher written: $file")"
+  fi
+  case ":$PATH:" in
+    *":$dir:"*) ;;
+    *) say "$(m "aviso: $dir no está en PATH; añade a ~/.profile: export PATH=\"\$HOME/.local/bin:\$PATH\"" \
+                "warning: $dir is not in PATH; add to ~/.profile: export PATH=\"\$HOME/.local/bin:\$PATH\"")" ;;
+  esac
+}
+
+if [ "$ONLY_CLI" = 1 ]; then
+  put_launcher || exit 1
+  exit 0
+fi
 
 # --- entorno (en el ámbito principal: un `die` aquí aborta el script) ---------------------------------------------
 if [ -n "${GVOICE_INSTALL_ENV:-}" ]; then
@@ -141,7 +185,6 @@ case "${GVOICE_INSTALL_SPIRV:-}" in
 esac
 
 # --- catálogo y rutas (una sola fuente: gvoice) --------------------------------------------------------------
-have python3 || die "$(m "falta python3 (lo necesita gvoice)" "python3 is missing (gvoice needs it)")"
 INFO="$(cd "$ROOT" && python3 -c '
 from gvoice import models, paths
 c = models.load("qwentts")
@@ -393,6 +436,7 @@ if [ "$CPU_ONLY" = 0 ]; then
 fi
 
 for b in "${BUILT[@]}"; do smoke "$ENGINE/$b"; done
+put_launcher || true   # el motor ya está: un lanzador ajeno no estropea la instalación
 
 if [ "$SKIP_MODELS" = 0 ]; then
   say "$(m modelos models) -> gvoice models fetch"

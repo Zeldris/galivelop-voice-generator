@@ -1,7 +1,9 @@
 """instalar.sh (D17): the commands it would run (--dry-run) per environment, and a real run with fake tools."""
 import hashlib
+import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -23,6 +25,7 @@ def install(args, env_kind=None, extra=None, data=None, path=None, script=SCRIPT
         env.pop(key, None)
     env["LANG"] = "es_ES.UTF-8"  # the messages follow the locale; the tests check the Spanish ones unless they set it
     env["GVOICE_DATA_HOME"] = str(data)
+    env["HOME"] = str(Path(data).parent / "home")  # the launcher goes to ~/.local/bin: never to the real one
     if env_kind:
         env["GVOICE_INSTALL_ENV"] = env_kind
     if path:
@@ -168,6 +171,12 @@ class DryRunTests(unittest.TestCase):
         skipped = "\n".join(self.dry("--skip-models"))
         self.assertNotIn("models fetch", skipped)
         self.assertNotIn("models verify", skipped)
+
+    def test_the_launcher_is_announced_and_not_written(self):
+        result = install(["--dry-run"], "native", None, self.data)
+        home = self.data.parent / "home"
+        self.assertIn(f"escribiría el lanzador {home / '.local/bin/gvoice'}", result.stdout)
+        self.assertFalse(home.exists())
 
     def test_final_message_says_how_to_activate_the_engine(self):
         result = install(["--dry-run"], "native", None, self.data)
@@ -375,6 +384,79 @@ class VerifTests(unittest.TestCase):
         self.assertIn("resolve/", (self.log / "curl.log").read_text())
 
 
+class LauncherTests(unittest.TestCase):
+    """The ``gvoice`` launcher (P-k4f7q6): `--only-cli` writes it and nothing else."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.launcher = self.base / "home" / ".local" / "bin" / "gvoice"
+
+    def only_cli(self, *args, extra=None, **kw):
+        return install(["--only-cli", *args], None, extra, self.base / "data", **kw)
+
+    def test_it_runs_gvoice_from_any_folder(self):
+        result = self.only_cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.base / "data").exists(), "--only-cli builds and downloads nothing")
+        env = dict(os.environ, GVOICE_DATA_HOME=str(self.base / "data"), GALIVELOP_STATE_HOME=str(self.base / "state"))
+        env.pop("PYTHONPATH", None)
+        ran = subprocess.run([str(self.launcher), "--json", "status"], capture_output=True, text=True, env=env, cwd=self.base)
+        self.assertEqual(ran.returncode, 1, ran.stderr)
+        self.assertEqual(json.loads(ran.stdout)["schema"], "gvoice.status/1")
+
+    def test_a_folder_with_a_quote_and_spaces(self):
+        root = self.base / "it's a $HOME copy"
+        root.mkdir()
+        shutil.copy(SCRIPT, root)
+        for name in ("gvoice", "grun"):
+            (root / name).symlink_to(ROOT / name)
+        result = self.only_cli(script=root / "instalar.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ran = subprocess.run([str(self.launcher), "--help"], capture_output=True, text=True, cwd=self.base)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+
+    def test_a_second_run_leaves_it_and_an_old_one_is_rewritten(self):
+        self.only_cli()
+        good = self.launcher.read_text()
+        self.assertIn("ya estaba al día", self.only_cli().stdout)
+        self.launcher.write_text(good.replace(str(ROOT), "/old/place"))
+        self.assertEqual(self.only_cli().returncode, 0)
+        self.assertEqual(self.launcher.read_text(), good)
+
+    def test_a_file_or_link_of_someone_else_is_left_alone(self):
+        self.launcher.parent.mkdir(parents=True)
+        self.launcher.write_text("#!/bin/sh\necho mine\n")
+        result = self.only_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no lo escribió instalar.sh", result.stderr)
+        self.assertEqual(self.launcher.read_text(), "#!/bin/sh\necho mine\n")
+        self.launcher.unlink()
+        self.launcher.symlink_to(self.base / "nowhere")
+        self.assertEqual(self.only_cli().returncode, 1)
+        self.assertTrue(self.launcher.is_symlink())
+
+    def test_a_failed_write_is_not_announced_as_done(self):
+        self.launcher.parent.parent.mkdir(parents=True)
+        self.launcher.parent.write_text("a file where the folder should be")
+        result = self.only_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("mkdir", result.stderr)
+        self.assertNotIn("lanzador escrito", result.stdout)
+
+    def test_it_warns_when_the_folder_is_not_in_path(self):
+        self.assertIn("no está en PATH", self.only_cli().stdout)
+        path = f"{self.launcher.parent}:{os.environ['PATH']}"
+        self.assertNotIn("no está en PATH", self.only_cli(path=path).stdout)
+
+    def test_dry_run_writes_nothing(self):
+        result = self.only_cli("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"escribiría el lanzador {self.launcher}", result.stdout)
+        self.assertFalse((self.base / "home").exists())
+
+
 class FakeToolsTests(unittest.TestCase):
     """A real run (no --dry-run) with fake git/cmake/g++ on the PATH: what reaches the tools, and idempotence."""
 
@@ -408,6 +490,16 @@ class FakeToolsTests(unittest.TestCase):
         self.assertIn("-DCMAKE_INSTALL_RPATH=$ORIGIN", args)
         self.assertIn("GVOICE_ENGINE=qwentts", result.stdout)
         self.assertIn(f"checkout {CATALOG['commit']}", (self.log / "git.log").read_text())
+        self.assertTrue(os.access(self.data.parent / "home" / ".local" / "bin" / "gvoice", os.X_OK))
+
+    def test_a_foreign_launcher_does_not_stop_the_engine_install(self):
+        launcher = self.data.parent / "home" / ".local" / "bin" / "gvoice"
+        launcher.parent.mkdir(parents=True)
+        launcher.write_text("mine")
+        result = self.run_install("--cpu-only")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no lo escribió instalar.sh", result.stderr)
+        self.assertEqual(launcher.read_text(), "mine")
 
     def test_second_run_does_not_clone_again(self):
         self.assertEqual(self.run_install("--cpu-only").returncode, 0)

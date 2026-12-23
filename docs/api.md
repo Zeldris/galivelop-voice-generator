@@ -93,3 +93,28 @@ implementa; hasta entonces `gvoice ui` responde 501 (`api.not_implemented`) a to
   toma. `undo` hacia una toma `forced` se acepta sin `--force` mientras el motivo sea el que se guardó en `forcedReason`;
   si el motivo cambió, o la toma está `forced` sin `forcedReason`, se rechaza con `order.undo_unchecked` o
   `order.undo_failed`, como cualquier otra.
+
+## Estado por la línea de órdenes: `gvoice --json status` (P-k4f7q6)
+
+Para saber si la interfaz corre y qué está haciendo sin hablar HTTP (lo usa Galivelop Terminal). Sale con **0** si la
+interfaz (`gvoice ui`) corre y con **1** si no, y en los dos casos escribe el informe. Es una lectura pura: no crea
+archivos, no toma candados, no recupera la cola y no espera. Todas las claves están siempre; lo que no se sabe es `null`.
+Misma forma que `gvig.status/1` (`gimg --json serve --status`) en lo que comparten.
+
+```json
+{"schema": "gvoice.status/1", "running": true, "pid": 4242, "url": "http://127.0.0.1:8765", "port": 8765,
+ "startedAt": "2026-12-23T10:00:00Z", "version": "0.3.0", "worker": true,
+ "model": {"name": "1.7b-voicedesign", "memoryBytes": null},
+ "job": {"id": 12, "kind": "voice", "project": "portal", "order": "narrator", "since": "2026-12-23T10:05:00Z",
+         "progress": null}}
+```
+
+| Clave | Qué es |
+|---|---|
+| `running`, `pid`, `url`, `port`, `startedAt` | La interfaz de esta misma carpeta de datos, según el registro de `grun`. `url` sin barra final |
+| `version` | La de gvoice instalada, que es la que responde a la orden; `null` si la interfaz no corre |
+| `worker` | Si hay un trabajador vivo. Hasta F4 es otro proceso (`gvoice work`): puede ser `true` con `running: false` |
+| `job` | El trabajo en marcha o `null`. `kind`: `voice`, `line`, `prints` (huellas) o `check` (filtro). `progress` es hoy siempre `null`: el motor no lo dice |
+| `model` | El modelo de voz del trabajo mientras tiene la máquina; `null` si espera su turno, en `check` o sin trabajo (el motor es un proceso por trabajo: entre dos no queda nada en memoria). `memoryBytes` es siempre `null`: el motor no lo dice |
+
+Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al revés: sus pids son de otro espacio.

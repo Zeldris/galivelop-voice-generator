@@ -284,17 +284,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-32
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Qué toma va para la prueba del vídeo: 1, 2, 3 o una mezcla por escenas (8, 9, 10)?
 - Recommendation: La que mejor suene de oído; las tres pasan el filtro
+- Answer: toma 3 entera
+- Answered: 2026-12-23
 
 ## Q-33
 - Refs: P-gsgy85, P-5v9dav, P-qt0yf6, P-nehp8e
-- Status: open
+- Status: answered
 - Asked: 2026-12-23
 - Question: ¿Valen los 23 audios en castellano de entrega-2026-12-23?
 - Recommendation: Escucharlos con escuchar-es.m3u y decir solo los que no valgan
+- Answer: sí, valen los 23
+- Answered: 2026-12-23
 
 ## Q-34
 - Refs: P-k4f7q6

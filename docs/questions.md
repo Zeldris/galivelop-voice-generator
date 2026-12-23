@@ -275,7 +275,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-31
 - Refs: P-gsgy85
-- Status: open
+- Status: answered
 - Asked: 2026-12-15
 - Question: ¿Aceptas P-gsgy85 (Portal: inicio/05-participa con la despedida «Gracias por escuchar», en es, gl y en)? a) aceptar y generar ya b) aceptar y dejar las listas preparadas, sin lanzar el motor c) rechazar
 - Recommendation: a) aceptar y generar ya: es solo inicio/05-participa con la despedida; a ritmo de la tanda del 2026-12-14, unos 30 minutos de motor en la Deck, más la escucha
+- Answer: a
+- Answered: 2026-12-23

@@ -1,11 +1,31 @@
 """NISQA y NISQA-TTS por tramos. Pesos NISQA: CC BY-NC-SA 4.0, uso interno de comprobación (no se distribuyen).
 
-Copiado de <datos>/engine/verif/nisqa_eval.py (sha256 5d4ea152, 2026-12-10)."""
+Copiado de <datos>/engine/verif/nisqa_eval.py (sha256 5d4ea152, 2026-12-10); `loudness` y `leveled` son de aquí."""
 import csv
 import os
+import re
 import subprocess
 import sys
 import tempfile
+
+TARGET_LUFS = -23.0  # NISQA puntúa peor la misma toma si suena más alto (4,67 a -23 LUFS, 3,85 a -16; 2026-12-23)
+
+
+def loudness(wav):
+    """LUFS integrados; -70 o menos si es silencio o dura menos de lo que ebur128 sabe medir."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-nostdin", "-i", str(wav), "-af", "ebur128", "-f", "null", "-"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, timeout=300).stderr
+    return float(re.findall(r"\bI:\s*(-?(?:[\d.]+|inf|nan)) LUFS", err)[-1])
+
+
+def leveled(wav, folder):
+    """Copia de `wav` en `folder` a TARGET_LUFS, solo con ganancia; en coma flotante, para que subirla no la recorte."""
+    level = loudness(wav)
+    gain = TARGET_LUFS - level if level > -70 else 0.0
+    out = os.path.join(folder, "nivel.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(wav), "-af", "volume=%.2fdB" % gain,
+                    "-c:a", "pcm_f32le", out], check=True, timeout=300)
+    return out
 
 
 def evaluate(wav, nisqa_dir, timeout=1800):
@@ -22,7 +42,7 @@ def evaluate(wav, nisqa_dir, timeout=1800):
             if len(cuts) > 1 and len(x) - cuts[-1] < 3 * sr: cuts.pop()
             for k, s in enumerate(cuts):
                 e = cuts[k + 1] if k + 1 < len(cuts) else len(x); p = f"{T}/{i:04d}-{k:02d}.wav"
-                sf.write(p, x[s:e], sr); rows.append((p, w, round(s / sr, 1)))
+                sf.write(p, x[s:e], sr, subtype="FLOAT"); rows.append((p, w, round(s / sr, 1)))
         with open(f"{T}/t.csv", "w", newline="") as f:
             c = csv.writer(f); c.writerow(["deg"]); c.writerows([[r[0]] for r in rows])
         res = {}

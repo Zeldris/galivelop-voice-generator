@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Take filter: NISQA now always hears the take at −23 LUFS. It scored the same take up to 0.8 lower just for being louder.
 - A locale that is not known now fails as an error with code `order.locale_unknown` (texts in Spanish and English) instead of a bare `ValueError`.
 - `gvoice ui` no longer dies after «listening» when the data folder cannot be resolved (no `HOME`, or a relative `GVOICE_DATA_HOME` with the current folder deleted).
 - The load time of a `split` line is 0 ms when every part reports 0, not «unknown».

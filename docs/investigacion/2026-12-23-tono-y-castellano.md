@@ -54,8 +54,8 @@ aprobado de oído), su texto exacto, el muestreo fijo (modelo, temperatura) y su
 ## Lo que enseñó el primer montaje
 
 - **NISQA puntúa peor lo que suena más alto.** La misma toma, solo con más volumen, pasa de 4,67 (a −23 LUFS) a 3,85 (a
-  −16). Los límites se calibraron con audios a unos −23 LUFS: `juzga.sh` mide ya una copia a ese nivel. Falta
-  comprobar y arreglar lo mismo en el filtro de siempre (`pending.md`).
+  −16). Los límites se calibraron con audios a unos −23 LUFS: `juzga.sh` mide ya una copia a ese nivel. El
+  filtro de siempre hacía lo mismo y ya está arreglado (ver «El filtro, a volumen fijo»).
 - **El limitador resta calidad** (hasta 0,16 de NISQA a igual volumen): `monta.py` solo aplica ganancia y se queda en unos −18 LUFS.
 - **El reconocedor pierde el final en audios de más de un minuto:** el montaje se juzga frase por frase, cortada del
   archivo unido, más los cortes sobre el conjunto.
@@ -106,7 +106,9 @@ music-generator (P-b6ap4x) antes de grabar los clips.
 - **music-generator** (P-b6ap4x): sirven los cinco. Propone, sin haberlo oído con la voz: `lectura` sin música; `cuenta` lo-fi a 70-80
   BPM; `guia` colchón y arpegio escaso a 70-80; `dato` colchón con pulso hacia 80; `sereno` vals hacia 92. Baja la música quien monta,
   18 LU por debajo de la voz. Le ayuda recibir el tono, el texto, la frase importante, la duración total del vídeo y si habrá golpes.
-- **video-generator** (P-7twa5d): sin contestar.
+- **video-generator** (P-7twa5d, cerrada): sirven los cinco. `cuenta` para presentación y taller; `guia` para demo y tutorial; `dato` para
+  versión, cifra e interno; `sereno` para comercial y marca; `lectura` no la usan. Un solo archivo por vídeo, con sus pausas. Los
+  tiempos por frase son imprescindibles; los de cada palabra ayudarían, en un archivo aparte. Se ajusta la imagen, no la voz.
 
 ## La receta, en el generador del Portal
 
@@ -121,6 +123,16 @@ enteras; en partes de 35 palabras como máximo pasó con 4 tomas para 3 partes. 
 Entre su primera y su segunda parte el tono saltaba 1,2 st, por encima del límite de 1 del método. Desde entonces `lote.py` mide el
 tono de cada parte (`tandas/f0.py`) y, si dos seguidas se separan más de `SALTO_ST` (1), repite la que más se aleja del clip. Con
 tres tomas más de la primera parte, el salto máximo queda en 0,73 st.
+
+## El filtro, a volumen fijo
+
+Desde el 2026-12-23, `verif/nisqa_eval.py` y su copia de `<datos>/engine/verif/` miden NISQA sobre una copia a −23 LUFS, la mediana de los
+castellanos aprobados (−23,3). La misma toma a −23,5 y a −16,5 LUFS da ahora 5,083 y 5,082.
+
+Los límites no cambian. Repetidos con los 593 tramos del corpus de juicios, ya igualados, el percentil 5 de los aprobados sale casi
+igual (`mos:media` 4,34 en vez de 4,35; `col:media` 4,25). Los 73 gallegos rechazados siguen rechazados. De 48 castellanos aprobados
+pasan 41 en vez de 43: `galivelop-workflow/01-cabecera` y `toveriai/07-avance` se quedan a 0,004 de `col:media`. Los rechazados por la
+interpretación siguen pasando NISQA (9 de 10), como antes: NISQA no mide la interpretación.
 
 ## Fuentes
 

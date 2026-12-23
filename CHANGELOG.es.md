@@ -16,6 +16,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Filtro de tomas: NISQA oye siempre la toma a −23 LUFS. Puntuaba hasta 0,8 menos la misma toma solo por sonar más alto.
 - Un locale desconocido falla ahora como un error con código `order.locale_unknown` (textos en español e inglés) y no como un `ValueError` sin traducir.
 - `gvoice ui` ya no muere tras «escuchando» cuando no se puede resolver la carpeta de datos (sin `HOME`, o `GVOICE_DATA_HOME` relativo con la carpeta actual borrada).
 - El tiempo de carga de una línea partida (`split`) es 0 ms cuando todos sus trozos dicen 0, no «desconocido».

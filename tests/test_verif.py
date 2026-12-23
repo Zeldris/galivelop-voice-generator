@@ -4,11 +4,15 @@ import ast
 import io
 import json
 import os
+import math
 import re
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -18,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "verif"))
 
 import gvoice_check  # noqa: E402
+import nisqa_eval  # noqa: E402
 import wer  # noqa: E402
 
 SCRIPT = ROOT / "verif" / "gvoice_check.py"
@@ -221,6 +226,41 @@ class DecisionTests(Base):
                                       ("gl", "no 2017", "no dous mil dezasete"),
                                       ("en", "in 2017", "in twenty seventeen")):
             self.assertEqual(wer.wer_report(spoken, written, lang)["wer"], 0, lang)
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+class NisqaLevelTests(Base):
+    """NISQA scores a louder copy of the same take lower: it must always hear it at the calibration level."""
+
+    def tone(self, amplitude, seconds=2):
+        path = self.dir / ("tono %s.wav" % amplitude)
+        with wave.open(str(path), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(24000)
+            out.writeframes(b"".join(struct.pack("<h", round(32767 * amplitude * math.sin(2 * math.pi * 1000 * n / 24000)))
+                                     for n in range(24000 * seconds)))
+        return str(path)
+
+    def heard_level(self, wav):
+        """Loudness of the file `Backend.nisqa` hands to the model."""
+        home = self.dir / "verif"
+        for name in ("run_predict.py", "weights/nisqa.tar", "weights/nisqa_tts.tar"):
+            (home / "nisqa" / name).parent.mkdir(parents=True, exist_ok=True)
+            (home / "nisqa" / name).touch()
+        with mock.patch.dict(os.environ, GVOICE_VERIF_HOME=str(home)), \
+                mock.patch.object(nisqa_eval, "evaluate", side_effect=lambda path, *_: nisqa_eval.loudness(path)):
+            return gvoice_check.Backend().nisqa(wav)
+
+    def test_nisqa_hears_every_take_at_the_same_level(self):
+        for amplitude in (0.02, 0.1, 0.9):
+            wav = self.tone(amplitude)
+            before = Path(wav).read_bytes()
+            self.assertAlmostEqual(self.heard_level(wav), nisqa_eval.TARGET_LUFS, delta=0.2, msg=amplitude)
+            self.assertEqual(Path(wav).read_bytes(), before)  # the take itself is not touched
+
+    def test_silence_keeps_its_level(self):
+        self.assertLessEqual(self.heard_level(self.tone(0)), -70)
 
 
 class ModulesTests(unittest.TestCase):

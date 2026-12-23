@@ -112,8 +112,10 @@ class Backend:
         folder = verif_home() / "nisqa"
         for name in ("run_predict.py", "weights/nisqa.tar", "weights/nisqa_tts.tar"):
             need(folder / name, "nisqa", "NISQA")
+        need_ffmpeg("nisqa")
         import nisqa_eval
-        return nisqa_eval.evaluate(wav, str(folder), TIMEOUT)
+        with tempfile.TemporaryDirectory() as tmp:
+            return nisqa_eval.evaluate(nisqa_eval.leveled(wav, tmp), str(folder), TIMEOUT)
 
     def dnsmos(self, wav):
         model = need(verif_home() / "dnsmos" / "sig_bak_ovr.onnx", "dnsmos", "DNSMOS model")

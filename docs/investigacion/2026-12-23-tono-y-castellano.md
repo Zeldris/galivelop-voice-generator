@@ -73,6 +73,13 @@ máximo 0,61 st. 33 tomas para 9 frases.
 - El filtro rechazaba «a hundred and seventy» porque el reconocedor escribe «170». Ahora, si hay cifras y no casa, transcribe
   otra vez sin permitirlas.
 
+### Dos eses que se funden
+
+La persona aprobó los dos idiomas salvo «nuestros son»: la voz dice una sola ese (95 ms) para las dos palabras, y pasó igual en
+las 6 tomas con el texto tal cual. El filtro no lo ve, porque el reconocedor escribe bien las dos palabras. Con una coma escrita
+solo para el motor salen dos eses en las 4 tomas; el silencio que añade (~220 ms) se recorta a ~100 ms. `junta.py` mide la
+separación. Pendiente: avisar en el guion de una palabra acabada en «s» seguida de otra que empieza por «s».
+
 ## Tonos que hacen falta
 
 Deducidos de los guiones de social-manage, video-generator, music-generator y el Portal; ninguno tiene catálogo.

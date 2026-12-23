@@ -281,3 +281,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) aceptar y generar ya: es solo inicio/05-participa con la despedida; a ritmo de la tanda del 2026-12-14, unos 30 minutos de motor en la Deck, más la escucha
 - Answer: a
 - Answered: 2026-12-23
+
+## Q-32
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Qué toma va para la prueba del vídeo: 1, 2, 3 o una mezcla por escenas (8, 9, 10)?
+- Recommendation: La que mejor suene de oído; las tres pasan el filtro
+
+## Q-33
+- Refs: P-gsgy85, P-5v9dav, P-qt0yf6, P-nehp8e
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Valen los 23 audios en castellano de entrega-2026-12-23?
+- Recommendation: Escucharlos con escuchar-es.m3u y decir solo los que no valgan
+
+## Q-34
+- Refs: P-k4f7q6
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Se acepta la orden de estado de gvoice en JSON y el lanzador instalado en ~/.local/bin?
+- Recommendation: Aceptar: Terminal la espera y es código pequeño
+
+## Q-35
+- Refs: P-y8sxsb
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Se acepta que los AppImage vivan en ~/Desktop/galivelop-apps/ con el icono de cada app?
+- Recommendation: Aceptar: basta anotarlo como regla hasta que haya AppImage
+
+## Q-36
+- Refs: P-x4ncn6
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Se acepta usar gmod como fuente de los modelos y la máquina de gvoice?
+- Recommendation: Aceptar, pero para una versión posterior: toca motores y perfiles
+
+## Q-37
+- Refs: P-66ewt9
+- Status: open
+- Asked: 2026-12-23
+- Question: ¿Se acepta montar la skill de vídeo gw-media-video 0.3.1?
+- Recommendation: Aceptar: es copiar la skill; el motivo de marca se propone aparte

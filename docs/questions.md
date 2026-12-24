@@ -371,3 +371,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: el flujo instalado ya lo admite y sin gvrun corre igual; a cambio, un push puede esperar turno
 - Answer: sí
 - Answered: 2026-12-23
+
+## Q-42
+- Refs: P-shas8r
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se acepta P-shas8r (Portal): regrabar el 02-vistazo de Image Generator 0.15 en es, gl y en?
+- Recommendation: Sí: son 3 audios y el Portal los espera; el castellano, con la receta de la página vieja o regenerando la página entera, para que no se note el cambio
+
+## Q-43
+- Refs: P-hwnbx4
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se acepta P-hwnbx4 (social-manage): la frase de la fragua con otra voz, en dos lecturas, y dos parejas antes/después para LinkedIn?
+- Recommendation: Sí, antes del 12 de enero: las parejas ya están grabadas; la frase de la fragua pide una voz que no sea la del Portal, y esa hay que elegirla de oído
+
+## Q-44
+- Refs: P-p3rf98
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se acepta P-p3rf98 (social-manage): una frase en inglés a -23 y -16 LUFS con sus notas de NISQA?
+- Recommendation: Sí, antes del 8 de enero: seis tomas de una frase en inglés y cuatro notas del filtro
+
+## Q-45
+- Refs: P-59774g
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se acepta P-59774g (anime-generator): un JSON con los tiempos de cada palabra y sonido junto al audio?
+- Recommendation: Sí, sin fecha y detrás de lo demás: es un contrato nuevo de gvoice; primero, una prueba de precisión de los tiempos por palabra y por sonido

@@ -414,3 +414,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-24
 - Question: ¿Qué clip vale para cada tono (escucha/entrega-2026-12-24-clips/): cuenta-1 o cuenta-2, y guia-1 o guia-2?
 - Recommendation: Elegir de oído una de cada; si guia suena igual que cuenta, grabarla otra vez con un guion de frases más cortas, para que baje el ritmo
+
+## Q-47
+- Refs: P-shas8r
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se aprueban de oído los tres 02-vistazo de Image Generator (escucha/entrega-2026-12-24-portal/)?
+- Recommendation: Sí, si «probar a mano» (es) y «bandexa» (gl) se oyen bien

@@ -421,3 +421,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-24
 - Question: ¿Se aprueban de oído los tres 02-vistazo de Image Generator (escucha/entrega-2026-12-24-portal/)?
 - Recommendation: Sí, si «probar a mano» (es) y «bandexa» (gl) se oyen bien
+
+## Q-48
+- Refs: P-p3rf98
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Se aprueba de oído la frase en inglés para social-manage (escucha/social-2027-01-c2/)?
+- Recommendation: Sí, si «exactly» se oye bien y no falta ninguna sílaba

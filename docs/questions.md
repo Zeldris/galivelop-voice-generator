@@ -428,3 +428,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-24
 - Question: ¿Se aprueba de oído la frase en inglés para social-manage (escucha/social-2027-01-c2/)?
 - Recommendation: Sí, si «exactly» se oye bien y no falta ninguna sílaba
+
+## Q-49
+- Refs: P-hwnbx4
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Vale la voz de la fragua, con sus dos lecturas (escucha/social-2027-01-hwnbx4/entrega/fragua-1.wav y fragua-2.wav)?
+- Recommendation: Llevar las dos a social-manage si la voz te encaja con quien lleva la fragua; si no, hay otras cuatro voces grabadas y filtradas

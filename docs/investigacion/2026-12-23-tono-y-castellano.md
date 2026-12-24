@@ -39,6 +39,22 @@ Siete recetas, tres textos y dos semillas (7 y 11): 6 tomas por receta. «Baile�
 El filtro completo solo se ha pasado a las tomas de P-cd3xz3, no a las 42 de esta tabla (se paró a mitad por
 duración); con 6 tomas por receta, las diferencias pequeñas no significan nada.
 
+### Ampliación con 24 tomas por receta (2026-12-24)
+
+Para P-hwnbx4 se grabaron seis semillas más por texto con A y F (3, 5, 13, 21, 23 y 29); todo en
+`escucha/social-2027-01-hwnbx4/parejas/` (`mas.sh`, `varia.py`, `criba.sh`).
+
+| Medida | A | F |
+|---|---|---|
+| Salto medio de tono entre dos tomas de la misma frase (st) | 0,71 | 0,47 |
+| Salto máximo (st) | 2,26 | 1,51 |
+| Tomas sin defectos en la criba (cortes, chasquidos, tono y NISQA) | 5 de 24 | 17 de 24 |
+
+- **La mejora del tono es menor que la de la tabla de arriba:** un tercio, no la mitad, y no es segura (permutación,
+  p ≈ 0,10; el intervalo del 95 % del cociente F/A va de 0,42 a 1,17). En `guia` no mejora (0,46 → 0,56).
+- **Lo que sí cambia mucho es cuántas tomas valen.**
+- **Con F, las semillas 7 y 11 dan chasquidos** (5 de 6 tomas; con las otras seis, 2 de 18). Conviene no empezar por ellas.
+
 ## Método propuesto
 
 Un **tono** es una carpeta con cuatro cosas: clip de referencia de la misma voz (15-20 s, limpio, ecualizado y

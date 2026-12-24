@@ -435,3 +435,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-24
 - Question: ¿Vale la voz de la fragua, con sus dos lecturas (escucha/social-2027-01-hwnbx4/entrega/fragua-1.wav y fragua-2.wav)?
 - Recommendation: Llevar las dos a social-manage si la voz te encaja con quien lleva la fragua; si no, hay otras cuatro voces grabadas y filtradas
+
+## Q-50
+- Refs: P-hwnbx4
+- Status: open
+- Asked: 2026-12-24
+- Question: ¿Qué pareja antes/después va al vídeo de LinkedIn (escucha/social-2027-01-hwnbx4/entrega/pareja-1-* o pareja-2-*)?
+- Recommendation: La pareja 1, que es la que más cambia de tono (1,0 semitonos frente a 0,6)

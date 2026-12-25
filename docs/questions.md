@@ -506,5 +506,5 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: P-y9gw47
 - Status: open
 - Asked: 2026-12-25
-- Question: Narrador de Tarkor: a) la persona se graba haciendo de orco y se clona, b) narra un hombre castellano de voz grave (Sharvard; muestra filtrada en `<datos>/proyectos/tarkor/narrador-2026-12-25/escucha4/`) y el orco solo grita, c) la lectora ya grabada, d) orco por conversión de timbre: la primera pareja (`escucha5/`) rechazada, «fumetas», «personas mayores»; por oír 1 cuerpo o 2 hondo (`escucha6/`)
-- Recommendation: d1. Si ninguna de las dos convence, a: que la persona se grabe 15-20 s haciendo de orco; es lo único que da a la vez garganta de orco y castellano, y el resultado sonará a su voz
+- Question: Narrador de Tarkor: a) la persona se graba haciendo de orco y se clona, b) narra un hombre castellano de voz grave (Sharvard; muestra filtrada en `<datos>/proyectos/tarkor/narrador-2026-12-25/escucha4/`) y el orco solo grita, c) la lectora ya grabada, d) orco por conversión de timbre: la primera pareja (`escucha5/`) rechazada, «fumetas», «personas mayores»; la segunda (`escucha6/`) también, «robotiza» y «la base sigue siendo la misma»; vía cerrada
+- Recommendation: a: que la persona se grabe 15-20 s haciendo de orco; es lo único que da a la vez garganta de orco y castellano, y el resultado sonará a su voz

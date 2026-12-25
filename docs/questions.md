@@ -486,7 +486,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-56
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué voz de orco narra el vídeo de Tarkor (<datos>/proyectos/tarkor/narrador-2026-12-25/escucha/): 1, 2, 3, 4 o ninguna?
 - Recommendation: La que suene a alguien que lo cuenta de cerca; si ninguna sigue siendo el orco elegido, se diseñan más clips calmados. Con la elegida se graban las escenas 3 a 5 enteras, en dos lecturas
+- Answer: Ninguna: la mejor es la 4 y aun así mala. Suenan a español latinoamericano, no a castellano, y demasiado limpias: ni a orco ni graves
+- Answered: 2026-12-25
+
+## Q-57
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Qué versión del narrador orco vale (<datos>/proyectos/tarkor/narrador-2026-12-25/escucha3/): 1 (ronco), 2 (hondo) o ninguna?
+- Recommendation: La que suene más a orco sin que cueste entenderla; con ella se graban las escenas 3 a 5 enteras, en dos lecturas. Si aún suena poco a orco, decir si falta grave o falta ronquera

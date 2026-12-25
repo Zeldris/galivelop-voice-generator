@@ -145,9 +145,9 @@ class PeaksTest(unittest.TestCase):
     def test_a_minute_of_48khz_stereo_is_fast(self):
         data = struct.pack("<2h", 1000, -2000) * (48000 * 60)
         p = self.wav(data, "long.wav", chans=2, rate=48000)
-        t0 = time.perf_counter()
+        t0 = time.process_time()  # CPU time: a busy machine must not fail it
         r = pk.peaks(p, 400)
-        self.assertLess(time.perf_counter() - t0, 1.0)  # ~0.2 s (~0.85 s on the Deck); the per-frame loop took ~1.3 s
+        self.assertLess(time.process_time() - t0, 1.0)  # ~0.2 s (~0.85 s on the Deck); the per-frame loop took ~1.3 s
         self.assertEqual((r["audioMs"], r["peaks"][0], len(r["peaks"])), (60000, 0.061, 400))  # 2000/32768 = 0.0610
 
     def test_n_limits_have_a_clear_message(self):

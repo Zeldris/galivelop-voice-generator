@@ -474,3 +474,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, hoy: son 3 trozos cortos y el plazo es el 31. Si gustan las tomas de tristeza de la Q-52, la escena 3 se graba también con ese clip
 - Answer: Sí, organizado con gvrun
 - Answered: 2026-12-25
+
+## Q-55
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Qué lectura de las escenas 3 a 5 de Tarkor vale (escucha/entrega-2026-12-25-video/): A, B o ninguna?
+- Recommendation: Elegir una de oído; si la escena 3 no suena triste o todo va deprisa, no entregarla y grabar otra lectura más lenta, con el clip de tristeza de la Q-52 si gusta

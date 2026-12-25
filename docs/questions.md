@@ -477,7 +477,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-55
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué lectura de las escenas 3 a 5 de Tarkor vale (escucha/entrega-2026-12-25-video/): A, B o ninguna?
 - Recommendation: Elegir una de oído; si la escena 3 no suena triste o todo va deprisa, no entregarla y grabar otra lectura más lenta, con el clip de tristeza de la Q-52 si gusta
+- Answer: Ninguna: gusta la lectura, pero la voz de la lectora es demasiado limpia para narrar esta historia; prefiere la voz del orco macho
+- Answered: 2026-12-25
+
+## Q-56
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Qué voz de orco narra el vídeo de Tarkor (<datos>/proyectos/tarkor/narrador-2026-12-25/escucha/): 1, 2, 3, 4 o ninguna?
+- Recommendation: La que suene a alguien que lo cuenta de cerca; si ninguna sigue siendo el orco elegido, se diseñan más clips calmados. Con la elegida se graban las escenas 3 a 5 enteras, en dos lecturas

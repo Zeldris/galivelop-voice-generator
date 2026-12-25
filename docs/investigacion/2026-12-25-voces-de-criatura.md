@@ -1,0 +1,114 @@
+# Voces de criatura que narran en castellano (P-y9gw47, 2026-12-25)
+
+**Pregunta:** ¿cómo se consigue una voz de orco (y después de demonio, duende o gigante) que narre y actúe en castellano de
+España, se pueda publicar y salga de la Steam Deck o de una GPU alquilada un rato?
+
+**Contexto:** cinco rondas del narrador orco rechazadas de oído el 2026-12-25 (Q-55 a Q-58): voz latina y limpia, «Darth
+Vader», «fumetas», «personas mayores», «robotiza». La persona no se graba.
+
+Marcas: **Oficial** (creador, licencia, artículo) · **Comunidad** · **Estimación** (deducción, sin medir) · **No encontrado**.
+Las páginas se leyeron con una herramienta que resume: antes de pagar o publicar, leer la licencia en el original.
+
+## Resumen
+
+1. **Una voz de criatura son tres cosas: garganta, acento e interpretación.** Las cinco rondas cambiaron la garganta sobre
+   una lectura tranquila de persona. El oficio lo hace al revés: parte de una interpretación que ya suena a criatura y la
+   procesa poco.
+2. **La interpretación puede salir del propio motor.** Los orcos aprobados nacieron de una descripción, sin conversión. Falta
+   pedirles que hablen con fuerza en vez de gritar, y quedarse con las tomas que dicen las zetas.
+3. **Orden de prueba:** A, criba de orcos hablados y clonado con la mejor toma; B, ZONOS3-Mini, que admite fonemas; C,
+   ElevenLabs, para llegar al 31 de diciembre si A y B fallan.
+4. No encontrado: un motor de uso comercial que demuestre a la vez garganta de criatura, zeta castellana e interpretación.
+   Hay que oírlo.
+
+## El método, igual para cualquier criatura
+
+1. **Ficha:** quién es, tamaño, edad «en plena fuerza», ánimo y manera de hablar. Un demonio o un duende cambian la ficha.
+2. **Diseño:** muchas tomas cortas **habladas y proyectadas** con el modelo que diseña voces. Ni grito ni susurro: el clon
+   hereda la manera de hablar de su referencia.
+3. **Criba automática:** zetas, texto, cortes, calidad y «orco, no anciano» (abajo). La persona oye solo dos o tres.
+4. **Clonado con códigos:** la toma elegida, con su texto, es la referencia de todas las frases. Copia garganta, acento y
+   actitud a la vez; con el lector castellano ya copió acento y voz. Una referencia por ánimo.
+5. **Acabado suave, solo si hace falta:** tamaño, aspereza regular y gruñidos **entre** frases, no debajo del habla.
+
+El diseño seguido de clonado es el flujo que documenta el propio Qwen3-TTS (Oficial,
+[README](https://github.com/QwenLM/Qwen3-TTS), Apache-2.0).
+
+### Lo que dice el oficio
+
+- David Farmer (El Señor de los Anillos) alterna animal y humano **en secuencia**, evita bajar o ralentizar mucho porque quita
+  energía, y si algo no funciona suele cambiar la base (Oficial, [entrevista](https://designingsound.org/2010/09/30/david-farmer-special-the-lord-of-the-rings-exclusive-interview/) y
+  [otra](https://designingsound.org/2010/09/03/david-farmer-special-exclusive-interview/)).
+- Los orcos de Los Anillos de Poder se doblaron enteros y llevan «un poco de cambio de tono» (Oficial,
+  [SlashFilm](https://www.slashfilm.com/1065447/the-rings-of-power-supervising-sound-editor-reveals-motifs-and-behind-the-scenes-secrets-exclusive-interview)).
+- Lo áspero se percibe más grande y agresivo ([Anikin 2021](https://doi.org/10.1098/rspb.2021.0872)) y la aspereza que asusta
+  modula entre 30 y 150 Hz ([Arnal 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4562283)) (Oficial).
+
+### Orco o anciano ronco: lo que tiene que medir el filtro
+
+El filtro dio por buenas las rondas 4 y 5 y el oído no. La aspereza sola no los separa: la tienen los dos. Rasgos (Estimación,
+apoyada en [PMC10339270](https://pmc.ncbi.nlm.nih.gov/articles/PMC10339270) para la voz mayor); los umbrales no están
+publicados y se calibran con las cuatro voces aprobadas frente a `escucha5/` y `escucha6/`:
+
+| Rasgo | Orco | Anciano o lector tranquilo |
+|---|---|---|
+| Esfuerzo (energía de 1-5 kHz frente a 0-1 kHz) | alto | bajo |
+| Sílabas por segundo, sin pausas | 3,5-5 | menos, con pausas largas |
+| Temblor de tono e intensidad (3-12 Hz) | bajo | alto |
+| Aspereza | regular (subarmónicos) | al azar, con soplo |
+| Formantes | bajos (garganta larga) | normales |
+
+### Acabado por criatura (Estimación, sin oír; siempre por debajo de lo rechazado)
+
+| Criatura | Formantes | Tono | Aspereza | Capas |
+|---|---|---|---|---|
+| Orco | ×0,88-0,93 | 0 a -2 st | f0/2, 30-50 % | gruñido de animal en las pausas |
+| Demonio | ×0,85-0,90 | -2 a -4 st | f0/3, 20-40 % | copia una octava abajo muy baja, susurro |
+| Duende | ×1,12-1,20 | +3 a +5 st | a ratos | risas y chasquidos en las pausas |
+| Gigante | ×0,78-0,85 | -3 a -5 st | 10-30 % | respiración grave entre frases |
+
+La aspereza regular se hace con ANGUS (Oficial, [arXiv 2008.11241](https://arxiv.org/abs/2008.11241)), que cabe en la
+biblioteca estándar.
+
+## Caminos y su prueba más barata
+
+Los tiempos son Estimación. Todos se juzgan primero con el filtro y después de oído.
+
+| | Prueba | Coste | Se descarta si |
+|---|---|---|---|
+| **A. Criba de orcos hablados** | 72 tomas (3 fichas × 2 textos con muchas zetas × 12 semillas); clonar las escenas 3 a 5 con las mejores | 0 €, nada que instalar, 1-2 h de GPU | menos de 5 tomas con las zetas, o el clon sesea en más del 10 % |
+| **B. ZONOS3-Mini** ([ficha](https://huggingface.co/Zyphra/ZONOS3-Mini), pesos Apache-2.0) | clonar un orco aprobado con la zeta escrita en fonemas y ejes de emoción y textura | 0 €, 2-4 h, instala motor, Rust y CMake | zetas por debajo de 9 de 10, robótico, no se reconoce al orco o más de 5 veces el tiempo real |
+| **C. ElevenLabs** ([precios](https://elevenlabs.io/pricing)) | diseño de voz gratis, pidiendo «español europeo»; la descripción está abajo | 0 € la prueba, 6 $/mes para publicar; cuenta de la persona | no suena a orco o sesea |
+
+- **Si A da la voz pero no las zetas:** con 5 minutos o más de tomas buenas, un ajuste fino (LoRA) en una GPU alquilada; una
+  4090 cuesta 0,89 $/h ([RunPod](https://www.runpod.io/pricing)), 1-3 $ por intento (Estimación). El acento de base resiste
+  (Comunidad).
+- **B sin comprobar:** la calidad en castellano, que el símbolo θ esté entre los suyos y que compile con Vulkan en la Deck.
+- **C es un atajo, no el método:** su [política de uso](https://elevenlabs.io/use-policy) prohíbe usar su audio para mejorar
+  cualquier modelo de IA, así que no sirve de referencia para Qwen (interpretación propia) y todo habría que generarlo allí.
+  El audio del plan gratis no se publica.
+- **Más atrás:** VoxCPM2 y CosyVoice3 con [audio.cpp](https://github.com/0xShug0/audio.cpp); una hora de H100 (unos 3 $) con
+  [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small), que admite etiquetas como «growling with rage»; un actor para
+  60-90 s, 100-300 € más IVA (Estimación).
+
+### Descripción para la prueba C
+
+```
+Native Spanish from Spain, español europeo de Castilla (sin rasgos de español latinoamericano), studio quality. Male orc, adult in his prime, not elderly. A brutal war chief who narrates and acts. Gruff, menacing, proud. Very deep, thick chest voice with a rough, raspy, guttural texture and a wet growl at the end of phrases. Steady pacing with clear diction; distinct "z" and "c" sounds as in Castile, never seseo. Sounds like a huge non-human creature, not a clean announcer.
+```
+
+## Cerrado, no repetir
+
+- Voz de mujer bajada con gruñido por efecto; retoques de efectos sobre una lectura tranquila.
+- Conversión de timbre (OpenVoice V2) sobre el lector Sharvard, hacia cualquier actor. Seed-VC y RVC solo cambian la garganta:
+  no se prueban sin una fuente ya interpretada.
+- Que la persona se grabe.
+- Pesos no comerciales: Vevo y Vevo2, Voxtral, Higgs, Fish, OmniVoice. Hume cerró su voz el 2026-11-13.
+- Paquetes de sonido de [Sonniss](https://sonniss.com/gdc-bundle-license/), [A Sound Effect](https://www.asoundeffect.com/license-agreement/) y los
+  de orcos de itch.io vistos: sirven como sonido directo, pero prohíben usarlos con IA.
+
+## No encontrado
+
+- Un corpus de hombre castellano **actuado** con licencia comercial: solo hay lecturas.
+- Las cadenas de efectos, con cifras, de Warcraft, Skyrim, Diablo o Baldur's Gate 3.
+- Un precedente de forzar θ en Qwen3-TTS tocando sus códigos.

@@ -10,10 +10,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   límite de melodía más abierto; (4) si gusta, marcas por frase en el guion (`[broma]`, `[miedo]`). Broma, sorpresa y
   alivio, con frases de P-y9gw47; enfado, miedo y tristeza, inventadas; al lado, la misma frase como sale hoy. Riesgo:
   perder la voz o el acento. Plan B: actuación humana y conversión de voz.
-  **Medido el 2026-12-25:** el filtro suspende por NISQA el miedo, la tristeza y la rotunda, y por un clic las dos bromas; pero
-  también suspende la lectura de hoy en miedo, tristeza y broma. Está calibrado con lectura neutra: si la persona da por
-  buena una toma con emoción que suspende, se recalibra con ella; no se afloja antes. El enfado más vivo (`d101-s3`, `d102`) sube
-  de 9 a 13 semitonos y se aleja de la voz de la lectora (huella 0,95-0,96, frente a 0,99); la broma apenas cambia de tono.
+  **Medido el 2026-12-25:** pasan 12 de 40 tomas: broma 4 de 8, miedo, tristeza y rotunda 2 de 8, enfado y sorpresa 1 de 4.
+  La lectura de hoy también suspende a menudo (broma, miedo y tristeza con la semilla 3): el filtro está calibrado con lectura
+  neutra. Si la persona da por buena una toma que suspende, se recalibra con ella; no se afloja antes. El enfado más vivo sube
+  de 9 a 13 semitonos y se aleja de la lectora (huella 0,95-0,96, frente a 0,99), como `miedo-d101-s7` (0,973) y
+  `tristeza-d102-s3` (0,966, voz mucho más grave). La broma es la que menos cambia.
 - **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
   `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
 - **Tono en `gvoice` (2026-12-23):** llevar al verificador el control de tono y el juicio por frases (`docs/investigacion/2026-12-23-tono-y-castellano.md`).

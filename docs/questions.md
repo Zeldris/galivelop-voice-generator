@@ -468,7 +468,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-54
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Grabo ya las escenas 3 a 5 del guion nuevo del vídeo de Tarkor («Grito mi nombre»), en castellano y en dos lecturas, o sigue parado el vídeo?
 - Recommendation: Sí, hoy: son 3 trozos cortos y el plazo es el 31. Si gustan las tomas de tristeza de la Q-52, la escena 3 se graba también con ese clip
+- Answer: Sí, organizado con gvrun
+- Answered: 2026-12-25

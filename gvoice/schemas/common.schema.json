@@ -28,6 +28,11 @@
       ],
       "description": "Base (cloning) model used to produce lines."
     },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of a file, in lowercase hexadecimal."
+    },
     "seed": {
       "type": "integer",
       "minimum": 0,

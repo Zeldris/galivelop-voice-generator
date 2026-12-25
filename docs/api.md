@@ -127,9 +127,9 @@ Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al re
 gvoice timings <audio> --language es|en (--text "..." | --text-file <archivo>) [--out <archivo>]
 ```
 
-Alinea un texto conocido con su audio terminado y escribe, de forma atómica, `<audio sin extensión>.timings.json` junto
-al audio (o en `--out`); con `--json`, además el documento en stdout. Sale con 0, con 1 si hay un error (no se escribe
-nada), 2 si la orden está mal escrita y 130 si se corta. Necesita el reconocedor del filtro (`instalar.sh --verif`) y
+Alinea un texto conocido con su audio terminado y escribe, de forma atómica, `<audio>.timings.json` (con su extensión:
+`toma.wav.timings.json`) junto al audio (o en `--out`); con `--json`, además el documento en stdout. Sale con 0, con 1 si
+hay un error (no se escribe nada), 2 si la orden está mal escrita y 130 si se corta. Necesita el reconocedor del filtro (`instalar.sh --verif`) y
 espeak-ng; espera su turno de máquina como `gvoice audit`. Esquema: `gvoice/schemas/timings.schema.json`. Ejemplos:
 `examples/timings-es.json` y `examples/timings-en.json`, cada uno con su WAV.
 
@@ -152,20 +152,9 @@ una misma toma son archivos distintos y cada uno pide los suyos.
 
 ### Precisión medida
 
-Error del **inicio** (docs/investigacion/2026-12-25-tiempos-por-sonido.md):
-
-| Verdad | Qué | n | Mediana | p90 | ≤ 20 ms | ≤ 40 ms | ≤ 80 ms |
-|---|---|---|---|---|---|---|---|
-| TIMIT, a mano, mitad reservada | sonidos, en | 2421 | 7 ms | 37 ms | 78 % | 91 % | 99 % |
-| TIMIT, a mano, mitad reservada | palabras, en | 701 | 8 ms | 47 ms | 74 % | 87 % | 97 % |
-| Sintetizador espeak-ng, no oclusivas | sonidos, es | 261 | 6 ms | 27 ms | 81 % | 97 % | 100 % |
-| Sintetizador espeak-ng, no oclusivas | sonidos, en | 224 | 6 ms | 26 ms | 87 % | 95 % | 98 % |
-| Lectora, /s/ localizada por su energía aguda | inicio, es | 119 | 5 ms | 11 ms | 98 % | 99 % | 100 % |
-| Lectora, /s/ localizada por su energía aguda | inicio, en | 77 | 7 ms | 22 ms | 90 % | 95 % | 100 % |
-
-En castellano no hay marcas humanas: sus cifras son de habla sintética y de las eses de la lectora (de 154 eses, 119
-localizadas; las demás no están medidas). Es peor donde no hay un borde claro: vocal con vocal, y /l/, /ɹ/, /w/ junto a
-vocal. El MP3 frente al WAV está sin medir.
+En el **inicio** de sonidos y palabras, la mediana del error es de 5 a 8 ms y del 88 % al 100 % quedan a 40 ms o menos (en
+castellano, sin marcas humanas: habla sintética y las eses de la lectora). Las cifras, contra qué se midió y dónde es
+peor: [investigacion/2026-12-25-tiempos-por-sonido.md](investigacion/2026-12-25-tiempos-por-sonido.md).
 
 ### Errores
 
@@ -174,8 +163,12 @@ vocal. El MP3 frente al WAV está sin medir.
 | `timings.language` | Idioma que no es `es` ni `en` |
 | `timings.no_words` | El texto no tiene palabras |
 | `timings.text_mismatch` | Se oye menos del 85 % de los sonidos del texto: no es el del audio. Dos palabras cambiadas no se notan |
-| `timings.speech_outside` | Un silencio tiene 0,3 s o más de habla: al texto le falta una parte |
-| `timings.audio_unreadable`, `timings.audio_changed` | El audio no se puede leer, o cambió mientras se analizaba |
+| `timings.speech_outside` | En un hueco entre dos sonidos, o antes o después de todos, el reconocedor oye 2 sonidos o más que no están en el texto: le falta una parte. El mensaje da el segundo en que empieza el hueco |
+| `timings.too_long` | El audio dura más de 600 s |
+| `timings.audio_unreadable`, `timings.audio_changed` | El audio no se puede leer (o no es audio), o cambió mientras se analizaba |
 | `timings.out_is_audio`, `timings.out_unwritable` | La salida es el propio audio, o no se puede escribir |
 | `timings.missing`, `timings.failed`, `timings.timeout`, `timings.bad_output` | El motor (`verif/timings.py`) |
 | `timings.invariant` | Los tiempos calculados no son coherentes y no se guardan |
+
+`timings.speech_outside` no detecta siempre que falte una sola palabra corta: con una palabra quitada del medio salta en
+unos 9 de cada 10 casos probados; con tres, en todos.

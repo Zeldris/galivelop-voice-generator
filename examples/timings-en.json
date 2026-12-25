@@ -260,7 +260,7 @@
   {
    "text": "pilot",
    "startS": 2.43,
-   "endS": 3.165,
+   "endS": 2.925,
    "phones": [
     {
      "phone": "p",
@@ -289,19 +289,19 @@
     {
      "phone": "t",
      "startS": 2.825,
-     "endS": 3.165,
+     "endS": 2.925,
      "heard": true
     }
    ]
   },
   {
    "text": "to",
-   "startS": 3.165,
+   "startS": 3.255,
    "endS": 3.335,
    "phones": [
     {
      "phone": "t",
-     "startS": 3.165,
+     "startS": 3.255,
      "endS": 3.29,
      "heard": true
     },
@@ -590,7 +590,7 @@
   {
    "text": "next",
    "startS": 5.96,
-   "endS": 6.415,
+   "endS": 6.41,
    "phones": [
     {
      "phone": "n",
@@ -619,7 +619,7 @@
     {
      "phone": "t",
      "startS": 6.34,
-     "endS": 6.415,
+     "endS": 6.41,
      "heard": true
     }
    ]
@@ -631,7 +631,11 @@
    "endS": 0.46
   },
   {
-   "startS": 6.415,
+   "startS": 2.925,
+   "endS": 3.255
+  },
+  {
+   "startS": 6.41,
    "endS": 6.64
   }
  ]

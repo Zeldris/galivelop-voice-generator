@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `gvoice timings`: writes next to a finished audio when each word and sound of its text is said (es, en); `gvoice.timings/1` (`docs/api.md`).
+- `gvoice timings`: writes next to a finished audio when each word and sound of its text is said (es, en), in `<audio>.timings.json` (`take.wav.timings.json`); `gvoice.timings/1` (`docs/api.md`).
 - `gvoice status`: whether the interface runs (exit 0) or not (exit 1), with the worker, the job and the model in progress; `--json` gives `gvoice.status/1` (`docs/api.md`).
 - `instalar.sh` writes the `gvoice` launcher in `~/.local/bin`; `--only-cli` writes only that. A `gvoice` it did not write is left alone.
 

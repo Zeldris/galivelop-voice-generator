@@ -4,8 +4,9 @@ It reads the request on stdin and gives every sound 0.1 s, from 0.1 s on, with 0
 ``$FAKE_TIMINGS_DURATION`` (by default, 0.1 s more than the last word). By environment:
 
 * ``FAKE_TIMINGS_UNHEARD=<n>``: the first n sounds are not heard.
-* ``FAKE_TIMINGS_OUTSIDE=<s>``: speech outside the words.
-* ``FAKE_TIMINGS_NO_FIT=1``: ``words`` is null.
+* ``FAKE_TIMINGS_UNWRITTEN=<n>``: n sounds with no text in a gap that starts at 2.46 s.
+* ``FAKE_TIMINGS_ERROR=too_long|unreadable``: that error instead of the result.
+* ``FAKE_TIMINGS_NO_FIT=1``: the text does not fit.
 * ``FAKE_TIMINGS_TOUCH=1``: append a byte to the audio while "analysing" it.
 * ``FAKE_TIMINGS_CRASH=1``: stderr and exit 1.
 * ``FAKE_TIMINGS_HANG=1``: sleep.
@@ -42,9 +43,15 @@ def main():
                 at, n = at + 1, n + 1
             words.append(times)
             at += 2
-        results.append({"id": item["id"], "words": None if env.get("FAKE_TIMINGS_NO_FIT") else words,
-                        "duration_s": float(env.get("FAKE_TIMINGS_DURATION", (at - 1) / 10)),
-                        "outside_speech_s": float(env.get("FAKE_TIMINGS_OUTSIDE", "0"))})
+        flags = [s[2] for w in words for s in w]
+        heard = 0.0 if env.get("FAKE_TIMINGS_NO_FIT") else sum(flags) / len(flags)
+        unwritten = int(env.get("FAKE_TIMINGS_UNWRITTEN", "0"))
+        rejected = heard < item["min_heard"] or unwritten >= item["min_unwritten"]
+        results.append({"id": item["id"], "words": None if rejected else words,
+                        "duration_s": float(env.get("FAKE_TIMINGS_DURATION", (at - 1) / 10)), "heard": heard,
+                        "unwritten": unwritten, "unwritten_at_s": 2.46 if unwritten else 0.0})
+        if env.get("FAKE_TIMINGS_ERROR"):
+            results[-1] = {"id": item["id"], "error": env["FAKE_TIMINGS_ERROR"], "reason": "it is not audio"}
     text = env.get("FAKE_TIMINGS_OUTPUT")
     sys.stdout.write(json.dumps({"version": 1, "results": results, "stats": {}}) if text is None else text)
     return 0

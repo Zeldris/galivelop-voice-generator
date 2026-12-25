@@ -26,7 +26,8 @@ SCRIPT_ENV = "GVOICE_TIMINGS_SCRIPT"
 SCRIPT = recognizer.SCRIPT.parent / "timings.py"
 STOPS = frozenset("p t k b d ɡ tʃ dʒ".split())  # they start at the closure
 MIN_HEARD = 0.85  # share of the sounds heard: below it, the text is not the one of the audio
-MAX_OUTSIDE_S = 0.3  # speech outside the words from which the text does not cover the audio
+MIN_UNWRITTEN = 2  # sounds with no text in one gap from which the text does not cover the audio
+MAX_AUDIO_S = 600
 
 
 class TimingsError(GvoiceError):
@@ -70,10 +71,18 @@ def _result(raw: bytes, words: list) -> dict:
         if len(data["results"]) != 1 or not isinstance(data["results"][0], dict) or data["results"][0].get("id") != "a":
             raise ValueError("expected one result, with the id asked")
         result = data["results"][0]
-        if not (number(result.get("duration_s")) and number(result.get("outside_speech_s")) and "words" in result):
-            raise ValueError("a result needs duration_s, outside_speech_s and words")
+        if "error" in result:
+            if result["error"] not in ("too_long", "unreadable") or not isinstance(result.get("reason"), str):
+                raise ValueError("not an error of the aligner: %.80r" % (result["error"],))
+            return result
+        if not (all(number(result.get(k)) for k in ("duration_s", "heard", "unwritten", "unwritten_at_s"))
+                and "words" in result):
+            raise ValueError("a result needs duration_s, heard, unwritten, unwritten_at_s and words")
         times = result["words"]
-        if times is not None:
+        if times is None:
+            if result["heard"] >= MIN_HEARD and result["unwritten"] < MIN_UNWRITTEN:
+                raise ValueError("no times and no reason for it")
+        else:
             if not (isinstance(times, list) and all(isinstance(w, list) for w in times)
                     and [len(w) for w in times] == [len(w.phones) for w in words]):
                 raise ValueError("the words answered are not the ones asked")
@@ -146,7 +155,8 @@ def run(audio, language: str, text: str, should_cancel: Callable[[], bool] = lam
     words = espeak.transcribe(text, language)
     if not words:
         raise TimingsError("timings.no_words")
-    item = {"id": "a", "audio": os.path.abspath(path), "words": request(words, language)}
+    item = {"id": "a", "audio": os.path.abspath(path), "words": request(words, language), "min_heard": MIN_HEARD,
+            "min_unwritten": MIN_UNWRITTEN, "max_s": MAX_AUDIO_S}
     machine = limits.load_machine()
     with machine_lock.hold(should_cancel, on_wait):
         limits.check_memory(limits.available_memory_mb(), machine)
@@ -157,22 +167,24 @@ def run(audio, language: str, text: str, should_cancel: Callable[[], bool] = lam
     result = _result(raw, words)
     if _sha256(path) != before:
         raise TimingsError("timings.audio_changed", path=str(path))
+    if result.get("error") == "too_long":
+        raise TimingsError("timings.too_long", path=str(path), limit=MAX_AUDIO_S)
+    if result.get("error"):
+        raise TimingsError("timings.audio_unreadable", path=str(path), reason=result["reason"])
+    if result["heard"] < MIN_HEARD:
+        raise TimingsError("timings.text_mismatch", percent=int(100 * result["heard"]), minimum=int(100 * MIN_HEARD))
+    if result["unwritten"] >= MIN_UNWRITTEN:
+        raise TimingsError("timings.speech_outside", seconds="%.1f" % result["unwritten_at_s"])
     times = result["words"]
-    flags = [s[2] for w in times or () for s in w]
-    heard = sum(flags) / len(flags) if flags else 0.0
-    if heard < MIN_HEARD:
-        raise TimingsError("timings.text_mismatch", percent=int(100 * heard), minimum=int(100 * MIN_HEARD))
-    if result["outside_speech_s"] >= MAX_OUTSIDE_S:
-        raise TimingsError("timings.speech_outside", seconds="%.2f" % result["outside_speech_s"])
     document = build(language, path.name, before, words, times, result["duration_s"])
     check(document)
     return document
 
 
 def default_out(audio) -> Path:
-    """``<audio without its extension>.timings.json``."""
+    """``<audio>.timings.json``, with its extension: the WAV and the MP3 of a take do not share it."""
     path = Path(audio).expanduser()
-    return path.with_name(path.stem + ".timings.json")
+    return path.with_name(path.name + ".timings.json")
 
 
 def dumps(document: dict) -> bytes:

@@ -10,12 +10,12 @@
  "words": [
   {
    "text": "En",
-   "startS": 0.27,
+   "startS": 0.3,
    "endS": 0.485,
    "phones": [
     {
      "phone": "e",
-     "startS": 0.27,
+     "startS": 0.3,
      "endS": 0.415,
      "heard": true
     },
@@ -234,7 +234,7 @@
   {
    "text": "web",
    "startS": 2.245,
-   "endS": 2.535,
+   "endS": 2.49,
    "phones": [
     {
      "phone": "w",
@@ -245,31 +245,31 @@
     {
      "phone": "e",
      "startS": 2.35,
-     "endS": 2.46,
+     "endS": 2.44,
      "heard": true
     },
     {
      "phone": "b",
-     "startS": 2.46,
-     "endS": 2.535,
+     "startS": 2.44,
+     "endS": 2.49,
      "heard": true
     }
    ]
   },
   {
    "text": "funcionando",
-   "startS": 2.535,
-   "endS": 3.275,
+   "startS": 2.59,
+   "endS": 3.27,
    "phones": [
     {
      "phone": "f",
-     "startS": 2.535,
-     "endS": 2.62,
+     "startS": 2.59,
+     "endS": 2.625,
      "heard": true
     },
     {
      "phone": "u",
-     "startS": 2.62,
+     "startS": 2.625,
      "endS": 2.67,
      "heard": true
     },
@@ -324,7 +324,7 @@
     {
      "phone": "o",
      "startS": 3.17,
-     "endS": 3.275,
+     "endS": 3.27,
      "heard": true
     }
    ]
@@ -612,7 +612,7 @@
   {
    "text": "probarlo",
    "startS": 6.1,
-   "endS": 6.63,
+   "endS": 6.625,
    "phones": [
     {
      "phone": "p",
@@ -659,7 +659,7 @@
     {
      "phone": "o",
      "startS": 6.53,
-     "endS": 6.63,
+     "endS": 6.625,
      "heard": true
     }
    ]
@@ -668,10 +668,14 @@
  "silences": [
   {
    "startS": 0.0,
-   "endS": 0.27
+   "endS": 0.3
   },
   {
-   "startS": 3.275,
+   "startS": 2.49,
+   "endS": 2.59
+  },
+  {
+   "startS": 3.27,
    "endS": 3.71
   },
   {
@@ -679,7 +683,7 @@
    "endS": 5.695
   },
   {
-   "startS": 6.63,
+   "startS": 6.625,
    "endS": 6.72
   }
  ]

@@ -4,21 +4,24 @@
 
 Lee de stdin::
 
-    {"version": 1, "items": [{"id", "audio", "words": [[sonido, ...], ...]}]}
+    {"version": 1, "items": [{"id", "audio", "words": [[sonido, ...], ...], "min_heard", "min_unwritten", "max_s"}]}
 
 con una lista de sonidos por palabra y por sonido ``{"phone": nombre, "symbols": [...], "stop": bool}``: `symbols` son
 los símbolos del reconocedor que cuentan como ese sonido, sin marcas de acento ni de duración (el plegado es cosa de
 quien llama), `stop` dice si es oclusiva o africada y `phone` solo distingue dos sonidos seguidos iguales. Un símbolo
 que no está en el ``vocab.json`` no cuenta; un sonido sin ninguno puntúa FLOOR. Escribe en stdout::
 
-    {"version": 1, "results": [{"id", "duration_s", "words": [[[inicio_s, fin_s, oído], ...], ...],
-                                "outside_speech_s"}],
+    {"version": 1, "results": [{"id", "duration_s", "words": [[[inicio_s, fin_s, oído], ...], ...], "heard",
+                                "unwritten", "unwritten_at_s"}],
      "stats": {"load_s", "infer_s", "peak_rss_mb"}}
 
-con los tiempos en el orden pedido, `oído` si la log-probabilidad en el pico llega a HEARD y `outside_speech_s` el habla
-(por encima del umbral de silencio) del hueco entre palabras, o antes o después de ellas, que más tiene. Si el texto no
-cabe en el audio (menos tramas que sonidos), `words` es ``null``. Como `phonemes.py`: sin red, sin salida a medias, y
-`gvoice` no importa nada de aquí."""
+con los tiempos en el orden pedido y `oído` si la log-probabilidad en el pico llega a HEARD. `heard` es la parte de los
+sonidos oídos; `unwritten`, los sonidos sin texto del hueco (entre dos picos, o antes o después de todos) que más tiene,
+y `unwritten_at_s` el segundo en que ese hueco empieza (`unwritten_sounds`). Con `heard` por debajo de `min_heard`,
+con `unwritten` de `min_unwritten` o más, o si el texto no cabe en el audio (menos tramas que sonidos), `words` es
+``null`` y no se calculan tiempos. Un audio de más de `max_s` segundos, o que no se puede leer, da
+``{"id", "error": "too_long" | "unreadable", "reason"}``; los audios se leen antes de cargar el modelo, y sin ninguno
+válido no se carga. Como `phonemes.py`: sin red, sin salida a medias, y `gvoice` no importa nada de aquí."""
 import argparse
 import json
 import resource
@@ -33,11 +36,13 @@ STEP_S = STEP / phonemes.SR
 WINDOW = 256  # muestras de una trama acústica: 16 ms
 BANDS = 26
 FLOOR, HEARD = -12.0, -6.0
-SILENCE_DB = 33.0  # por debajo del percentil 95 del nivel
+SILENCE_DB = 28.0  # por debajo del percentil 95 del nivel del habla
+LEVEL_RANGE_DB = 60.0  # las tramas más lejos del máximo no cuentan para ese percentil
 SILENCE_S, SILENCE_STOP_S = 0.09, 0.15  # pausa entre palabras; la segunda, si la siguiente empieza por oclusiva
 PRIOR = 80.0  # tirón del corte hacia el punto medio entre los dos picos
 MARKS = str.maketrans("", "", "ˈˌːˑ:\u0329")  # acento, duración y silábica
-BLOCK = 4096  # tramas de la FFT, y candidatos de la programación dinámica, que se calculan a la vez
+BLOCK = 4096  # tramas de la FFT que se calculan a la vez
+MATRIX = 256  # candidatos por lado de cada matriz de la programación dinámica
 
 
 def classes(words, tokens):
@@ -88,6 +93,32 @@ def viterbi(lp, names, groups):
         scores = table[inside, column[2 * i + 1]]
         out.append((int(inside[scores.argmax()]), float(scores.max())))
     return out
+
+
+def unwritten_sounds(best, peaks):
+    """``(cuántos, trama en que empieza el hueco)`` del hueco con más sonidos sin texto. `best` es el símbolo más
+    probable de cada trama (0, el blanco) y `peaks` las tramas de los picos, en orden. Una racha es un tramo seguido del
+    mismo símbolo; en cada hueco (entre dos picos, antes del primero o después del último) cuentan las que empiezan
+    dentro, menos la que contiene el pico que lo cierra. Una racha igual que la anterior, con solo blanco entre las dos,
+    es el mismo sonido repetido por el reconocedor y no cuenta."""
+    starts, last = [], 0
+    for t, symbol in enumerate(best):
+        if symbol and symbol != last:
+            starts.append(t)
+        last = symbol or last
+
+    def run_of(peak):  # dónde empieza la racha que contiene el pico
+        while peak and best[peak] and best[peak - 1] == best[peak]:
+            peak -= 1
+        return peak
+
+    most, at = 0, 0
+    for low, high in zip([-1] + list(peaks), list(peaks) + [len(best)]):
+        own = run_of(high) if high < len(best) else None
+        count = sum(1 for t in starts if low < t < high and t != own)
+        if count > most:
+            most, at = count, low + 1
+    return most, at
 
 
 def features(samples):
@@ -157,17 +188,20 @@ def cut(bands, anchors, stops, first, last, start, end):
     x, best, back = np.array([start]), np.zeros(1), []
     for y, middle, _ in cuts + [(np.array([end]), None, None)]:
         y = np.clip(y, 0, total)
-        chosen, value = [], []
-        for at in range(0, len(y), 256):  # acota la memoria cuando hay muchos candidatos
-            part = y[at:at + 256]
-            xs, ys = np.meshgrid(x, part, indexing="ij")
-            moves = best[:, None] + cost(np.minimum(xs, ys), ys) + (ys <= xs) * 1e9
-            if middle is not None:
-                moves = moves + PRIOR * ((part - middle) * STEP_S / 0.02) ** 2
-            chosen.append(moves.argmin(0))
-            value.append(moves.min(0))
-        back.append(np.concatenate(chosen))
-        best, x = np.concatenate(value), y
+        chosen, value = np.zeros(len(y), int), np.full(len(y), np.inf)
+        for at in range(0, len(y), MATRIX):  # ninguna matriz pasa de MATRIX x MATRIX x BANDS
+            part = y[at:at + MATRIX]
+            here, least = chosen[at:at + MATRIX], value[at:at + MATRIX]  # vistas
+            for low in range(0, len(x), MATRIX):
+                xs, ys = np.meshgrid(x[low:low + MATRIX], part, indexing="ij")
+                moves = best[low:low + MATRIX, None] + cost(np.minimum(xs, ys), ys) + (ys <= xs) * 1e9
+                if middle is not None:
+                    moves = moves + PRIOR * ((part - middle) * STEP_S / 0.02) ** 2
+                first_min, found = moves.argmin(0), moves.min(0)
+                better = found < least  # en un empate, el primer candidato
+                here[better], least[better] = first_min[better] + low, found[better]
+        back.append(chosen)
+        best, x = value, y
     out, k = {}, 0
     for j in range(len(cuts) - 1, -1, -1):
         k = back[j + 1][k]
@@ -176,21 +210,40 @@ def cut(bands, anchors, stops, first, last, start, end):
     return out
 
 
-def align(lp, samples, seconds, words, tokens):
-    """``(tiempos por palabra, habla fuera de las palabras en segundos)`` de `words` en el audio, o ``None`` si el
-    texto no cabe. `lp` son las log-probabilidades del reconocedor y `samples` el audio a 16 kHz."""
+def widen(starts, ends, least, limit):
+    """Da a cada sonido, en el sitio, al menos sus `least` tramas sin pasar de `limit` (el final del audio). Los que
+    iban pegados siguen pegados."""
+    for i in range(len(starts)):
+        if i:
+            starts[i] = max(starts[i], ends[i - 1])
+        ends[i] = max(ends[i], starts[i] + least[i])
+    for i in range(len(starts) - 1, -1, -1):
+        ends[i] = min(ends[i], limit)
+        starts[i] = min(starts[i], ends[i] - least[i])
+        limit = starts[i]
+
+
+def align(lp, samples, seconds, words, tokens, min_heard, min_unwritten):
+    """``{"words", "heard", "unwritten", "unwritten_at_s"}`` de `words` en el audio, como en la salida del motor. `lp`
+    son las log-probabilidades del reconocedor y `samples` el audio a 16 kHz."""
     import numpy as np
     sounds = [sound for word in words for sound in word]
+    out = {"words": None, "heard": 0.0, "unwritten": 0, "unwritten_at_s": 0.0}
     if lp is None or not len(samples):
-        return None
+        return out
     found = viterbi(lp, [s["phone"] for s in sounds], classes(words, tokens))
     if found is None:
-        return None
+        return out
+    unwritten, at = unwritten_sounds(lp.argmax(1).tolist(), [peak for peak, _ in found])
+    out.update(heard=sum(score >= HEARD for _, score in found) / len(found), unwritten=unwritten,
+               unwritten_at_s=round(min(at * FRAME_S, seconds), 3))
+    if out["heard"] < min_heard or unwritten >= min_unwritten:
+        return out
     count, lasts = len(sounds), np.cumsum([len(word) for word in words]) - 1
     stops = [s["stop"] for s in sounds]
     bands, db = features(samples)
     total = len(db)
-    quiet = db < np.percentile(db, 95) - SILENCE_DB
+    quiet = db < np.percentile(db[db > db.max() - LEVEL_RANGE_DB], 95) - SILENCE_DB
     # la trama acústica del pico de cada sonido, separadas al menos 10 ms
     anchors = [int(round(((peak + 0.5) * FRAME_S + 0.0025) / STEP_S)) for peak, _ in found]
     for i in range(1, count):
@@ -213,19 +266,16 @@ def align(lp, samples, seconds, words, tokens):
         for i, at in cut(bands, anchors, stops, first, last, starts[first], ends[last]).items():
             starts[i] = ends[i - 1] = at
 
-    word_first = [0] + [int(w) + 1 for w in lasts[:-1]]
-    gaps = zip([0] + [ends[w] for w in lasts], [starts[i] for i in word_first] + [total])
-    outside = max(int((~quiet[a:max(a, b)]).sum()) for a, b in gaps) * STEP_S
+    widen(starts, ends, [2 if stop else 1 for stop in stops], seconds / STEP_S)
 
-    times, previous, at = [], 0.0, 0
+    times, at = [], 0
     for word in words:
         times.append([])
         for _ in word:
-            start = min(max(starts[at] * STEP_S, previous), seconds)
-            previous = min(max(ends[at] * STEP_S, start), seconds)
-            times[-1].append([round(start, 4), round(previous, 4), bool(found[at][1] >= HEARD)])
+            times[-1].append([round(starts[at] * STEP_S, 4), round(ends[at] * STEP_S, 4), bool(found[at][1] >= HEARD)])
             at += 1
-    return times, round(outside, 3)
+    out["words"] = times
+    return out
 
 
 def parse(raw):
@@ -238,22 +288,45 @@ def parse(raw):
                 and isinstance(s.get("symbols"), list) and all(isinstance(x, str) for x in s["symbols"])
                 for w in words for s in w)):
             raise ValueError("every item needs words: lists of sounds with phone, symbols and stop")
+        if not all(type(item.get(k)) in (int, float) for k in ("min_heard", "min_unwritten", "max_s")):
+            raise ValueError("every item needs the numbers min_heard, min_unwritten and max_s")
     return items
+
+
+def read_audio(path, max_s):
+    """``(segundos, muestras)`` como `phonemes.read_audio`, o ``None`` si dura más de `max_s`; un archivo largo no
+    se llega a decodificar."""
+    import soundfile as sf
+    info = sf.info(path)
+    if info.frames / info.samplerate > max_s:
+        return None
+    seconds, samples = phonemes.read_audio(path)
+    return (seconds, samples) if seconds <= max_s else None
+
+
+def load_audio(item, read):
+    """``((segundos, muestras), None)``, o ``(None, resultado con el error)``."""
+    try:
+        audio = read(item["audio"], item["max_s"])
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:  # RuntimeError: los de libsndfile
+        return None, {"id": item["id"], "error": "unreadable", "reason": str(exc)}
+    if audio is None:
+        return None, {"id": item["id"], "error": "too_long", "reason": "more than %s s" % item["max_s"]}
+    return audio, None
 
 
 class Aligner:
     def __init__(self, folder):
         self.recognizer = phonemes.Recognizer(folder)
 
-    def __call__(self, path, words):
+    def __call__(self, seconds, samples, item):
         """El resultado de un audio, sin su id."""
-        seconds, samples = phonemes.read_audio(path)
-        found = align(self.recognizer.log_probs(samples), samples, seconds, words, self.recognizer.tokens)
-        times, outside = found if found else (None, 0.0)
-        return {"duration_s": round(seconds, 3), "words": times, "outside_speech_s": outside}
+        found = align(self.recognizer.log_probs(samples), samples, seconds, item["words"], self.recognizer.tokens,
+                      item["min_heard"], item["min_unwritten"])
+        return dict(found, duration_s=round(seconds, 3))
 
 
-def main(argv=None, load=Aligner, stdin=None, stdout=None):
+def main(argv=None, load=Aligner, stdin=None, stdout=None, read=read_audio):
     args = argparse.ArgumentParser(description="times of the sounds of a known text in audio files")
     args.add_argument("--model", required=True, help="folder with the model, its config.json and vocab.json")
     folder = args.parse_args(argv).model
@@ -267,10 +340,18 @@ def main(argv=None, load=Aligner, stdin=None, stdout=None):
     real, sys.stdout = sys.stdout, sys.stderr  # lo que impriman las librerías no ensucia el contrato
     try:
         start = time.monotonic()
-        aligner = load(folder)
-        loaded = time.monotonic()
-        results = [dict(aligner(item["audio"], item["words"]), id=item["id"]) for item in items]
-        stats = {"load_s": round(loaded - start, 2), "infer_s": round(time.monotonic() - loaded, 2),
+        results, aligner, loading = [], None, 0.0
+        for item in items:  # de uno en uno: no se guardan dos audios a la vez
+            audio, failed = load_audio(item, read)
+            if failed:
+                results.append(failed)
+                continue
+            if aligner is None:
+                before = time.monotonic()
+                aligner = load(folder)
+                loading = time.monotonic() - before
+            results.append(dict(aligner(*audio, item), id=item["id"]))
+        stats = {"load_s": round(loading, 2), "infer_s": round(time.monotonic() - start - loading, 2),
                  "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}
     finally:
         sys.stdout = real

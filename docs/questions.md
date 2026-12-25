@@ -458,3 +458,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-25
 - Question: ¿Qué tomas de emociones gustan (portal/voz/emociones-2026-12-25/escucha-2/), frente a la lectura de hoy (las que acaban en 0-hoy)?
 - Recommendation: Decir por emoción si se nota y si sigue siendo la lectora; las que gusten pasan a marcas por frase en el guion
+
+## Q-53
+- Refs: P-2fqf5g
+- Status: open
+- Asked: 2026-12-25
+- Question: ¿Valen las 60 tomas de las cinco palabras nuevas de Tarkor (tarkor/gritos-2026-12-25-2/escucha/0*-seguido.wav: en cada audio, 1-6 ellos y 7-12 ellas)?
+- Recommendation: Quitar solo las que no gusten, por palabra y número; lo que quede se entrega al repo de música

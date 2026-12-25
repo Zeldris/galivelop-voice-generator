@@ -495,7 +495,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-57
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué versión del narrador orco vale (<datos>/proyectos/tarkor/narrador-2026-12-25/escucha3/): 1 (ronco), 2 (hondo) o ninguna?
 - Recommendation: La que suene más a orco sin que cueste entenderla; con ella se graban las escenas 3 a 5 enteras, en dos lecturas. Si aún suena poco a orco, decir si falta grave o falta ronquera
+- Answer: Ninguna: malísimas, parecen una mala versión de Darth Vader
+- Answered: 2026-12-25

@@ -4,6 +4,14 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Emociones en la voz (2026-12-25), encargo de la persona:** todo sale del clip neutro `clara`, con temperatura 0,6 y un
+  control que elige la serie más pareja: por eso suena plano. Prueba: (1) un clip por emoción con VoiceDesign; (2) frases
+  nuevas con el 1.7B Base, `--ref-spk` de la lectora y `--ref-rvq`/`--ref-text` del clip; (3) filtro de siempre con el
+  límite de melodía más abierto; (4) si gusta, marcas por frase en el guion (`[broma]`, `[miedo]`). Broma, sorpresa y
+  alivio, con frases de P-y9gw47; enfado, miedo y tristeza, inventadas; al lado, la misma frase como sale hoy. Riesgo:
+  perder la voz o el acento. Plan B: actuación humana y conversión de voz.
+- **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
+  `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
 - **Tono en `gvoice` (2026-12-23):** llevar al verificador el control de tono y el juicio por frases (`docs/investigacion/2026-12-23-tono-y-castellano.md`).
 - **`tests/test_peaks.py`, `test_a_minute_of_48khz_stereo_is_fast` (2026-12-23):** el tope de 1 s falla con la Deck cargada (1,03 s; solo pasa 3 de 3). Medir tiempo de CPU (`time.process_time`) en vez de reloj.
 - **Peticiones de otros repos aceptadas (gvsd, 2026-12-08)**; se entregan con `gvsd deliver <id> --commit <sha>` (o `--version`) y se apunta en la bitácora:

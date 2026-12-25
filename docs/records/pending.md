@@ -4,6 +4,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Idiomas (la persona, 2026-12-25):** el gallego es solo para las webs (el Portal). Vídeos, redes, gritos, clips de tono y
+  emociones van en castellano e inglés, sin gallego.
 - **Emociones en la voz (2026-12-25), encargo de la persona:** todo sale del clip neutro `clara`, con temperatura 0,6 y un
   control que elige la serie más pareja: por eso suena plano. Prueba: (1) un clip por emoción con VoiceDesign; (2) frases
   nuevas con el 1.7B Base, `--ref-spk` de la lectora y `--ref-rvq`/`--ref-text` del clip; (3) filtro de siempre con el

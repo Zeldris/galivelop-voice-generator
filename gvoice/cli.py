@@ -18,9 +18,9 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, i18n,
+from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, fsutil, i18n,
                limits, listening, machine_lock, models, orders, phonetics, projects, queue, replay, schema,
-               script_store, server, sheet, status, worker)
+               script_store, server, sheet, status, timings, worker)
 from .errors import GvoiceError
 
 LANGS = ("es", "en")
@@ -112,6 +112,12 @@ def _build(lang: str) -> argparse.ArgumentParser:
     leaf(top, "undo", "cli.cmd.undo", project, okey,
          opt("--force", "cli.arg.undo_force", action="store_true"))
 
+    tm = leaf(top, "timings", "cli.cmd.timings", arg("audio", "cli.arg.timings_audio"),
+              opt("--language", "cli.arg.timings_language", required=True, metavar="es|en"),
+              opt("--out", "cli.arg.timings_out"))
+    said = tm.add_mutually_exclusive_group(required=True)
+    said.add_argument("--text", help=t("cli.arg.timings_text"))
+    said.add_argument("--text-file", help=t("cli.arg.timings_text_file"))
     leaf(top, "audit", "cli.cmd.audit", project, arg("language", "cli.arg.audit_language"),
          arg("audios", "cli.arg.audios", nargs="*"), opt("--final", "cli.arg.audit_final"))
     g = group(top, "ear", "cli.cmd.ear")
@@ -466,6 +472,34 @@ def _audit(args, out: _Out) -> int:
     return 0
 
 
+def _timings(args, out: _Out) -> int:
+    """``timings``: write when each word and sound of an audio is said, next to it."""
+    def waiting():
+        print(out.t("cli.out.timings_waiting"), file=sys.stderr)
+
+    text = args.text if args.text is not None else _read_text(args.text_file)
+    target = Path(args.out).expanduser() if args.out else timings.default_out(args.audio)
+    if target.resolve() == Path(args.audio).expanduser().resolve():
+        raise GvoiceError("timings.out_is_audio", path=str(target))
+    try:
+        with _cancel_on_signals() as cancelled:
+            document = timings.run(args.audio, args.language, text, cancelled, waiting)
+    except (engine.Cancelled, machine_lock.WaitCancelled):
+        return 130
+    except engine.EngineError as exc:
+        print(queue.error_text(worker._error_for(exc), out.lang), file=sys.stderr)
+        return 1
+    try:
+        fsutil.write_bytes(target, timings.dumps(document))
+    except OSError as exc:
+        raise GvoiceError("timings.out_unwritable", path=str(target), reason=str(exc))
+    if out.as_json:
+        out.data(document)
+    else:
+        out.line("cli.out.timings_saved", path=target, words=len(document["words"]))
+    return 0
+
+
 def _ear_add(args, out: _Out) -> None:
     """``ear add``: note what the person heard in one audio of the audit."""
     stored = script_store.load(args.project).get(args.language, {})
@@ -614,6 +648,8 @@ def _run(args, out: _Out) -> int:
         return 0 if found["same"] else 1
     elif cmd == "audit":
         return _audit(args, out)
+    elif cmd == "timings":
+        return _timings(args, out)
     elif cmd == "ear":
         _ear_add(args, out)
     elif cmd == "queue":

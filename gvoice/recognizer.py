@@ -45,27 +45,33 @@ def model_dir() -> Path:
     return verifier.verif_home() / "phonemes"
 
 
-def command(timeout_s: float) -> list:
-    """The argv of one run; `RecognizerError` ``recognizer.missing`` if venv, script or model are not there."""
-    override = os.environ.get(SCRIPT_ENV)
+def engine_command(script_env: str, script: Path, timeout_s: float, error: type, prefix: str) -> list:
+    """The argv of one run of a script of ``verif/`` that takes the model folder; `error` ``<prefix>.missing`` if venv,
+    script or model are not there. `script_env` names the variable that replaces interpreter and script."""
+    override = os.environ.get(script_env)
     if override:
         if not os.path.isfile(override):
-            raise RecognizerError("recognizer.missing", path=override)
+            raise error(prefix + ".missing", path=override)
         return [sys.executable, override]
     home = Path(os.path.abspath(verifier.verif_home()))
     python, host = home / "venv" / "bin" / "python", verifier.in_flatpak()
     # in a Flatpak the venv's python links to an interpreter of the host, which may not resolve in the sandbox
     if not (os.path.lexists(python) if host else os.path.isfile(python) and os.access(python, os.X_OK)):
-        raise RecognizerError("recognizer.missing", path=str(python))
+        raise error(prefix + ".missing", path=str(python))
     model = Path(os.path.abspath(model_dir()))
-    for needed in (SCRIPT, model / "pytorch_model.bin", model / "config.json", model / "vocab.json"):
+    for needed in (script, model / "pytorch_model.bin", model / "config.json", model / "vocab.json"):
         if not needed.is_file():
-            raise RecognizerError("recognizer.missing", path=str(needed))
-    argv = [str(python), str(SCRIPT), "--model", str(model)]
+            raise error(prefix + ".missing", path=str(needed))
+    argv = [str(python), str(script), "--model", str(model)]
     if not host:
         return argv
     return (["flatpak-spawn", "--host", "--watch-bus", str(python), "-c", verifier.HOST_SUPERVISOR,
              str(math.ceil(timeout_s) + verifier.HOST_MARGIN_S), str(verifier.HOST_KILL_AFTER_S)] + argv)
+
+
+def command(timeout_s: float) -> list:
+    """The argv of one run; `RecognizerError` ``recognizer.missing`` if venv, script or model are not there."""
+    return engine_command(SCRIPT_ENV, SCRIPT, timeout_s, RecognizerError, "recognizer")
 
 
 def normalise(heard) -> list:
@@ -128,25 +134,34 @@ def recognize(items, timeout_s: Optional[float] = None, should_cancel: Callable[
     if timeout_s is None:
         timeout_s = batch_timeout_s(batch)
     argv = command(timeout_s)
-    with tempfile.TemporaryDirectory(prefix="gvoice-phonemes-") as tmp:
+    out = run_engine(argv, batch, timeout_s, should_cancel, on_tick, RecognizerError, "recognizer")
+    return _parse(out, ids)
+
+
+def run_engine(argv: list, items: list, timeout_s: float, should_cancel: Callable[[], bool],
+               on_tick: Optional[Callable[[subprocess.Popen], None]], error: type, prefix: str) -> bytes:
+    """Run one batch of an external engine (``{"version": 1, "items": [...]}`` on stdin) in its own group, which is
+    killed on cancel, on the time limit or on an error of `on_tick`; its stdout, only if it exits with 0. Raises
+    `error` ``<prefix>.missing|failed|timeout`` or `Cancelled`."""
+    with tempfile.TemporaryDirectory(prefix="gvoice-%s-" % prefix) as tmp:
         work = Path(tmp)
         stdin, stdout, stderr = work / "stdin.json", work / "stdout.json", work / "stderr.txt"
-        stdin.write_text(json.dumps({"version": 1, "items": batch}, ensure_ascii=False), encoding="utf-8")
+        stdin.write_text(json.dumps({"version": 1, "items": items}, ensure_ascii=False), encoding="utf-8")
         with open(stdin, "rb") as sin, open(stdout, "wb") as sout, open(stderr, "wb") as serr:
             deadline = time.monotonic() + timeout_s
             try:
                 proc = subprocess.Popen(argv, stdin=sin, stdout=sout, stderr=serr, start_new_session=True,
                                         pass_fds=machine_lock.held_fds())
             except FileNotFoundError:
-                raise RecognizerError("recognizer.missing", path=argv[0])
+                raise error(prefix + ".missing", path=argv[0])
             except OSError as exc:
-                raise RecognizerError("recognizer.failed", message="cannot start %s: %s" % (argv[0], exc))
+                raise error(prefix + ".failed", message="cannot start %s: %s" % (argv[0], exc))
             try:
                 while proc.poll() is None:
                     if should_cancel():
                         raise Cancelled()
                     if time.monotonic() >= deadline:
-                        raise RecognizerError("recognizer.timeout", seconds="%g" % timeout_s)
+                        raise error(prefix + ".timeout", seconds="%g" % timeout_s)
                     if on_tick is not None:
                         on_tick(proc)
                     time.sleep(verifier.TICK_S)
@@ -156,6 +171,6 @@ def recognize(items, timeout_s: Optional[float] = None, should_cancel: Callable[
                 else:  # the leader is gone; its children must not outlive it
                     verifier._signal_group(proc, signal.SIGKILL)
         if proc.returncode != 0:
-            raise RecognizerError("recognizer.failed", message="exit code %s: %s" % (
+            raise error(prefix + ".failed", message="exit code %s: %s" % (
                 proc.returncode, verifier._tail(stderr) or "(no stderr)"))
-        return _parse(stdout.read_bytes(), ids)
+        return stdout.read_bytes()

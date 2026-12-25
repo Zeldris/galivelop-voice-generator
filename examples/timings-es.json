@@ -1,0 +1,686 @@
+{
+ "schema": "gvoice.timings/1",
+ "language": "es",
+ "alphabet": "ipa",
+ "audio": {
+  "file": "timings-es.wav",
+  "sha256": "1ab40ee05826b77df445e7f092b00b6d91042a6e0746574e06b4ed9e1a5a8306"
+ },
+ "durationS": 6.72,
+ "words": [
+  {
+   "text": "En",
+   "startS": 0.27,
+   "endS": 0.485,
+   "phones": [
+    {
+     "phone": "e",
+     "startS": 0.27,
+     "endS": 0.415,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 0.415,
+     "endS": 0.485,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "la",
+   "startS": 0.485,
+   "endS": 0.59,
+   "phones": [
+    {
+     "phone": "l",
+     "startS": 0.485,
+     "endS": 0.525,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 0.525,
+     "endS": 0.59,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "galería",
+   "startS": 0.59,
+   "endS": 1.135,
+   "phones": [
+    {
+     "phone": "ɡ",
+     "startS": 0.59,
+     "endS": 0.635,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 0.635,
+     "endS": 0.7,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 0.7,
+     "endS": 0.745,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 0.745,
+     "endS": 0.835,
+     "heard": true
+    },
+    {
+     "phone": "ɾ",
+     "startS": 0.835,
+     "endS": 0.875,
+     "heard": true
+    },
+    {
+     "phone": "i",
+     "startS": 0.875,
+     "endS": 1.005,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 1.005,
+     "endS": 1.135,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "tienes",
+   "startS": 1.135,
+   "endS": 1.49,
+   "phones": [
+    {
+     "phone": "t",
+     "startS": 1.135,
+     "endS": 1.24,
+     "heard": true
+    },
+    {
+     "phone": "j",
+     "startS": 1.24,
+     "endS": 1.275,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 1.275,
+     "endS": 1.335,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 1.335,
+     "endS": 1.375,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 1.375,
+     "endS": 1.43,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 1.43,
+     "endS": 1.49,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "capturas",
+   "startS": 1.49,
+   "endS": 2.03,
+   "phones": [
+    {
+     "phone": "k",
+     "startS": 1.49,
+     "endS": 1.555,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 1.555,
+     "endS": 1.61,
+     "heard": true
+    },
+    {
+     "phone": "p",
+     "startS": 1.61,
+     "endS": 1.71,
+     "heard": true
+    },
+    {
+     "phone": "t",
+     "startS": 1.71,
+     "endS": 1.78,
+     "heard": true
+    },
+    {
+     "phone": "u",
+     "startS": 1.78,
+     "endS": 1.855,
+     "heard": true
+    },
+    {
+     "phone": "ɾ",
+     "startS": 1.855,
+     "endS": 1.895,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 1.895,
+     "endS": 2.0,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 2.0,
+     "endS": 2.03,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "de",
+   "startS": 2.03,
+   "endS": 2.11,
+   "phones": [
+    {
+     "phone": "d",
+     "startS": 2.03,
+     "endS": 2.08,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 2.08,
+     "endS": 2.11,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "la",
+   "startS": 2.11,
+   "endS": 2.245,
+   "phones": [
+    {
+     "phone": "l",
+     "startS": 2.11,
+     "endS": 2.155,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 2.155,
+     "endS": 2.245,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "web",
+   "startS": 2.245,
+   "endS": 2.535,
+   "phones": [
+    {
+     "phone": "w",
+     "startS": 2.245,
+     "endS": 2.35,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 2.35,
+     "endS": 2.46,
+     "heard": true
+    },
+    {
+     "phone": "b",
+     "startS": 2.46,
+     "endS": 2.535,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "funcionando",
+   "startS": 2.535,
+   "endS": 3.275,
+   "phones": [
+    {
+     "phone": "f",
+     "startS": 2.535,
+     "endS": 2.62,
+     "heard": true
+    },
+    {
+     "phone": "u",
+     "startS": 2.62,
+     "endS": 2.67,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 2.67,
+     "endS": 2.735,
+     "heard": true
+    },
+    {
+     "phone": "θ",
+     "startS": 2.735,
+     "endS": 2.805,
+     "heard": true
+    },
+    {
+     "phone": "j",
+     "startS": 2.805,
+     "endS": 2.835,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 2.835,
+     "endS": 2.905,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 2.905,
+     "endS": 2.935,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 2.935,
+     "endS": 3.035,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 3.035,
+     "endS": 3.105,
+     "heard": true
+    },
+    {
+     "phone": "d",
+     "startS": 3.105,
+     "endS": 3.17,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 3.17,
+     "endS": 3.275,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "para",
+   "startS": 3.71,
+   "endS": 3.875,
+   "phones": [
+    {
+     "phone": "p",
+     "startS": 3.71,
+     "endS": 3.725,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 3.725,
+     "endS": 3.77,
+     "heard": true
+    },
+    {
+     "phone": "ɾ",
+     "startS": 3.77,
+     "endS": 3.8,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 3.8,
+     "endS": 3.875,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "que",
+   "startS": 3.875,
+   "endS": 4.01,
+   "phones": [
+    {
+     "phone": "k",
+     "startS": 3.875,
+     "endS": 3.945,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 3.945,
+     "endS": 4.01,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "veas",
+   "startS": 4.01,
+   "endS": 4.3,
+   "phones": [
+    {
+     "phone": "b",
+     "startS": 4.01,
+     "endS": 4.07,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 4.07,
+     "endS": 4.145,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 4.145,
+     "endS": 4.24,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 4.24,
+     "endS": 4.3,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "cómo",
+   "startS": 4.3,
+   "endS": 4.62,
+   "phones": [
+    {
+     "phone": "k",
+     "startS": 4.3,
+     "endS": 4.43,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 4.43,
+     "endS": 4.49,
+     "heard": true
+    },
+    {
+     "phone": "m",
+     "startS": 4.49,
+     "endS": 4.55,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 4.55,
+     "endS": 4.62,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "se",
+   "startS": 4.62,
+   "endS": 4.78,
+   "phones": [
+    {
+     "phone": "s",
+     "startS": 4.62,
+     "endS": 4.71,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 4.71,
+     "endS": 4.78,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "ve",
+   "startS": 4.78,
+   "endS": 4.92,
+   "phones": [
+    {
+     "phone": "b",
+     "startS": 4.78,
+     "endS": 4.835,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 4.835,
+     "endS": 4.92,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "un",
+   "startS": 4.92,
+   "endS": 5.045,
+   "phones": [
+    {
+     "phone": "u",
+     "startS": 4.92,
+     "endS": 5.0,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 5.0,
+     "endS": 5.045,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "análisis",
+   "startS": 5.045,
+   "endS": 5.6,
+   "phones": [
+    {
+     "phone": "a",
+     "startS": 5.045,
+     "endS": 5.125,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 5.125,
+     "endS": 5.18,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 5.18,
+     "endS": 5.26,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 5.26,
+     "endS": 5.3,
+     "heard": true
+    },
+    {
+     "phone": "i",
+     "startS": 5.3,
+     "endS": 5.37,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 5.37,
+     "endS": 5.465,
+     "heard": true
+    },
+    {
+     "phone": "i",
+     "startS": 5.465,
+     "endS": 5.525,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 5.525,
+     "endS": 5.6,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "antes",
+   "startS": 5.695,
+   "endS": 6.01,
+   "phones": [
+    {
+     "phone": "a",
+     "startS": 5.695,
+     "endS": 5.78,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 5.78,
+     "endS": 5.855,
+     "heard": true
+    },
+    {
+     "phone": "t",
+     "startS": 5.855,
+     "endS": 5.91,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 5.91,
+     "endS": 5.975,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 5.975,
+     "endS": 6.01,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "de",
+   "startS": 6.01,
+   "endS": 6.1,
+   "phones": [
+    {
+     "phone": "d",
+     "startS": 6.01,
+     "endS": 6.055,
+     "heard": true
+    },
+    {
+     "phone": "e",
+     "startS": 6.055,
+     "endS": 6.1,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "probarlo",
+   "startS": 6.1,
+   "endS": 6.63,
+   "phones": [
+    {
+     "phone": "p",
+     "startS": 6.1,
+     "endS": 6.165,
+     "heard": true
+    },
+    {
+     "phone": "ɾ",
+     "startS": 6.165,
+     "endS": 6.2,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 6.2,
+     "endS": 6.255,
+     "heard": true
+    },
+    {
+     "phone": "b",
+     "startS": 6.255,
+     "endS": 6.315,
+     "heard": true
+    },
+    {
+     "phone": "a",
+     "startS": 6.315,
+     "endS": 6.395,
+     "heard": true
+    },
+    {
+     "phone": "ɾ",
+     "startS": 6.395,
+     "endS": 6.45,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 6.45,
+     "endS": 6.53,
+     "heard": true
+    },
+    {
+     "phone": "o",
+     "startS": 6.53,
+     "endS": 6.63,
+     "heard": true
+    }
+   ]
+  }
+ ],
+ "silences": [
+  {
+   "startS": 0.0,
+   "endS": 0.27
+  },
+  {
+   "startS": 3.275,
+   "endS": 3.71
+  },
+  {
+   "startS": 5.6,
+   "endS": 5.695
+  },
+  {
+   "startS": 6.63,
+   "endS": 6.72
+  }
+ ]
+}

@@ -1,0 +1,638 @@
+{
+ "schema": "gvoice.timings/1",
+ "language": "en",
+ "alphabet": "ipa",
+ "audio": {
+  "file": "timings-en.wav",
+  "sha256": "d8f367f460ffd1510d0a1a4d1373104ae301a679b3c9c38f2d166ff3c8f4bfea"
+ },
+ "durationS": 6.64,
+ "words": [
+  {
+   "text": "In",
+   "startS": 0.46,
+   "endS": 0.59,
+   "phones": [
+    {
+     "phone": "ɪ",
+     "startS": 0.46,
+     "endS": 0.525,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 0.525,
+     "endS": 0.59,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "the",
+   "startS": 0.59,
+   "endS": 0.645,
+   "phones": [
+    {
+     "phone": "ð",
+     "startS": 0.59,
+     "endS": 0.605,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 0.605,
+     "endS": 0.645,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "gallery",
+   "startS": 0.645,
+   "endS": 1.03,
+   "phones": [
+    {
+     "phone": "ɡ",
+     "startS": 0.645,
+     "endS": 0.705,
+     "heard": true
+    },
+    {
+     "phone": "æ",
+     "startS": 0.705,
+     "endS": 0.815,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 0.815,
+     "endS": 0.865,
+     "heard": true
+    },
+    {
+     "phone": "ɚ",
+     "startS": 0.865,
+     "endS": 0.905,
+     "heard": true
+    },
+    {
+     "phone": "ɹ",
+     "startS": 0.905,
+     "endS": 0.965,
+     "heard": true
+    },
+    {
+     "phone": "i",
+     "startS": 0.965,
+     "endS": 1.03,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "you",
+   "startS": 1.03,
+   "endS": 1.155,
+   "phones": [
+    {
+     "phone": "j",
+     "startS": 1.03,
+     "endS": 1.12,
+     "heard": true
+    },
+    {
+     "phone": "u",
+     "startS": 1.12,
+     "endS": 1.155,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "will",
+   "startS": 1.155,
+   "endS": 1.33,
+   "phones": [
+    {
+     "phone": "w",
+     "startS": 1.155,
+     "endS": 1.225,
+     "heard": true
+    },
+    {
+     "phone": "ɪ",
+     "startS": 1.225,
+     "endS": 1.28,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 1.28,
+     "endS": 1.33,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "find",
+   "startS": 1.33,
+   "endS": 1.73,
+   "phones": [
+    {
+     "phone": "f",
+     "startS": 1.33,
+     "endS": 1.435,
+     "heard": true
+    },
+    {
+     "phone": "aɪ",
+     "startS": 1.435,
+     "endS": 1.56,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 1.56,
+     "endS": 1.61,
+     "heard": true
+    },
+    {
+     "phone": "d",
+     "startS": 1.61,
+     "endS": 1.73,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "images",
+   "startS": 1.73,
+   "endS": 2.165,
+   "phones": [
+    {
+     "phone": "ɪ",
+     "startS": 1.73,
+     "endS": 1.785,
+     "heard": true
+    },
+    {
+     "phone": "m",
+     "startS": 1.785,
+     "endS": 1.85,
+     "heard": true
+    },
+    {
+     "phone": "ɪ",
+     "startS": 1.85,
+     "endS": 1.895,
+     "heard": true
+    },
+    {
+     "phone": "dʒ",
+     "startS": 1.895,
+     "endS": 1.985,
+     "heard": true
+    },
+    {
+     "phone": "ᵻ",
+     "startS": 1.985,
+     "endS": 2.09,
+     "heard": true
+    },
+    {
+     "phone": "z",
+     "startS": 2.09,
+     "endS": 2.165,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "from",
+   "startS": 2.165,
+   "endS": 2.355,
+   "phones": [
+    {
+     "phone": "f",
+     "startS": 2.165,
+     "endS": 2.24,
+     "heard": true
+    },
+    {
+     "phone": "ɹ",
+     "startS": 2.24,
+     "endS": 2.255,
+     "heard": true
+    },
+    {
+     "phone": "ʌ",
+     "startS": 2.255,
+     "endS": 2.295,
+     "heard": true
+    },
+    {
+     "phone": "m",
+     "startS": 2.295,
+     "endS": 2.355,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "the",
+   "startS": 2.355,
+   "endS": 2.43,
+   "phones": [
+    {
+     "phone": "ð",
+     "startS": 2.355,
+     "endS": 2.395,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 2.395,
+     "endS": 2.43,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "pilot",
+   "startS": 2.43,
+   "endS": 3.165,
+   "phones": [
+    {
+     "phone": "p",
+     "startS": 2.43,
+     "endS": 2.585,
+     "heard": true
+    },
+    {
+     "phone": "aɪ",
+     "startS": 2.585,
+     "endS": 2.68,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 2.68,
+     "endS": 2.745,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 2.745,
+     "endS": 2.825,
+     "heard": true
+    },
+    {
+     "phone": "t",
+     "startS": 2.825,
+     "endS": 3.165,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "to",
+   "startS": 3.165,
+   "endS": 3.335,
+   "phones": [
+    {
+     "phone": "t",
+     "startS": 3.165,
+     "endS": 3.29,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 3.29,
+     "endS": 3.335,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "see",
+   "startS": 3.335,
+   "endS": 3.53,
+   "phones": [
+    {
+     "phone": "s",
+     "startS": 3.335,
+     "endS": 3.43,
+     "heard": true
+    },
+    {
+     "phone": "i",
+     "startS": 3.43,
+     "endS": 3.53,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "how",
+   "startS": 3.53,
+   "endS": 3.675,
+   "phones": [
+    {
+     "phone": "h",
+     "startS": 3.53,
+     "endS": 3.595,
+     "heard": true
+    },
+    {
+     "phone": "aʊ",
+     "startS": 3.595,
+     "endS": 3.675,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "the",
+   "startS": 3.675,
+   "endS": 3.75,
+   "phones": [
+    {
+     "phone": "ð",
+     "startS": 3.675,
+     "endS": 3.715,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 3.715,
+     "endS": 3.75,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "projects",
+   "startS": 3.75,
+   "endS": 4.365,
+   "phones": [
+    {
+     "phone": "p",
+     "startS": 3.75,
+     "endS": 3.835,
+     "heard": true
+    },
+    {
+     "phone": "ɹ",
+     "startS": 3.835,
+     "endS": 3.895,
+     "heard": true
+    },
+    {
+     "phone": "ɑ",
+     "startS": 3.895,
+     "endS": 4.01,
+     "heard": true
+    },
+    {
+     "phone": "dʒ",
+     "startS": 4.01,
+     "endS": 4.1,
+     "heard": true
+    },
+    {
+     "phone": "ɛ",
+     "startS": 4.1,
+     "endS": 4.195,
+     "heard": true
+    },
+    {
+     "phone": "k",
+     "startS": 4.195,
+     "endS": 4.255,
+     "heard": true
+    },
+    {
+     "phone": "t",
+     "startS": 4.255,
+     "endS": 4.335,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 4.335,
+     "endS": 4.365,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "evolve",
+   "startS": 4.365,
+   "endS": 4.775,
+   "phones": [
+    {
+     "phone": "ɪ",
+     "startS": 4.365,
+     "endS": 4.43,
+     "heard": true
+    },
+    {
+     "phone": "v",
+     "startS": 4.43,
+     "endS": 4.505,
+     "heard": true
+    },
+    {
+     "phone": "ɑ",
+     "startS": 4.505,
+     "endS": 4.605,
+     "heard": true
+    },
+    {
+     "phone": "l",
+     "startS": 4.605,
+     "endS": 4.715,
+     "heard": true
+    },
+    {
+     "phone": "v",
+     "startS": 4.715,
+     "endS": 4.775,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "from",
+   "startS": 4.775,
+   "endS": 5.02,
+   "phones": [
+    {
+     "phone": "f",
+     "startS": 4.775,
+     "endS": 4.85,
+     "heard": true
+    },
+    {
+     "phone": "ɹ",
+     "startS": 4.85,
+     "endS": 4.86,
+     "heard": true
+    },
+    {
+     "phone": "ʌ",
+     "startS": 4.86,
+     "endS": 4.92,
+     "heard": true
+    },
+    {
+     "phone": "m",
+     "startS": 4.92,
+     "endS": 5.02,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "one",
+   "startS": 5.02,
+   "endS": 5.3,
+   "phones": [
+    {
+     "phone": "w",
+     "startS": 5.02,
+     "endS": 5.11,
+     "heard": true
+    },
+    {
+     "phone": "ʌ",
+     "startS": 5.11,
+     "endS": 5.2,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 5.2,
+     "endS": 5.3,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "round",
+   "startS": 5.3,
+   "endS": 5.735,
+   "phones": [
+    {
+     "phone": "ɹ",
+     "startS": 5.3,
+     "endS": 5.36,
+     "heard": true
+    },
+    {
+     "phone": "aʊ",
+     "startS": 5.36,
+     "endS": 5.5,
+     "heard": true
+    },
+    {
+     "phone": "n",
+     "startS": 5.5,
+     "endS": 5.605,
+     "heard": true
+    },
+    {
+     "phone": "d",
+     "startS": 5.605,
+     "endS": 5.735,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "to",
+   "startS": 5.735,
+   "endS": 5.875,
+   "phones": [
+    {
+     "phone": "t",
+     "startS": 5.735,
+     "endS": 5.83,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 5.83,
+     "endS": 5.875,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "the",
+   "startS": 5.875,
+   "endS": 5.96,
+   "phones": [
+    {
+     "phone": "ð",
+     "startS": 5.875,
+     "endS": 5.915,
+     "heard": true
+    },
+    {
+     "phone": "ə",
+     "startS": 5.915,
+     "endS": 5.96,
+     "heard": true
+    }
+   ]
+  },
+  {
+   "text": "next",
+   "startS": 5.96,
+   "endS": 6.415,
+   "phones": [
+    {
+     "phone": "n",
+     "startS": 5.96,
+     "endS": 6.025,
+     "heard": true
+    },
+    {
+     "phone": "ɛ",
+     "startS": 6.025,
+     "endS": 6.16,
+     "heard": true
+    },
+    {
+     "phone": "k",
+     "startS": 6.16,
+     "endS": 6.245,
+     "heard": true
+    },
+    {
+     "phone": "s",
+     "startS": 6.245,
+     "endS": 6.34,
+     "heard": true
+    },
+    {
+     "phone": "t",
+     "startS": 6.34,
+     "endS": 6.415,
+     "heard": true
+    }
+   ]
+  }
+ ],
+ "silences": [
+  {
+   "startS": 0.0,
+   "endS": 0.46
+  },
+  {
+   "startS": 6.415,
+   "endS": 6.64
+  }
+ ]
+}

@@ -120,3 +120,62 @@ Misma forma que `gvig.status/1` (`gimg --json serve --status`) en lo que compart
 | `model` | El modelo que usa el trabajo que tiene la máquina; puede no estar cargado todavía (espera de memoria libre). `null` si espera su turno, en `check` o sin trabajo. `memoryBytes` es siempre `null`: el motor no lo dice |
 
 Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al revés: sus pids son de otro espacio.
+
+## Tiempos por palabra y por sonido: `gvoice timings` (`gvoice.timings/1`, P-59774g)
+
+```
+gvoice timings <audio> --language es|en (--text "..." | --text-file <archivo>) [--out <archivo>]
+```
+
+Alinea un texto conocido con su audio terminado y escribe, de forma atómica, `<audio sin extensión>.timings.json` junto
+al audio (o en `--out`); con `--json`, además el documento en stdout. Sale con 0, con 1 si hay un error (no se escribe
+nada), 2 si la orden está mal escrita y 130 si se corta. Necesita el reconocedor del filtro (`instalar.sh --verif`) y
+espeak-ng; espera su turno de máquina como `gvoice audit`. Esquema: `gvoice/schemas/timings.schema.json`. Ejemplos:
+`examples/timings-es.json` y `examples/timings-en.json`, cada uno con su WAV.
+
+| Clave | Qué es |
+|---|---|
+| `schema` | `"gvoice.timings/1"` |
+| `language` | `es` o `en`. El gallego no está medido y se rechaza |
+| `alphabet` | `"ipa"`: en qué alfabeto van los `phone` (los símbolos del reconocedor, plegados como en `gvoice audit`) |
+| `audio.file`, `audio.sha256` | Nombre del archivo analizado, sin carpetas, y su huella |
+| `durationS` | Duración del audio tal como se decodifica |
+| `words[].text` | La palabra escrita, sin la puntuación de los bordes |
+| `words[].startS`, `words[].endS` | Cuándo empieza y acaba la palabra, en segundos con 3 decimales |
+| `words[].phones[]` | Sus sonidos en orden (`phone`, `startS`, `endS`, `heard`); cubren la palabra sin huecos |
+| `words[].phones[].heard` | El reconocedor lo oyó (log-probabilidad en su pico de −6 o más). Con `false`, sus tiempos son de fiar menos |
+| `silences[]` | `startS`, `endS` de cada hueco entre palabras, y antes y después de ellas |
+
+Palabras y silencios cubren `[0, durationS]` sin huecos ni solapes. **Las oclusivas y africadas** (p t k b d ɡ tʃ dʒ)
+**empiezan en el cierre**, no en la suelta. **Los tiempos valen solo para el archivo de esa huella**: el MP3 y el WAV de
+una misma toma son archivos distintos y cada uno pide los suyos.
+
+### Precisión medida
+
+Error del **inicio** (docs/investigacion/2026-12-25-tiempos-por-sonido.md):
+
+| Verdad | Qué | n | Mediana | p90 | ≤ 20 ms | ≤ 40 ms | ≤ 80 ms |
+|---|---|---|---|---|---|---|---|
+| TIMIT, a mano, mitad reservada | sonidos, en | 2421 | 7 ms | 37 ms | 78 % | 91 % | 99 % |
+| TIMIT, a mano, mitad reservada | palabras, en | 701 | 8 ms | 47 ms | 74 % | 87 % | 97 % |
+| Sintetizador espeak-ng, no oclusivas | sonidos, es | 261 | 6 ms | 27 ms | 81 % | 97 % | 100 % |
+| Sintetizador espeak-ng, no oclusivas | sonidos, en | 224 | 6 ms | 26 ms | 87 % | 95 % | 98 % |
+| Lectora, /s/ localizada por su energía aguda | inicio, es | 119 | 5 ms | 11 ms | 98 % | 99 % | 100 % |
+| Lectora, /s/ localizada por su energía aguda | inicio, en | 77 | 7 ms | 22 ms | 90 % | 95 % | 100 % |
+
+En castellano no hay marcas humanas: sus cifras son de habla sintética y de las eses de la lectora (de 154 eses, 119
+localizadas; las demás no están medidas). Es peor donde no hay un borde claro: vocal con vocal, y /l/, /ɹ/, /w/ junto a
+vocal. El MP3 frente al WAV está sin medir.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `timings.language` | Idioma que no es `es` ni `en` |
+| `timings.no_words` | El texto no tiene palabras |
+| `timings.text_mismatch` | Se oye menos del 85 % de los sonidos del texto: no es el del audio. Dos palabras cambiadas no se notan |
+| `timings.speech_outside` | Un silencio tiene 0,3 s o más de habla: al texto le falta una parte |
+| `timings.audio_unreadable`, `timings.audio_changed` | El audio no se puede leer, o cambió mientras se analizaba |
+| `timings.out_is_audio`, `timings.out_unwritable` | La salida es el propio audio, o no se puede escribir |
+| `timings.missing`, `timings.failed`, `timings.timeout`, `timings.bad_output` | El motor (`verif/timings.py`) |
+| `timings.invariant` | Los tiempos calculados no son coherentes y no se guardan |

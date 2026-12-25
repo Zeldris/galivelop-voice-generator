@@ -73,24 +73,41 @@ class Recognizer:
         self.tokens = vocabulary(folder)
         self.model = Wav2Vec2ForCTC.from_pretrained(str(folder), local_files_only=True).eval()
 
-    def __call__(self, path):
-        """``(segundos, fonemas)`` de un audio."""
+    def logits(self, samples):
+        """Las salidas del modelo sobre `samples` (16 kHz, mono), a trozos: juntos, las `frames(len)` tramas."""
         import numpy as np
-        import soundfile as sf
-        samples, rate = sf.read(path, dtype="float32", always_2d=True)
-        samples = samples.mean(axis=1)
-        seconds = len(samples) / rate
-        if rate != SR:
-            import soxr
-            samples = soxr.resample(samples, rate, SR)
         if len(samples):  # la normalización del preprocessor_config.json, sobre el audio entero
             samples = (samples - samples.mean()) / np.sqrt(samples.var() + 1e-7)
-        ids = []
         for begin, end, skip, keep in windows(len(samples)):
             with self.torch.inference_mode():
-                logits = self.model(self.torch.from_numpy(samples[begin:end].astype("float32"))[None]).logits[0]
-            ids.extend(logits.argmax(dim=-1)[skip:skip + keep].tolist())
+                out = self.model(self.torch.from_numpy(samples[begin:end].astype("float32"))[None]).logits[0]
+            yield out[skip:skip + keep]
+
+    def __call__(self, path):
+        """``(segundos, fonemas)`` de un audio."""
+        seconds, samples = read_audio(path)
+        ids = []
+        for out in self.logits(samples):
+            ids.extend(out.argmax(dim=-1).tolist())
         return round(seconds, 3), decode(ids, self.tokens)
+
+    def log_probs(self, samples):
+        """Log-probabilidades ``tramas x símbolos`` de `samples`, o ``None`` si no da ni una trama."""
+        import numpy as np
+        found = [self.torch.log_softmax(out, -1).numpy().astype("float32") for out in self.logits(samples)]
+        return np.concatenate(found) if found else None
+
+
+def read_audio(path):
+    """``(segundos, muestras)`` de un archivo: la duración tal como se decodifica y el audio en mono a 16 kHz."""
+    import soundfile as sf
+    samples, rate = sf.read(path, dtype="float32", always_2d=True)
+    samples = samples.mean(axis=1)
+    seconds = len(samples) / rate
+    if rate != SR:
+        import soxr
+        samples = soxr.resample(samples, rate, SR)
+    return seconds, samples
 
 
 def parse(raw):

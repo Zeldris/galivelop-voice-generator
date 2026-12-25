@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Timings",
+  "description": "gvoice.timings/1: when each word and sound of a finished audio is said (gvoice timings, P-59774g; docs/api.md). The times hold only for the file with that sha256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "language",
+    "alphabet",
+    "audio",
+    "durationS",
+    "words",
+    "silences"
+  ],
+  "properties": {
+    "schema": {
+      "const": "gvoice.timings/1"
+    },
+    "language": {
+      "enum": [
+        "es",
+        "en"
+      ]
+    },
+    "alphabet": {
+      "const": "ipa"
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "File name, without folders."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "durationS": {
+      "type": "number",
+      "minimum": 0
+    },
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "startS",
+          "endS",
+          "phones"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startS": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endS": {
+            "type": "number",
+            "minimum": 0
+          },
+          "phones": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "phone",
+                "startS",
+                "endS",
+                "heard"
+              ],
+              "properties": {
+                "phone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "startS": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "endS": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "heard": {
+                  "type": "boolean",
+                  "description": "The recogniser heard it (log-probability at its peak of -6 or more)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "silences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "startS",
+          "endS"
+        ],
+        "properties": {
+          "startS": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endS": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

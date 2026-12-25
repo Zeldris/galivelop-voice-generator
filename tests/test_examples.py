@@ -18,6 +18,7 @@ EXAMPLES = {
     "phonetics": "gvoice/phonetics/gl.json",
     "check-result": "examples/check-result.json",
     "script-store": "examples/script-store.json",
+    "timings": "examples/timings-es.json",
 }
 ORDERS = ("examples/order-voice.json", "examples/order-line.json", "examples/order-voice-lectora-es.json",
           "examples/order-voice-sample-es.json")

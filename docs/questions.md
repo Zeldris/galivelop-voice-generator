@@ -445,10 +445,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-51
 - Refs: P-2fqf5g
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué números valen de los 16 gritos de Tarkor (tarkor/gritos-2026-12-25/escucha/00-todo-seguido.wav: 1-8 «Tugh», 9-16 «Rokthar»), o ninguno llega y se graba a personas?
 - Recommendation: Una de ellos y una de ellas por palabra; con las voces validadas se graban después «Kort'ikar» y «¡En marcha!», que el pedido marca como primeras
+- Answer: Valen las 16, las de ellos y las de ellas
+- Answered: 2026-12-25
 
 ## Q-52
 - Refs:

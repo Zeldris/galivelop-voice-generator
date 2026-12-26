@@ -115,7 +115,26 @@ Método, en `<datos>/proyectos/tarkor/narrador-2026-12-25/estudio/`:
 - **La aspereza sola engaña en voz muy grave:** mide de 25 a 90 Hz y, si el tono baja de 90 Hz, cuenta la propia voz. Una frase
   con 24,6 % bajaba al 6,4 % midiendo de 25 a 55 Hz. Mirar también el HNR antes de llamar sucia a una frase.
 - **Whisper pierde palabras en su corte de 30 s:** en audios largos, repetir el filtro por párrafos antes de descartar una toma.
-- Propuesta para el filtro de criatura, sin aplicar hasta oírla: aspereza ≤ 20 % y agudos ≥ 14 kHz.
+
+### Dónde se pierde la calidad (control con una grabación real, 2026-12-26)
+
+La persona no notó mejora en `escucha10/` (7/10). Cinco frases reales del corpus Sharvard por cada etapa, nota NISQA:
+
+| Audio | NISQA |
+|---|---|
+| Grabación real | 4,65 |
+| Real, pasada por el códec del motor y revelada a 48 kHz | 4,65 |
+| Real, con agrandado, peine y mezcla | 4,46 |
+| Referencia `orco-z4` / su versión «limpia» `orco-zl` | 3,55 / 3,32 |
+| Clones del orco sin tratar (`zl-mb1-s1`, `z4-mb3-s3`) | 3,38 / 3,44 |
+| Los mismos clones con Sidon | 4,23 / 4,09 |
+
+- **Se pierde en la referencia y el clon**, no en el códec ni en la mezcla. El peine sobre la referencia la empeoró.
+- **HNR y aspereza no miden calidad de estudio:** esas frases reales dan 6,2 dB y 20,9 %, peor que el orco. Se retira la
+  propuesta de meterlas en el filtro. Las cifras de estudio de arriba (10,6 %) salían de otro audio real.
+- **Sidon v0.1** ([modelo](https://huggingface.co/sarulab-speech/sidon-v0.1), MIT, `b3b02d8`) vuelve a sintetizar la voz a
+  48 kHz: conserva garganta (18,8 cm) y ritmo. En la Deck, por CPU, unas 3 veces la duración. Falta oírlo. En la referencia
+  no ayuda (3,55 a 3,41): se aplica al clon.
 
 ## Caminos y su prueba más barata
 

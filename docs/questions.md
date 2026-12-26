@@ -538,7 +538,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-62
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Qué nota tienen los dos monólogos de escucha10/ (A la promesa, B junto al fuego), y se propone a Social cambiar el guion del vídeo a primera persona?
 - Recommendation: Si gusta, proponer a Social que el orco cuente su historia en primera persona en las escenas 3 y 4 del vídeo y dejar la explicación del juego para otra voz o para rótulos.
+- Answer: 1: 7/10 los dos, no nota mucha mejora. 2: sin contestar.
+- Answered: 2026-12-26

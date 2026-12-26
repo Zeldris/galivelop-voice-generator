@@ -135,6 +135,10 @@ La persona no notó mejora en `escucha10/` (7/10). Cinco frases reales del corpu
 - **Sidon v0.1** ([modelo](https://huggingface.co/sarulab-speech/sidon-v0.1), MIT, `b3b02d8`) vuelve a sintetizar la voz a
   48 kHz: conserva garganta (18,8 cm) y ritmo. En la Deck, por CPU, unas 3 veces la duración. Falta oírlo. En la referencia
   no ayuda (3,55 a 3,41): se aplica al clon.
+- **Monólogos enteros (`escucha11/`):** A de 3,76 a 4,30 y B de 3,32 a 4,08. Con la mezcla de antes (`master.py`) se quedaban en
+  4,04 y 3,69: quitaba 0,2-0,4. Se usa `estudio/minima.sh` (paso alto, dos retoques de tono, compresión 1,8:1 y nivel).
+- **Si no se oye la diferencia, cambiar de motor:** [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache-2.0, 48 kHz de
+  origen, clona, español), con [GGUF](https://huggingface.co/cstr/voxcpm2-GGUF) para CrispASR. Sin probar.
 
 ## Caminos y su prueba más barata
 

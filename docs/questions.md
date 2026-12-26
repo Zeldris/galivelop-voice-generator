@@ -544,3 +544,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Si gusta, proponer a Social que el orco cuente su historia en primera persona en las escenas 3 y 4 del vídeo y dejar la explicación del juego para otra voz o para rótulos.
 - Answer: 1: 7/10 los dos, no nota mucha mejora. 2: sin contestar.
 - Answered: 2026-12-26
+
+## Q-63
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: ¿Se nota la diferencia en escucha11/0-antes-y-despues.wav y qué nota tienen A y B?
+- Recommendation: Si se nota, fijar esta cadena para las escenas 3 a 5; si no se nota, cambiar de motor (VoxCPM2, 48 kHz de origen) en vez de seguir puliendo.
+
+## Q-64
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: ¿Se propone a Social cambiar el guion del vídeo a primera persona?
+- Recommendation: Sí: Gorhorn en primera persona en las escenas 3 y 4, y la explicación del juego en rótulos o con otra voz.

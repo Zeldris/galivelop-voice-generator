@@ -547,14 +547,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-63
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Se nota la diferencia en escucha11/0-antes-y-despues.wav y qué nota tienen A y B?
 - Recommendation: Si se nota, fijar esta cadena para las escenas 3 a 5; si no se nota, cambiar de motor (VoxCPM2, 48 kHz de origen) en vez de seguir puliendo.
+- Answer: No dice si nota la calidad. El orco suena poco inteligente y es especialmente avispado: hay que cambiarlo.
+- Answered: 2026-12-26
 
 ## Q-64
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Se propone a Social cambiar el guion del vídeo a primera persona?
 - Recommendation: Sí: Gorhorn en primera persona en las escenas 3 y 4, y la explicación del juego en rótulos o con otra voz.
+- Answer: Sí, pero sin decir que es pequeño para ser orco.
+- Answered: 2026-12-26

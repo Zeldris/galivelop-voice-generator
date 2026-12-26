@@ -507,4 +507,11 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: open
 - Asked: 2026-12-25
 - Question: Narrador orco de Tarkor: ¿qué camino? A) criba de orcos hablados del propio motor y clonado con la mejor toma; B) ZONOS3-Mini, motor nuevo que admite la zeta en fonemas; C) ElevenLabs, con cuenta de la persona, para llegar al 31 de diciembre. Cerradas: que la persona se grabe (no quiere) y la conversión de timbre (`escucha5/`, `escucha6/`). Detalle: `docs/investigacion/2026-12-25-voces-de-criatura.md`
-- Recommendation: A primero (0 €, nada que instalar, prueba en marcha); si falla, B; C solo si el 29 de diciembre no hay voz
+- Recommendation: A primero (0 €, nada que instalar, prueba en marcha); si falla, B (A ya está hecha: se decide con Q-59); C solo si el 29 de diciembre no hay voz
+
+## Q-59
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: Narrador orco de Tarkor (escenas 3 a 5): ¿vale alguna? a) 1-orco-bronco; b) 2-orco-profundo; c) ninguna. En <datos>/proyectos/tarkor/narrador-2026-12-25/escucha7/
+- Recommendation: La 1: dice todas las zetas y es la más parecida al orco 1 aprobado

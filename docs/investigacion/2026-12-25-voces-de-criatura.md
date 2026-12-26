@@ -70,6 +70,16 @@ publicados y se calibran con las cuatro voces aprobadas frente a `escucha5/` y `
 La aspereza regular se hace con ANGUS (Oficial, [arXiv 2008.11241](https://arxiv.org/abs/2008.11241)), que cabe en la
 biblioteca estándar.
 
+## Resultado del camino A (2026-12-26, medido; falta el oído de la persona)
+
+- **La ficha se escribe en español.** Con fichas en inglés, 0 de 16 tomas dicen las zetas; con fichas en español que las
+  piden, 8 de 44. Muestra pequeña, pero la criba tiene que contar con una toma buena de cada cinco o seis.
+- **El clon conserva el acento** de la referencia (zetas en los 26 clones, con algún fallo suelto) y **también su fuerza**:
+  pierde entre 1 y 5 dB. Una referencia de -9 dB da un lector tranquilo; una de -3 dB da clones de -4,6 a -6,6 dB.
+- **Elegir la referencia por zetas y por fuerza (≥ -4 dB)**, no solo por zetas. Las dos elegidas quedan cerca de `orco-1` en
+  garganta (19-20 cm frente a 20,7), aspereza (HNR 5-7 dB frente a 5,5) y pecho.
+- Coste: 40 tomas de 12 s en unos 10 minutos de GPU, y 18 clones en otros 10.
+
 ## Caminos y su prueba más barata
 
 Los tiempos son Estimación. Todos se juzgan primero con el filtro y después de oído.

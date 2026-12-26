@@ -151,6 +151,9 @@ La persona no notó mejora en `escucha10/` (7/10). Cinco frases reales del corpu
   devolver el ritmo y `minima.sh` (`estudio/monta12.sh`). Sidon sigue haciendo falta: al agrandar se pierden los agudos.
 - **Agrandar frena la voz** (de 6 a 4,8 sílabas por segundo) y suena torpe. `rubberband -3 -t 0.833` después de agrandar
   devuelve el ritmo sin tocar la garganta ni la nota (4,01 y 3,99); antes de agrandar, la nota baja a 3,77.
+- **Rasgado sin suciedad (`estudio/criatura.py`, 2026-12-27, sin oír):** modular a la mitad del tono solo de 250 a 5000 Hz, con
+  algo de irregularidad, en las sílabas fuertes y en la caída de frase. Con una profundidad media de 0,3 a 0,5 la nota baja menos de 0,1
+  a igual garganta (4,76 a 4,71); agrandar de 1,2 a 1,3 cuesta unas 0,15.
 - **Si no se oye la diferencia, cambiar de motor:** [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache-2.0, 48 kHz de
   origen, clona, español), con [GGUF](https://huggingface.co/cstr/voxcpm2-GGUF) para CrispASR. Sin probar.
 

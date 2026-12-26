@@ -571,3 +571,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: La 2: es la más limpia según la medida y la ironía se apoya en una voz más grave; la 1 si importa más mantener el timbre ya elegido.
 - Answer: La 2 (más grave y socarrona): «este es el camino, suena muy bien». Le falta un poquito más de rasgado y un poquito de toque a criatura.
 - Answered: 2026-12-27
+
+## Q-66
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-27
+- Question: De escucha13/, ¿qué punto de rasgado y criatura se queda: 1, 2 o 3?
+- Recommendation: La 2: suma el rasgado suave y un cuerpo algo mayor, que es lo pedido.

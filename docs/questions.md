@@ -517,3 +517,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: La 1: dice todas las zetas y es la más parecida al orco 1 aprobado
 - Answer: Ninguna: ha mejorado, muy limpia, bien entonada, acentúa y da vida donde toca, pero sigue sonando a humano, ahora shakespeariano, no a orco
 - Answered: 2026-12-26
+
+## Q-60
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: Narrador orco de Tarkor con garganta de criatura: ¿vale alguna? a) 1-orco-grande-ronco; b) 2-orco-grande-del-motor; c) ninguna. En <datos>/proyectos/tarkor/narrador-2026-12-25/escucha8/
+- Recommendation: La 1: es la más ronca y dice todas las zetas; si aún suena a persona, decir qué lo delata (tono, manera de recitar o limpieza)

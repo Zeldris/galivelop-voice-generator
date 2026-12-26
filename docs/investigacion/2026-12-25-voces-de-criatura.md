@@ -84,9 +84,12 @@ biblioteca estándar.
   un orco. Falta la garganta.
 - **La medida que faltaba, el tamaño:** nada de lo rechazado en siete rondas pasa de 19,4 cm de garganta (`talla.py`); `orco-1`
   mide 20,7 y su versión grave 24,2. Una persona, unos 17. El filtro de criatura tiene que pedir ≥ 20,5 cm además de fuerza.
-- **En prueba:** agrandar el cuerpo entero (`cuerpo.py`: garganta, tono y ritmo a la vez, ×1,18-1,28) sobre la actuación ya
-  buena, con gruñido solo en las sílabas fuertes, y volver a clonar con esa garganta de referencia. No es lo cerrado abajo:
-  aquello partía de una lectura tranquila.
+- **Garganta de criatura (medido, sin oír, Q-60).** Funciona agrandar el cuerpo entero (`cuerpo.py`: garganta, tono y ritmo a
+  la vez, ×1,25) sobre la actuación ya buena, con gruñido solo en las sílabas fuertes: 22 cm. Y funciona dar esa toma agrandada
+  como referencia: los 12 clones salen con 22-23 cm sin efecto, aunque el gruñido no se copia y se añade después.
+- **Pedir un monstruo con palabras no funciona:** 16 tomas de dos fichas («bestia», «monstruo») salen con 14-19 cm, alguna
+  aguda. El tamaño entra por la referencia, no por la descripción.
+- **Tope del gruñido:** 0,9; con 1,1 se pierden palabras.
 
 ## Caminos y su prueba más barata
 

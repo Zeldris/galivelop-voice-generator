@@ -109,7 +109,12 @@ Método, en `<datos>/proyectos/tarkor/narrador-2026-12-25/estudio/`:
 
 - Límites: la sala a 0,13 tapa zetas (de 10/10 a 8/10). `talla.py` se engaña con un realce en 3 kHz: medir la garganta antes de
   la mezcla. El gruñido por efecto también engaña a la medida del tono.
-- Resultado: aspereza del 13 y el 16 %, HNR de 6,8 y 7,4 dB (antes 4,1 y 4,9). Falta el oído de la persona.
+- Resultado: aspereza del 13 y el 16 %, HNR de 6,8 y 7,4 dB (antes 4,1 y 4,9). La persona da un 7/10 a la primera, en seco.
+- **Pulido (`escucha10/`):** referencia elegida pasada por el peine sin agrandar (`refs/orco-zl`), varias tomas por párrafo y
+  quedarse con la mejor (`criba.sh`, `tramos.py`), gruñido 0,15. HNR de 8,2 y 7,7 dB.
+- **La aspereza sola engaña en voz muy grave:** mide de 25 a 90 Hz y, si el tono baja de 90 Hz, cuenta la propia voz. Una frase
+  con 24,6 % bajaba al 6,4 % midiendo de 25 a 55 Hz. Mirar también el HNR antes de llamar sucia a una frase.
+- **Whisper pierde palabras en su corte de 30 s:** en audios largos, repetir el filtro por párrafos antes de descartar una toma.
 - Propuesta para el filtro de criatura, sin aplicar hasta oírla: aspereza ≤ 20 % y agudos ≥ 14 kHz.
 
 ## Caminos y su prueba más barata

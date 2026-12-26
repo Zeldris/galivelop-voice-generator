@@ -535,3 +535,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Escuchar primero las secas (para juzgar la limpieza) y luego las épicas; si vale una, se hace la segunda lectura con ella.
 - Answer: El 1 (orco ronco) en seco, 7/10, bastante bien: este es el camino. Falta pulir detalles para dejarlo más limpio, y quizá una narración con más sentido: el guion actual le parece bastante malo y no deja apreciar la voz.
 - Answered: 2026-12-26
+
+## Q-62
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: ¿Qué nota tienen los dos monólogos de escucha10/ (A la promesa, B junto al fuego), y se propone a Social cambiar el guion del vídeo a primera persona?
+- Recommendation: Si gusta, proponer a Social que el orco cuente su historia en primera persona en las escenas 3 y 4 del vídeo y dejar la explicación del juego para otra voz o para rótulos.

@@ -511,7 +511,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-59
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Narrador orco de Tarkor (escenas 3 a 5): ¿vale alguna? a) 1-orco-bronco; b) 2-orco-profundo; c) ninguna. En <datos>/proyectos/tarkor/narrador-2026-12-25/escucha7/
 - Recommendation: La 1: dice todas las zetas y es la más parecida al orco 1 aprobado
+- Answer: Ninguna: ha mejorado, muy limpia, bien entonada, acentúa y da vida donde toca, pero sigue sonando a humano, ahora shakespeariano, no a orco
+- Answered: 2026-12-26

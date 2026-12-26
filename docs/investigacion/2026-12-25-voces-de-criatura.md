@@ -70,7 +70,7 @@ publicados y se calibran con las cuatro voces aprobadas frente a `escucha5/` y `
 La aspereza regular se hace con ANGUS (Oficial, [arXiv 2008.11241](https://arxiv.org/abs/2008.11241)), que cabe en la
 biblioteca estándar.
 
-## Resultado del camino A (2026-12-26, medido; falta el oído de la persona)
+## Resultado del camino A (2026-12-26, medido y oído)
 
 - **La ficha se escribe en español.** Con fichas en inglés, 0 de 16 tomas dicen las zetas; con fichas en español que las
   piden, 8 de 44. Muestra pequeña, pero la criba tiene que contar con una toma buena de cada cinco o seis.
@@ -79,6 +79,14 @@ biblioteca estándar.
 - **Elegir la referencia por zetas y por fuerza (≥ -4 dB)**, no solo por zetas. Las dos elegidas quedan cerca de `orco-1` en
   garganta (19-20 cm frente a 20,7), aspereza (HNR 5-7 dB frente a 5,5) y pecho.
 - Coste: 40 tomas de 12 s en unos 10 minutos de GPU, y 18 clones en otros 10.
+
+- **Oído (Q-59):** la actuación vale («muy bien entonada, sabe acentuar y darle vida»), pero es un humano «shakespeariano», no
+  un orco. Falta la garganta.
+- **La medida que faltaba, el tamaño:** nada de lo rechazado en siete rondas pasa de 19,4 cm de garganta (`talla.py`); `orco-1`
+  mide 20,7 y su versión grave 24,2. Una persona, unos 17. El filtro de criatura tiene que pedir ≥ 20,5 cm además de fuerza.
+- **En prueba:** agrandar el cuerpo entero (`cuerpo.py`: garganta, tono y ritmo a la vez, ×1,18-1,28) sobre la actuación ya
+  buena, con gruñido solo en las sílabas fuertes, y volver a clonar con esa garganta de referencia. No es lo cerrado abajo:
+  aquello partía de una lectura tranquila.
 
 ## Caminos y su prueba más barata
 

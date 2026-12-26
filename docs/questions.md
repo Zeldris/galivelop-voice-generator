@@ -520,7 +520,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-60
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: Narrador orco de Tarkor con garganta de criatura: ¿vale alguna? a) 1-orco-grande-ronco; b) 2-orco-grande-del-motor; c) ninguna. En <datos>/proyectos/tarkor/narrador-2026-12-25/escucha8/
 - Recommendation: La 1: es la más ronca y dice todas las zetas; si aún suena a persona, decir qué lo delata (tono, manera de recitar o limpieza)
+- Answer: Las dos: el estilo y el tipo de voz ya están, pero falta que suene mejor, más épica y mejor grabada; aún hay ruido y rasgado de más que suena sucio. Se pide nivel estudio.
+- Answered: 2026-12-26
+
+## Q-61
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-26
+- Question: ¿Suena ya a estudio alguno de los dos orcos de escucha9/ (1-orco-ronco, 2-orco-grave), y prefieres la versión seca o la épica?
+- Recommendation: Escuchar primero las secas (para juzgar la limpieza) y luego las épicas; si vale una, se hace la segunda lectura con ella.

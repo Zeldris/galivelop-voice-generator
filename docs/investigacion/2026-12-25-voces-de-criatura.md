@@ -89,7 +89,28 @@ biblioteca estándar.
   como referencia: los 12 clones salen con 22-23 cm sin efecto, aunque el gruñido no se copia y se añade después.
 - **Pedir un monstruo con palabras no funciona:** 16 tomas de dos fichas («bestia», «monstruo») salen con 14-19 cm, alguna
   aguda. El tamaño entra por la referencia, no por la descripción.
-- **Tope del gruñido:** 0,9; con 1,1 se pierden palabras.
+- **Tope del gruñido:** 0,9 por las palabras (con 1,1 se pierden), pero a 0,9 suena sucio: usar 0,3.
+
+## Calidad de estudio (2026-12-26)
+
+La persona aceptó el tipo de voz, pero sonaba sucia y mal grabada. Causas medidas:
+
+- **Sucia:** el gruñido por efecto (0,9) subía la aspereza del 14 al 33 %; una grabación real de estudio da un 10,6 %.
+- **Mal grabada:** el motor saca 24 kHz y sus agudos acaban en 10-11 kHz; la grabación real llega a 23 kHz.
+
+Método, en `<datos>/proyectos/tarkor/narrador-2026-12-25/estudio/`:
+
+1. **Referencia limpia y ya grande.** El clon copia limpieza, garganta y fuerza de su referencia: con una gruñona hereda la
+   suciedad; con `refs/orco-l1` y `orco-l2` sale con 21-23 cm de garganta sin agrandarlo después.
+2. **Revelar a 48 kHz** los códigos originales del motor (`--dump`, `codes-full.bin`) con `<datos>/engine/codec48/decodifica.py`:
+   decodificador [takuma104/Qwen3-TTS-Tokenizer-12Hz-48kHz](https://huggingface.co/takuma104/Qwen3-TTS-Tokenizer-12Hz-48kHz)
+   (Apache-2.0). Es la misma toma con los agudos hasta 14-17 kHz y menos ruido de fondo.
+3. **Limpiar** el ruido entre armónicos (`limpia.py`) y **mezclar** (`master.py`): gruñido 0,3, compresión suave, sala de 0 a 0,07.
+
+- Límites: la sala a 0,13 tapa zetas (de 10/10 a 8/10). `talla.py` se engaña con un realce en 3 kHz: medir la garganta antes de
+  la mezcla. El gruñido por efecto también engaña a la medida del tono.
+- Resultado: aspereza del 13 y el 16 %, HNR de 6,8 y 7,4 dB (antes 4,1 y 4,9). Falta el oído de la persona.
+- Propuesta para el filtro de criatura, sin aplicar hasta oírla: aspereza ≤ 20 % y agudos ≥ 14 kHz.
 
 ## Caminos y su prueba más barata
 

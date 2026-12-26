@@ -137,6 +137,20 @@ La persona no notó mejora en `escucha10/` (7/10). Cinco frases reales del corpu
   no ayuda (3,55 a 3,41): se aplica al clon.
 - **Monólogos enteros (`escucha11/`):** A de 3,76 a 4,30 y B de 3,32 a 4,08. Con la mezcla de antes (`master.py`) se quedaban en
   4,04 y 3,69: quitaba 0,2-0,4. Se usa `estudio/minima.sh` (paso alto, dos retoques de tono, compresión 1,8:1 y nivel).
+- **Corrección (2026-12-26, noche): el que restaba era nuestro revelado a 48 kHz.** Las filas de los clones de la tabla están medidas
+  después de `decodifica.py`. La misma toma sin revelar puntúa mucho más, y no es por la frecuencia (remuestrear no mueve la nota):
+
+  | Toma | Original, 24 kHz | Revelada a 48 kHz |
+  |---|---|---|
+  | `z4-mb3-s3` | 4,67 | 3,44 |
+  | `z4-pa1-s2` | 4,88 | 3,82 |
+  | `z4-pa2-s2` | 4,96 | 4,69 |
+  | `zo1-pa1-s2` | 5,03 | 4,42 |
+
+  Con una voz real no se veía (4,65 en los dos casos). **No se revela a 48 kHz:** la cadena es toma original, Sidon, agrandar,
+  devolver el ritmo y `minima.sh` (`estudio/monta12.sh`). Sidon sigue haciendo falta: al agrandar se pierden los agudos.
+- **Agrandar frena la voz** (de 6 a 4,8 sílabas por segundo) y suena torpe. `rubberband -3 -t 0.833` después de agrandar
+  devuelve el ritmo sin tocar la garganta ni la nota (4,01 y 3,99); antes de agrandar, la nota baja a 3,77.
 - **Si no se oye la diferencia, cambiar de motor:** [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache-2.0, 48 kHz de
   origen, clona, español), con [GGUF](https://huggingface.co/cstr/voxcpm2-GGUF) para CrispASR. Sin probar.
 

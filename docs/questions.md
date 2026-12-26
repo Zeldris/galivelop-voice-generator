@@ -529,7 +529,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-61
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-26
 - Question: ¿Suena ya a estudio alguno de los dos orcos de escucha9/ (1-orco-ronco, 2-orco-grave), y prefieres la versión seca o la épica?
 - Recommendation: Escuchar primero las secas (para juzgar la limpieza) y luego las épicas; si vale una, se hace la segunda lectura con ella.
+- Answer: El 1 (orco ronco) en seco, 7/10, bastante bien: este es el camino. Falta pulir detalles para dejarlo más limpio, y quizá una narración con más sentido: el guion actual le parece bastante malo y no deja apreciar la voz.
+- Answered: 2026-12-26

@@ -581,7 +581,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-67
 - Refs: P-zxpdnp
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: ¿Aceptas la petición P-zxpdnp del Portal (3 audios de inicio/02-proyectos: es, gl y en)?
 - Recommendation: Sí, y hacerla después del orco.
+- Answer: sí
+- Answered: 2026-12-27

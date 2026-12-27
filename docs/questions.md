@@ -578,3 +578,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-27
 - Question: De escucha13/, ¿qué punto de rasgado y criatura se queda: 1, 2 o 3?
 - Recommendation: La 2: suma el rasgado suave y un cuerpo algo mayor, que es lo pedido.
+
+## Q-67
+- Refs: P-zxpdnp
+- Status: open
+- Asked: 2026-12-27
+- Question: ¿Aceptas la petición P-zxpdnp del Portal (3 audios de inicio/02-proyectos: es, gl y en)?
+- Recommendation: Sí, y hacerla después del orco.

@@ -417,24 +417,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-47
 - Refs: P-shas8r
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se aprueban de oído los tres 02-vistazo de Image Generator (escucha/entrega-2026-12-24-portal/)?
 - Recommendation: Sí, si «probar a mano» (es) y «bandexa» (gl) se oyen bien
+- Answer: ok, aprobados
+- Answered: 2026-12-27
 
 ## Q-48
 - Refs: P-p3rf98
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Se aprueba de oído la frase en inglés para social-manage (escucha/social-2027-01-c2/)?
 - Recommendation: Sí, si «exactly» se oye bien y no falta ninguna sílaba
+- Answer: ok, aprobada
+- Answered: 2026-12-27
 
 ## Q-49
 - Refs: P-hwnbx4
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Vale la voz de la fragua, con sus dos lecturas (escucha/social-2027-01-hwnbx4/entrega/fragua-1.wav y fragua-2.wav)?
 - Recommendation: Llevar las dos a social-manage si la voz te encaja con quien lleva la fragua; si no, hay otras cuatro voces grabadas y filtradas
+- Answer: ok, vale la voz
+- Answered: 2026-12-27
 
 ## Q-50
 - Refs: P-hwnbx4
@@ -461,10 +467,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-53
 - Refs: P-2fqf5g
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Valen las 60 tomas de las cinco palabras nuevas de Tarkor (tarkor/gritos-2026-12-25-2/escucha/0*-seguido.wav: en cada audio, 1-6 ellos y 7-12 ellas)?
 - Recommendation: Quitar solo las que no gusten, por palabra y número; lo que quede se entrega al repo de música
+- Answer: me gustan todas; guardar las entonaciones como referencia para Tarkor
+- Answered: 2026-12-27
 
 ## Q-54
 - Refs: P-y9gw47
@@ -574,10 +582,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-66
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-27
 - Question: De escucha13/, ¿qué punto de rasgado y criatura se queda: 1, 2 o 3?
 - Recommendation: La 2: suma el rasgado suave y un cuerpo algo mayor, que es lo pedido.
+- Answer: un punto medio entre la 2 y la 3: la 2 no llega y la 3 suena sucia, aunque su gravedad y rasgado son los correctos
+- Answered: 2026-12-27
 
 ## Q-67
 - Refs: P-zxpdnp

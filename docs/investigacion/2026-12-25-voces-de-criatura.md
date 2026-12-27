@@ -199,3 +199,51 @@ Native Spanish from Spain, español europeo de Castilla (sin rasgos de español 
 - Un corpus de hombre castellano **actuado** con licencia comercial: solo hay lecturas.
 - Las cadenas de efectos, con cifras, de Warcraft, Skyrim, Diablo o Baldur's Gate 3.
 - Un precedente de forzar θ en Qwen3-TTS tocando sus códigos.
+
+## Rasgado que sea de la propia voz (2026-12-27)
+
+Rechazado dos veces el de `criatura.py` (una senoide a f0/2 multiplicada sobre 250-5000 Hz): «es un efecto». Nada de lo
+de abajo se ha oído.
+
+### Qué hay demostrado
+
+- **La aspereza de la referencia entra en el clon** (medido aquí: HNR 5-7 dB frente a 5,5 de `orco-1`); el gruñido añadido por
+  efecto no se copió. Así que la aspereza tiene que venir de una voz que ya la tenga, o hacerse dentro del motor (Estimación).
+- `qwentts.cpp` admite `--ref-spk` y `--ref-rvq` por separado ([repo](https://github.com/ServeurpersoCom/qwentts.cpp), MIT).
+  Nuestro `.spk` de 1.7B son 8192 bytes, 2048 números float32: se puede promediar con unas líneas. No encontrado: nadie que
+  publique qué pasa al mezclarlos en Qwen3-TTS. El modo con códigos copia más el timbre que el x-vector solo
+  ([estudio](https://arxiv.org/html/2610.23678)), así que mezclar solo el `.spk` puede notarse poco (Estimación).
+- **Direcciones en el modelo:** sumar un vector a la capa 19 cambia jitter y HNR en Qwen3-TTS **0.6B** Base, con el efecto
+  apagándose a lo largo de la frase; el método simple (diferencia de medias) compite con el complejo y pierde menos calidad
+  ([Diwan 2026](https://arxiv.org/pdf/2610.40505), [código](https://github.com/ajd12342/voice-cloning-interp), sin revisar).
+  Medido por programa, no de oído en castellano; no está en `qwentts.cpp`.
+- **[ANGUS](https://arxiv.org/abs/2008.11241)** no se distingue de la aspereza real, pero en **vocales sostenidas de 0,6 s**,
+  no en habla. Modula la señal ya grabada y suma solo los subarmónicos por encima de 4×f0.
+- **Excitación de una aspereza real:** mezclar la fuente de una muestra con growl real en otra voz se confundió a menudo con
+  growl grabado y puntuó por encima de «aceptable», por debajo del real ([Bonada y Blaauw 2013](http://mtg.upf.edu/system/files/publications/icassp2013_growl.pdf),
+  canto).
+- **Por pulso glotal:** Klatt retrasa y atenúa un ciclo de cada dos
+  ([Anikin y Herbst](https://pmc.ncbi.nlm.nih.gov/articles/PMC11966163/)); tocar el jitter en el residuo LPC está descrito
+  ([Verma y Kumar 2005](https://researchr.org/publication/VermaK05-0), sin leer). No encontrado: una escucha que compare en
+  habla modular la fuente con modular la señal filtrada. Que la fuente suene más integrada es Estimación.
+
+### Pruebas, por orden
+
+| | Prueba | Coste | Se descarta si |
+|---|---|---|---|
+| **1. Aspereza heredada** | 2-3 orcos de VoiceDesign ásperos y de oído gustados (R) y la voz base (B). Clonar la misma frase con: códigos de B y `.spk` = (1-a)·B + a·R (a = 0,25, 0,5, 0,75); códigos de R y los mismos `.spk`; y referencia única que sea una frase de B seguida de una de R, con sus dos textos. 2-3 semillas | 0 €, 1 h de Deck | ninguna sube la aspereza sin dejar de ser él |
+| **2. Rasgado en la fuente** | toma limpia → LPC por tramos → marcar cierres glotales en el residuo → en las sílabas fuertes, atenuar (10-40 %) y retrasar (1-4 %) un pulso de cada dos, a rachas y con azar → refiltrar. Comparar a igual profundidad con `criatura.py`, y las dos pasadas por Sidon y por ida y vuelta del códec (`qwen-codec`) | 0 €, 3-4 h de guion, segundos de cómputo | sigue sonando a efecto a la profundidad en que se oye |
+| **3. Dirección de aspereza** | GPU alquilada, `qwen-tts` 1.7B Base: media de activaciones de tomas ásperas menos limpias (mismos textos), probar capas hacia 2/3 de la red y varias fuerzas, con apagado progresivo | 1-3 $, medio día | pierde palabras o acento antes de oírse ronco |
+
+- Sidon puede borrar la aspereza en vez de integrarla (Estimación): medir HNR antes y después.
+- Si 1 gusta, no hace falta efecto: se guarda el `.spk` y la referencia. Si 3 funciona, todas las frases salen de PyTorch.
+- **Reserva:** ZONOS3-Mini (camino B) mueve la voz por una dirección `raspy` de su huella
+  ([ficha del creador](https://huggingface.co/blog/Zyphra/zonos3-mini), Apache-2.0, español); cambia la voz aprobada.
+
+### Descartado
+
+- Más ajustes de la modulación senoidal sobre la señal filtrada; gruñido por efecto en la referencia.
+- [Conversor humano a growl](https://arxiv.org/pdf/2505.24336): solo demostraciones, no se encontraron pesos, y apunta a
+  sonidos no humanos.
+- [Sistema de Paderborn](https://arxiv.org/abs/2501.08791) (mueve la aspereza en la huella de un TTS): no se encontró código.
+- Activation steering en la Deck para antes del 31: motor sin soporte.

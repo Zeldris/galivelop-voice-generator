@@ -613,3 +613,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-28
 - Question: ¿Aceptas la petición P-x32b7w del Portal (2026-12-28: regrabar inicio 02-proyectos, alvaro-garcia-grana 03-proyectos, galivelop-models, tarkor y workflow sin cifras que cambian, en es, gl y en, y dejar adelantos de cabecera y vistazo por versión)?
 - Recommendation: Sí: sustituye a P-zxpdnp; primero sus trozos (es, gl, en), después del orco, y los adelantos por versión como tarea aparte.
+
+## Q-70
+- Refs: P-kpc6b1
+- Status: open
+- Asked: 2026-12-28
+- Question: Prueba de Gorhorn (para-escuchar-tarkor-2026-12-28.m3u): ¿qué toma vale de la frase 1 (1-a/b/c), de la 4 (4-a/b/c) y de la 9 (9-a/b/c)?
+- Recommendation: Una de cada frase, de oído; comprobar que «Gorhorn» y «Maktor» suenan como quieres.

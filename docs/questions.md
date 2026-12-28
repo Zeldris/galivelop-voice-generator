@@ -597,3 +597,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, y hacerla después del orco.
 - Answer: sí
 - Answered: 2026-12-27
+
+## Q-68
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-28
+- Question: ¿Qué tomas en inglés de Gorhorn valen (para-escuchar-orco-en-2026-12-28.m3u): 03-a o 03-b, y 04-a, 04-b o 04-c?
+- Recommendation: Una de 3 y una de 4, de oído; escuchar que «Serhu» suene bien y la pausa antes de la última frase

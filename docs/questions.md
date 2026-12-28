@@ -600,7 +600,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-68
 - Refs: P-y9gw47
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: ¿Qué tomas en inglés de Gorhorn valen (para-escuchar-orco-en-2026-12-28.m3u): 03-a o 03-b, y 04-a, 04-b o 04-c?
 - Recommendation: Una de 3 y una de 4, de oído; escuchar que «Serhu» suene bien y la pausa antes de la última frase
+- Answer: Toma 3 para la escena 3 y toma 8 para la 4
+- Answered: 2026-12-28
+
+## Q-69
+- Refs: P-x32b7w
+- Status: open
+- Asked: 2026-12-28
+- Question: ¿Aceptas la petición P-x32b7w del Portal (2026-12-28: regrabar inicio 02-proyectos, alvaro-garcia-grana 03-proyectos, galivelop-models, tarkor y workflow sin cifras que cambian, en es, gl y en, y dejar adelantos de cabecera y vistazo por versión)?
+- Recommendation: Sí: sustituye a P-zxpdnp; primero sus trozos (es, gl, en), después del orco, y los adelantos por versión como tarea aparte.

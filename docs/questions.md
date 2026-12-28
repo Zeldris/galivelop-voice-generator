@@ -616,7 +616,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-70
 - Refs: P-kpc6b1
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: Prueba de Gorhorn (para-escuchar-tarkor-2026-12-28.m3u): ¿qué toma vale de la frase 1 (1-a/b/c), de la 4 (4-a/b/c) y de la 9 (9-a/b/c)?
 - Recommendation: Una de cada frase, de oído; comprobar que «Gorhorn» y «Maktor» suenan como quieres.
+- Answer: Las c: 1-c, 4-c y 9-c
+- Answered: 2026-12-28

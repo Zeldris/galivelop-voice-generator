@@ -624,3 +624,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Una de cada frase, de oído; comprobar que «Gorhorn» y «Maktor» suenan como quieres.
 - Answer: Las c: 1-c, 4-c y 9-c
 - Answered: 2026-12-28
+
+## Q-71
+- Refs: P-kpc6b1
+- Status: open
+- Asked: 2026-12-28
+- Question: Gorhorn, resto en español (para-escuchar-tarkor-resto.m3u): ¿qué toma vale de la 2 (solo 2-a), 3 (a/b/c), 5 (a/b/c), 6 (a/b/c), 7 (a/b) y 8 (a/b/c)?
+- Recommendation: Una de cada frase, de oído; si la 2-a no convence, genero más de la 2.

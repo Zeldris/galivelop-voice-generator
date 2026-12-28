@@ -627,7 +627,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-71
 - Refs: P-kpc6b1
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: Gorhorn, resto en español (para-escuchar-tarkor-resto.m3u): ¿qué toma vale de la 2 (solo 2-a), 3 (a/b/c), 5 (a/b/c), 6 (a/b/c), 7 (a/b) y 8 (a/b/c)?
 - Recommendation: Una de cada frase, de oído; si la 2-a no convence, genero más de la 2.
+- Answer: Todas las c (la frase dos solo tenía una toma; la siete no tenía c, por confirmar)
+- Answered: 2026-12-28

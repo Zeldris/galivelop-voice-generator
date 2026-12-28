@@ -609,10 +609,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-69
 - Refs: P-x32b7w
-- Status: open
+- Status: answered
 - Asked: 2026-12-28
 - Question: ¿Aceptas la petición P-x32b7w del Portal (2026-12-28: regrabar inicio 02-proyectos, alvaro-garcia-grana 03-proyectos, galivelop-models, tarkor y workflow sin cifras que cambian, en es, gl y en, y dejar adelantos de cabecera y vistazo por versión)?
 - Recommendation: Sí: sustituye a P-zxpdnp; primero sus trozos (es, gl, en), después del orco, y los adelantos por versión como tarea aparte.
+- Answer: Sí (la persona: aceptar las peticiones del Buzón)
+- Answered: 2026-12-28
 
 ## Q-70
 - Refs: P-kpc6b1

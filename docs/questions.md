@@ -636,7 +636,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-72
 - Refs: P-kpc6b1
-- Status: open
+- Status: answered
 - Asked: 2026-12-29
 - Question: Gorhorn en inglés, frases 8 y 9 (para-escuchar-tarkor-ingles-8-9.m3u): ¿qué toma vale de cada una (a/b/c)? El resto: c, y b en la 3.
 - Recommendation: La c, como en las demás, si suena bien.
+- Answer: c en las dos
+- Answered: 2026-12-29

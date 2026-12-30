@@ -4,6 +4,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Monograma GV/VG (A-cdwcqw, 2026-12-29):** usarlo donde el repo muestra el suyo (`docs/brand/icono.svg`); está en `galivelop-video-generator`, rama `claude/0.2.0-esquemas`, `8531993`, `docs/research/monogramas/galivelop-voice-generator.svg`.
+- **Miniaturas del AppImage (A-en6jds, para 0.13.0):** el instalador escribe (y al desinstalar quita) las miniaturas freedesktop con el monograma; referencia `gvsm/installer.py` de `galivelop-social-manage`.
 - **Adelanto de Model Atlas** (de P-x32b7w, entregada 2026-12-30): grabar `cabecera` y `vistazo` en `escucha/adelanto/galivelop-models@<versión>/` cuando tenga próxima versión planificada; y en adelante, lo mismo antes de cada versión de cada producto.
 - **Idiomas (la persona, 2026-12-25):** el gallego es solo para las webs (el Portal). Vídeos, redes, gritos, clips de tono y
   emociones van en castellano e inglés, sin gallego.

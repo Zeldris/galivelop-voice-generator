@@ -37,7 +37,8 @@ Lo probado con eso (`c/orco.py`, `c/mezcla.py`; medidas con `perfil.py`): grito 
 subarmónico atado al tono, sin saturar. Tono ~340 Hz, HNR ~8 dB, grito 0,55. El león marino debajo a −9 dB hunde el
 grito a 0,1-0,2 y suena a rugido; a −20 dB no estorba.
 
-**Transcribir siempre la base:** la mejor (Freesound 149825) grita «No! No!» y el clasificador no avisa.
+**Transcribir siempre la base:** la mejor (Freesound 149825) grita «No! No!» y el clasificador no avisa. Sin sus
+primeros 0,36 s (la «n») y subida 1-2 semitonos sale «Aaah», grito 0,63-0,68, HNR ~8 dB, tono 230-300 Hz (mediana).
 
 ## Lo que falta
 

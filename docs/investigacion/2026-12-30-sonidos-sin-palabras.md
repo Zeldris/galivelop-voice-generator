@@ -19,6 +19,26 @@ suspiro, gruñido, habla…). Pesos en `<datos>/models/ast-audioset`; corre en C
 
 51 descargados: los mejores marcan grito 0,67; pasados a orco niño (tono con `rubberband`, saturación y trémolo de 70 Hz), hasta 0,85. El clasificador reconoce así los gritos verdaderos: umbral provisional, grito ≥ 0,5, pendiente del oído. Scripts `busca_cc0.py` y `sonido.py` junto al proyecto.
 
+## Cómo se hacen en el cine (2026-12-30)
+
+La persona oyó la toma de MOSS (grito 0,62): «mejor, pero muy agudo y demasiado ruidoso». Medida: tono ~1300 Hz, HNR
+3,9 dB, −6 LUFS, todo comprimido. El clasificador no ve ni la agudeza ni el ruido: hay que medirlos aparte.
+
+- **El ruido viene de comprimir y saturar.** Dan agresividad, pero ensucian: pasarse y luego retirar
+  ([Farmer, A Sound Effect](https://www.asoundeffect.com/creature-sound-design)).
+- **Bajar poco el tono:** bajarlo mucho quita energía. Orcos de Moria, crías de elefante marino; dolor de los uruks,
+  leones marinos. Humano y animal van **seguidos, no superpuestos**
+  ([Farmer, Designing Sound](https://designingsound.org/2010/09/30/david-farmer-special-the-lord-of-the-rings-exclusive-interview/)).
+- **Ronquera regular en vez de ruido:** los subarmónicos bajan el tono percibido 2,8 semitonos y la modulación de
+  amplitud 2,2; el caos lo baja más (4,2), pero es lo más áspero
+  ([Anikin y otros, 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8261225/)).
+
+Lo probado con eso (`c/orco.py`, `c/mezcla.py`; medidas con `perfil.py`): grito humano CC0, −2 a −4 semitonos,
+subarmónico atado al tono, sin saturar. Tono ~340 Hz, HNR ~8 dB, grito 0,55. El león marino debajo a −9 dB hunde el
+grito a 0,1-0,2 y suena a rugido; a −20 dB no estorba.
+
+**Transcribir siempre la base:** la mejor (Freesound 149825) grita «No! No!» y el clasificador no avisa.
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

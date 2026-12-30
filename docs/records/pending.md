@@ -4,7 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- **P-x32b7w** (Portal, aceptada 2026-12-28; sustituye a P-zxpdnp, que no se hace): (1) regrabar en es, gl y en (`lectora-*`) `inicio/02-proyectos`, `alvaro-garcia-grana/03-proyectos`, `galivelop-models/02-vistazo`, `tarkor/02-vistazo` y `galivelop-workflow/02-vistazo` y `06-tecnica`, a `final-mp3/`, texto letra a letra de `gvsd show P-x32b7w`; (2) desde ahora, cabecera y vistazo por adelantado de la próxima versión de cada producto en `escucha/adelanto/<página>@<versión>/`, sin más cifras (faltan Image Generator, Model Atlas, Terminal, Voice Generator, Workflow y Worlds). Va después de P-kpc6b1.
+- **Adelanto de Model Atlas** (de P-x32b7w, entregada 2026-12-30): grabar `cabecera` y `vistazo` en `escucha/adelanto/galivelop-models@<versión>/` cuando tenga próxima versión planificada; y en adelante, lo mismo antes de cada versión de cada producto.
 - **Idiomas (la persona, 2026-12-25):** el gallego es solo para las webs (el Portal). Vídeos, redes, gritos, clips de tono y
   emociones van en castellano e inglés, sin gallego.
 - **Emociones en la voz (2026-12-25), encargo de la persona:** todo sale del clip neutro `clara`, con temperatura 0,6 y un

@@ -645,14 +645,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-73
 - Refs: P-r2m3vz
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Acepto P-r2m3vz (video-generator): apertura nueva de Tarkor en voz de Gorhorn, un WAV por párrafo, y el grito de un niño orco?
 - Recommendation: Sí, y primero: es el guion nuevo del vídeo y sustituye a las escenas 3 y 4 de P-y9gw47; voz de Gorhorn ya elegida, más un grito sin palabras
+- Answer: sí
+- Answered: 2026-12-30
 
 ## Q-74
 - Refs: P-xjdh90
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Acepto P-xjdh90 (video-generator): repetir «Buenas noches. Hoy hay cola en la fragua.» con acento de España?
 - Recommendation: Sí: la misma frase desde un clip en español, dos tomas; antes del 18 de enero
+- Answer: sí
+- Answered: 2026-12-30

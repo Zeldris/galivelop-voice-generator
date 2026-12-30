@@ -15,10 +15,14 @@ suspiro, gruñido, habla…). Pesos en `<datos>/models/ast-audioset`; corre en C
 | Gritos de diseño de voz, rechazados de oído (16) | llanto 0,16, gemido 0,13, grito 0,11 (máximo 0,29) |
 | Gritos clonados de los orcos aprobados, subidos de tono (36) | habla 0,45, suspiro 0,14; grito ≤ 0,09 |
 
+## Gritos reales CC0 (Freesound)
+
+51 descargados: los mejores marcan grito 0,67; pasados a orco niño (tono con `rubberband`, saturación y trémolo de 70 Hz), hasta 0,85. El clasificador reconoce así los gritos verdaderos: umbral provisional, grito ≥ 0,5, pendiente del oído. Scripts `busca_cc0.py` y `sonido.py` junto al proyecto.
+
 ## Lo que falta
 
-- **Referencia positiva:** ningún audio de aquí es un grito desgarrador real, así que no hay umbral. Con gritos reales
-  de licencia CC0 y el oído de la persona se fija por cada tipo de sonido.
+- **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.
+- **B:** probar un modelo que genere efectos de sonido y compararlo con los gritos reales.
 - Los gritos de orco aprobados (palabras cortas) salen como habla y gruñido: no sirven de referencia positiva.
 - Medidas a mano (aspereza de 30-150 Hz, Arnal y otros 2015; temblor del tono): la aspereza se confunde con una voz
   grave; quedan como apoyo, no como filtro.

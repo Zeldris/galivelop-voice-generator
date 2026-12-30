@@ -669,3 +669,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, detrás de Tarkor y de P-hwnbx4: es la misma voz y receta que la guía del Workflow, ya aprobada de oído; «ge uve term» ya está en la lista de pronunciación
 - Answer: sí
 - Answered: 2026-12-30
+
+## Q-76
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2026-12-30
+- Question: ¿Digo a social-manage que las escenas 1, 2 y 6 a 11 de «Grito mi nombre» (P-y9gw47) estarán en español el 4 de enero? Las paraste el 23 de diciembre; música las necesita antes del 8 de enero, con pausas en la escena 7
+- Recommendation: Sí, español para el 4 de enero, detrás de Tarkor y de P-hwnbx4: deja cuatro días a música antes de su límite del 8; el inglés, después

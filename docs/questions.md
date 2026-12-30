@@ -663,7 +663,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-75
 - Refs: P-tzyh4v
-- Status: open
+- Status: answered
 - Asked: 2026-12-30
 - Question: ¿Acepto P-tzyh4v (social-manage): la voz del vídeo de GVTerm, 8 frases en español y 8 en inglés, antes del 15 de enero?
 - Recommendation: Sí, detrás de Tarkor y de P-hwnbx4: es la misma voz y receta que la guía del Workflow, ya aprobada de oído; «ge uve term» ya está en la lista de pronunciación
+- Answer: sí
+- Answered: 2026-12-30

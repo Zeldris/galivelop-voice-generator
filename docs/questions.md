@@ -678,3 +678,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, español para el 4 de enero, detrás de Tarkor y de P-hwnbx4: deja cuatro días a música antes de su límite del 8; el inglés, después
 - Answer: sí
 - Answered: 2026-12-30
+
+## Q-77
+- Refs: P-j5d8dn
+- Status: open
+- Asked: 2026-12-31
+- Question: ¿Acepto P-j5d8dn (video-generator): otra grabación real de «antes», cortada en «a que ter…», para «La voz que se comía los finales», antes del 12 de enero?
+- Recommendation: Sí, detrás del grito del orco: es para el 12 de enero; se busca un fallo real del generador de antes del arreglo y, si ninguno se corta tan pronto, se les dice y cambian el guion

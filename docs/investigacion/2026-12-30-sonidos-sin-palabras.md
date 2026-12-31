@@ -161,6 +161,8 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
   niño que AST daba como mejor no fue el elegido: AST descarta, no elige.
 - **Ronda 17 (`d/ronda17.py`):** el niño, derivado del adulto elegido como pidió la persona: +2, +3,5 y +5 semitonos, rasgado 65 % o
   35 %, −4 dB bajo 300 Hz y −4 dB de volumen. Mismo gesto y margen sobre el fondo de 33 dB.
+  Humano/animal en AST: con rasgado 65 %, 0,67/0,10, 0,65/0,14 y 0,50/0,18 (de grave a agudo); con 35 %, animal 0,26-0,28 y
+  «Meow» en el más agudo: fuera. **Presentados** los tres de 65 % (`grito-orco-nino-*`).
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

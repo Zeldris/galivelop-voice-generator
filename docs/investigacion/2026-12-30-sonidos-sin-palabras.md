@@ -163,6 +163,12 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
   35 %, −4 dB bajo 300 Hz y −4 dB de volumen. Mismo gesto y margen sobre el fondo de 33 dB.
   Humano/animal en AST: con rasgado 65 %, 0,67/0,10, 0,65/0,14 y 0,50/0,18 (de grave a agudo); con 35 %, animal 0,26-0,28 y
   «Meow» en el más agudo: fuera. **Presentados** los tres de 65 % (`grito-orco-nino-*`).
+- **Oído de la persona sobre la 17:** «suena un poco aspiradora al final por aguantar esa vocal». Medido (`d/vida.py`, por tercios): nota
+  clavada medio segundo (247-250 Hz), temblor a mitad 0,9-1,1 dB (reales 1,3-2,0), timbre casi quieto y soplido subiendo 4-6 dB. No es
+  zumbido de la grabación: es estirar, igualar la fuerza y quitar rugido. **El filtro medía el grito entero; ahora, por tercios**: el
+  temblor no baja de 1,3 dB en ninguno (el adulto elegido pasa justo; los tres niños de la 17, no).
+- **Ronda 18 (`d/ronda18.py`):** mismo tigre sin su cola de aliento, 1 s, fuerza menos igualada, nota, boca y fuerza con temblor irregular,
+  rugido a ráfagas y final que se cierra. Tres gestos: `vivo`, `quiebra`, `empuje`. Temblor 1,4-2,1 a mitad y timbre 2,8-3,8.
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

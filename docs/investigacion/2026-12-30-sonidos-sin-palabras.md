@@ -118,8 +118,35 @@ habla 0,77 y música 0,74: ninguno de los dos vale para medir.
   0,24-0,26: descartada.
 - **Ronda 11 (`d/ronda11.py`), método de la persona:** del adulto bueno, menos volumen, menos rasgado y menos grave. Oso +3 0,62,
   +5 0,39; tigre 0,20 y 0,14: el tigre necesita el rasgado, porque sin él la vibración queda limpia.
-- **Presentados (a la espera de oído):** adulto y niño de cada uno, `~/Desktop/para-escuchar/grito-orco-{oso,tigre}-*.wav`.
-  Whisper solo da sus frases inventadas de cuando no hay habla («Gracias por ver el video»).
+- **Presentados:** adulto y niño de cada uno, `~/Desktop/para-escuchar/grito-orco-{oso,tigre}-*.wav`. Whisper solo da sus frases
+  inventadas de cuando no hay habla («Gracias por ver el video»).
+- **Oído de la persona (2026-12-31):** «lo tienes! osea la base está», pero suenan a su animal. Hay que humanizarlos sin
+  ensuciarlos y, después, probar fauna más exótica.
+
+## De animal a orco: crear, no copiar
+
+La persona precisó que uruks, WoW y Warhammer son la idea, no el modelo: importa entender cómo se llega a ese resultado. Sus
+clips (`ref/`, `ref/orcos/`) solo sirven para mirar y medir.
+
+**Lo que cuentan los que los hacen:**
+
+- [Blizzard, rugido del Zandalari Battlesaur](https://wowcenter.pl/Blue-Tracker/257816/Under-the-Hood-Anatomy-of-Sound-Design):
+  la base es un actor (dos tomas editadas); el oso da tamaño y el tigre los rugidos; todo se une en una sola voz.
+- [David Farmer](https://www.asoundeffect.com/creature-sound-design): tigres y leones dan tamaño y aspereza, no el bramido
+  tonal; respiraciones y piezas expresivas pequeñas «stitch a creature together»; mejor un sonido que funcione sin forzarlo.
+- [David Philipp, criaturas de Total War: Warhammer](https://designingsound.org/2018/01/08/sound-designer-closeup-an-interview-with-the-noiseworks-co-founder-david-philipp/):
+  tono, volumen y EQ por capa; si no funciona, se descarta.
+
+**Lo que se ve en los clips:** el grito de orco abre la boca de golpe (0,15-0,2 s, «uA») y aguanta bajando despacio. El animal
+sube y baja como una colina o va a tirones. Es una observación sobre pocos clips, de espectrograma: falta el oído.
+
+- **Ronda 12:** boca humanoide calculada (formantes) en lugar de la del animal: limpia, pero el cambio es sutil.
+- **Ronda 13:** además, un solo aliento. En el oso baja el margen sobre el fondo (18 dB, eran 25-26).
+- **Ronda 14:** tono, rasgado, apertura y fuerza movidos por un mismo gesto; sigue siendo una colina.
+- **Ronda 15 (`d/ronda15.py`):** apertura de golpe y sostén («abre»), o rotura al quedarse sin aire («quiebra»). Una sola
+  garganta, nada sumado. Margen sobre el fondo 26-30 dB; siseo de −25 a −31 dB.
+- **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
+  y varios son personas imitándolos. Quedan otras fuentes.
 
 ## Lo que falta
 

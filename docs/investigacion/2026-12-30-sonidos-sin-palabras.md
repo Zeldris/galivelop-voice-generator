@@ -40,6 +40,23 @@ grito a 0,1-0,2 y suena a rugido; a −20 dB no estorba.
 **Transcribir siempre la base:** la mejor (Freesound 149825) grita «No! No!» y el clasificador no avisa. Sin sus
 primeros 0,36 s (la «n») y subida 1-2 semitonos sale «Aaah», grito 0,63-0,68, HNR ~8 dB, tono 230-300 Hz (mediana).
 
+## 2026-12-31: niño orco, segundo intento
+
+La persona rechazó los dos gritos anteriores: «parece más ruido que un grito». Quiere un niño orco de unos 10 años,
+ronco, «casi un rugido + grito, como el de una bestia». Trabajo en `tarkor/grito-nino-2026-12-30/d/` (`<datos>`).
+
+- **El umbral de grito ≥ 0,5 no predice su oído.** Los rechazados daban 0,56 y 0,64. De 40 gritos reales de Freesound
+  (elegidos por título, sin oírlos), solo 5 llegan a 0,5. Queda como orientación, no como filtro.
+- **Lo que sí se ve en el espectrograma:** los rechazados son una línea plana de 2,8 s; los reales arrancan, suben, se
+  rompen y caen. La variación de nivel y de brillo (`contorno.py`) no los separa: aún no hay medida automática.
+- **Ronquera real, no sintética.** Solo remuestreo (tono y tamaño a la vez), sin subarmónico, saturar ni estirar (`cria.py`).
+- **Niño y rugido humano a la vez, como una sola boca:** el grito de un niño de 10 años (219685, CC0) bajado 5-7
+  semitonos y un rugido de estudio (265554, CC0) subido 3-4, que sigue la fuerza del niño (`ronda5.py`). Grito 0,42-0,52
+  y HNR 6,6; el niño solo da 0,03-0,13 y HNR 20 (limpio). En secuencia (rugido y luego niño) se queda en 0,12-0,28.
+- **Animales delante** (tigresa, oso, león): hunden el grito y quedan como dos sonidos pegados.
+- **Leer la ficha de cada base, no solo la licencia:** 866007, la que mejor medía, está hecha con IA según su autor aunque
+  ponga CC0; se descartó (`ficha.py`).
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

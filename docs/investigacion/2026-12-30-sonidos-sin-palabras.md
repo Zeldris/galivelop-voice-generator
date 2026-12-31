@@ -169,6 +169,8 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
   temblor no baja de 1,3 dB en ninguno (el adulto elegido pasa justo; los tres niños de la 17, no).
 - **Ronda 18 (`d/ronda18.py`):** mismo tigre sin su cola de aliento, 1 s, fuerza menos igualada, nota, boca y fuerza con temblor irregular,
   rugido a ráfagas y final que se cierra. Tres gestos: `vivo`, `quiebra`, `empuje`. Temblor 1,4-2,1 a mitad y timbre 2,8-3,8.
+  Humano/animal en AST: `vivo` 0,65/0,09, `empuje` 0,30/0,04; `quiebra` 0,11/0,04 con «Vehicle» y «revving» delante: fuera (la caída de
+  nota suena a acelerón). **Presentados** `vivo` y `empuje` con temblor moderado (`grito-orco-nino-4` y `-5`).
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

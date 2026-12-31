@@ -100,18 +100,26 @@ hicieron los gritos de Groot y Grom no se encontró nada fiable.
 ### Comparar con referentes (2026-12-31): la primera medida que coincide con el oído
 
 La persona pidió bajar clips de Grom, uruks y Groot: están en `ref/` (audio de YouTube, **solo para medir**: no se mezcla, no se
-entrega, no se sube). Grom y 54 golpes de uruk sirven; de Groot solo hay clips con música y voces encima, sin valor para medir.
+entrega, no se sube). Sirven 54 golpes de uruk. Los de Groot llevan música y voces encima, y en el principal de Grom AST oye
+habla 0,77 y música 0,74: ninguno de los dos vale para medir.
 
-- **Qué fallaba:** energía en 80-300 Hz: uruks −6 dB, Grom −1 dB, los seis rechazados −36 a −50. Regularidad de la vibración:
-  0,56 y 0,61 frente a 0,71-0,89. Al subir el tono para que sonara a niño se perdía el pecho, y la garganta quedaba limpia.
-- **`d/timbre.py` + `d/parecido.py`:** distancia a los referentes con 7 rasgos (sin tono: con tanto grave el medidor falla). Cada
-  referente medido contra los de otros vídeos: mediana 0,93, p90 1,79 (umbral). Los seis rechazados dan 2,19-3,13, todos fuera,
+- **Qué fallaba:** energía en 80-300 Hz: uruks −6 dB, los seis rechazados −36 a −50. Regularidad de la vibración:
+  0,56 frente a 0,71-0,89. Al subir el tono para que sonara a niño se perdía el pecho, y la garganta quedaba limpia.
+- **`d/timbre.py` + `d/parecido.py`:** distancia a los uruks con 7 rasgos (sin tono: con tanto grave el medidor falla). Cada
+  referente medido contra los de otros vídeos: mediana 0,97, p90 1,86 (umbral). Los seis rechazados dan 1,99-2,84, todos fuera,
   y el más cercano es C, el único que gustó algo.
 - **Límites:** solo seis rechazados, y los rasgos se eligieron viéndolos. La ronda 9 lleva EQ hacia esos mismos valores, así que
   su «dentro» es en parte circular: descarta, no aprueba. Tampoco ve gárgaras ni balidos (la fusión tigre + persona da «dentro»
   y AST oye una oveja): siguen haciendo falta AST, espectrograma y el oído.
 - **Ronda 9 (`d/ronda9.py`):** `rompe()` hace saltar la vibración de la propia voz 1 de cada 2-3 golpes, con temblor (una sola
-  garganta), y `pecho()` devuelve el cuerpo con EQ por bandas.
+  garganta), y `pecho()` devuelve el cuerpo con EQ por bandas. AST con uruks de control («Roar» 0,73-0,79): oso +3 y tigre roto,
+  0,80; el grito humano roto suena a lancha motora (rotura demasiado regular): fuera.
+- **Ronda 10 (`d/ronda10.py`):** oso y tigre en cría. «Roar»: oso +5 0,65, +7 0,44; tigre +3 0,64, +6 0,59. Con boca humana baja a
+  0,24-0,26: descartada.
+- **Ronda 11 (`d/ronda11.py`), método de la persona:** del adulto bueno, menos volumen, menos rasgado y menos grave. Oso +3 0,62,
+  +5 0,39; tigre 0,20 y 0,14: el tigre necesita el rasgado, porque sin él la vibración queda limpia.
+- **Presentados (a la espera de oído):** adulto y niño de cada uno, `~/Desktop/para-escuchar/grito-orco-{oso,tigre}-*.wav`.
+  Whisper solo da sus frases inventadas de cuando no hay habla («Gracias por ver el video»).
 
 ## Lo que falta
 

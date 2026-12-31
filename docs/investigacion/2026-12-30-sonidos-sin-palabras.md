@@ -57,6 +57,15 @@ ronco, «casi un rugido + grito, como el de una bestia». Trabajo en `tarkor/gri
 - **Leer la ficha de cada base, no solo la licencia:** 866007, la que mejor medía, está hecha con IA según su autor aunque
   ponga CC0; se descartó (`ficha.py`).
 
+**Lo que oyó (2026-12-31).** Niño y rugido superpuestos (A y B): rechazados, «como 3 sonidos a la vez, totalmente
+inverosímiles», aunque eran los que mejor puntuaban. El de una sola garganta en secuencia (C, grito 0,11): «el único
+grito de verdad», pero «es todo garganta, como hacer gárgaras»; le falta «algo de melodía».
+
+- **Nunca dos voces a la vez.** Una garganta, o tramos seguidos con el tono casado en la unión.
+- **La melodía se mide** (`melodia.py`: nota y HNR cada 0,1 s). La C tenía 0,9 s clavados en 774 Hz, HNR −1 a 3.
+- **Se arregla sin añadir nada** (`ronda6.py`): promedio con los periodos vecinos, que refuerza la nota y baja la gárgara
+  (HNR 2,6 → 6,4 a media fuerza), y remuestreo variable para que suba y caiga. Falta su oído.
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

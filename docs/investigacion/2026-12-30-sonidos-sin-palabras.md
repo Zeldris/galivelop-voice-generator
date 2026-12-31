@@ -145,6 +145,14 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
 - **Ronda 14:** tono, rasgado, apertura y fuerza movidos por un mismo gesto; sigue siendo una colina.
 - **Ronda 15 (`d/ronda15.py`):** apertura de golpe y sostén («abre»), o rotura al quedarse sin aire («quiebra»). Una sola
   garganta, nada sumado. Margen sobre el fondo 26-30 dB; siseo de −25 a −31 dB.
+- **Gramática del grito (`d/boca.py`, `d/gramatica.py`; idea de la persona: medir vocales y duración, no inventarlas).** 132
+  gritos de 17 clips (uruks, orcos de WoW, Warhammer y bibliotecas de efectos), medianas: dura 1,35 s (cuartiles 1-1,9); abre en
+  0,18 s; −4 dB a la mitad y −8 al 80 %. Vocal «aaaeh»: una «a» oscura que tira a «e» (F1 ≈ 700, F2 ≈ 1400-1600); «u» y «o»
+  son raras, así que el «uA» de la ronda 15 era un invento. La vocal es aproximada: la garganta rota emborrona las resonancias, y
+  los seis golpes de `wow-D9oWZ` parecen variaciones de uno.
+- **Ronda 16 (`d/ronda16.py`):** ese gesto con nuestras cuatro gargantas, en corto (1,24 s) y largo (1,8 s). Abre en 0,15-0,27 s,
+  −1,4 a −4,4 dB a la mitad y −8 a −9,5 al 80 %; margen sobre el fondo 29-32 dB (la base, 25-26). En el tigre la vocal sale menos
+  clara que en el oso.
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

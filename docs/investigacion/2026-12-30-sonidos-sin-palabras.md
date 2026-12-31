@@ -81,6 +81,22 @@ Referentes de la persona: **Grom Hellscream, un Uruk-hai y Groot**.
 - **Orden de trabajo:** 1) los tres referentes en `~/Desktop/para-escuchar/referencias-grito/`, solo para medir; 2) la medida
   tiene que poner lejos de ellos los 7 rechazados; 3) buscar una sola interpretación humana cercana; 4) solo entonces, presentar.
 
+### Varias vías (pedido de la persona: probarlas todas)
+
+Farmer ([entrevista](https://designingsound.org/2010/09/30/david-farmer-special-the-lord-of-the-rings-exclusive-interview/),
+[preguntas](https://designingsound.org/2010/10/01/david-farmer-special-reader-questions/)): uruks de leones marinos, tigres y
+leopardos; orcos de Moria, de crías de elefante marino. Humano y animal van seguidos, y el tono se mueve poco. Smaug, en
+cambio, va pasado por vocoder con caimanes ([A Sound Effect](https://www.asoundeffect.com/creature-sound-design)). De cómo se
+hicieron los gritos de Groot y Grom no se encontró nada fiable.
+
+- **Material CC0:** limpios, tigre 263115, burro 675411, chimpancé 675431. Los leones marinos tienen fondo (4-18 dB) y de elefante
+  marino no hay. 611721 («Big Lion Roar») es una persona imitando.
+- **Vías** (`d/ronda7.py`, `n7/`): animal solo, persona sola, fusión y seguidos. **Fusión** (`d/funde.py`): la vibración es del
+  animal y la forma de la boca, de la persona; no se suman dos sonidos.
+- **Pegar gargantas deja un salto visible** en el espectrograma (C2, D y la vía «seguidos»). `ronda8.py` lo evita: una sola
+  boca humana continua, y debajo la vibración pasa del animal a la persona con el tono casado.
+- **La costura como medida (`costura.py`) no filtra:** gritos reales 2,3-6,6 dB, rechazados 2,5-11,5. Descartada.
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

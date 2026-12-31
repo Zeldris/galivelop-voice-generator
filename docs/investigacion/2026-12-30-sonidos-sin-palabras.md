@@ -66,6 +66,21 @@ grito de verdad», pero «es todo garganta, como hacer gárgaras»; le falta «a
 - **Se arregla sin añadir nada** (`ronda6.py`): promedio con los periodos vecinos, que refuerza la nota y baja la gárgara
   (HNR 2,6 → 6,4 a media fuerza), y remuestreo variable para que suba y caiga. Falta su oído.
 
+## 2026-12-31: rechazados C1, C2 y D; se cambia la validación
+
+«Horribles». Reforzar la nota no era lo que pedía: aquí solo va el grito de garganta y la música es de music-generator.
+Referentes de la persona: **Grom Hellscream, un Uruk-hai y Groot**.
+
+- **Fallo de la validación:** clasificador, HNR y nota se miraban sin compararlos con un grito de criatura bueno. Los
+  valores «mejoraban» y el oído rechazaba. Ninguna de esas medidas aprueba ya un grito por sí sola.
+- **Qué son los referentes:** Groot es la voz de un actor, Vin Diesel, con cambio de tono
+  ([Time](https://time.com/4754853/baby-groot-voice-vin-diesel-guardians-galaxy-2)); los uruks llevan leones marinos en
+  los gritos de dolor (Farmer, arriba). De cómo se grabó el de Grom no se encontró nada fiable.
+- **Hipótesis, sin probar:** nuestros gritos son demasiado agudos y pequeños (nota mediana 480-615 Hz en los
+  presentados) porque el remuestreo sube a la vez el tono y el tamaño de la boca.
+- **Orden de trabajo:** 1) los tres referentes en `~/Desktop/para-escuchar/referencias-grito/`, solo para medir; 2) la medida
+  tiene que poner lejos de ellos los 7 rechazados; 3) buscar una sola interpretación humana cercana; 4) solo entonces, presentar.
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

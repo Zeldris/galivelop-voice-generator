@@ -97,6 +97,22 @@ hicieron los gritos de Groot y Grom no se encontró nada fiable.
   boca humana continua, y debajo la vibración pasa del animal a la persona con el tono casado.
 - **La costura como medida (`costura.py`) no filtra:** gritos reales 2,3-6,6 dB, rechazados 2,5-11,5. Descartada.
 
+### Comparar con referentes (2026-12-31): la primera medida que coincide con el oído
+
+La persona pidió bajar clips de Grom, uruks y Groot: están en `ref/` (audio de YouTube, **solo para medir**: no se mezcla, no se
+entrega, no se sube). Grom y 54 golpes de uruk sirven; de Groot solo hay clips con música y voces encima, sin valor para medir.
+
+- **Qué fallaba:** energía en 80-300 Hz: uruks −6 dB, Grom −1 dB, los seis rechazados −36 a −50. Regularidad de la vibración:
+  0,56 y 0,61 frente a 0,71-0,89. Al subir el tono para que sonara a niño se perdía el pecho, y la garganta quedaba limpia.
+- **`d/timbre.py` + `d/parecido.py`:** distancia a los referentes con 7 rasgos (sin tono: con tanto grave el medidor falla). Cada
+  referente medido contra los de otros vídeos: mediana 0,93, p90 1,79 (umbral). Los seis rechazados dan 2,19-3,13, todos fuera,
+  y el más cercano es C, el único que gustó algo.
+- **Límites:** solo seis rechazados, y los rasgos se eligieron viéndolos. La ronda 9 lleva EQ hacia esos mismos valores, así que
+  su «dentro» es en parte circular: descarta, no aprueba. Tampoco ve gárgaras ni balidos (la fusión tigre + persona da «dentro»
+  y AST oye una oveja): siguen haciendo falta AST, espectrograma y el oído.
+- **Ronda 9 (`d/ronda9.py`):** `rompe()` hace saltar la vibración de la propia voz 1 de cada 2-3 golpes, con temblor (una sola
+  garganta), y `pecho()` devuelve el cuerpo con EQ por bandas.
+
 ## Lo que falta
 
 - **Oído:** confirmar el umbral con la persona, por cada tipo de sonido.

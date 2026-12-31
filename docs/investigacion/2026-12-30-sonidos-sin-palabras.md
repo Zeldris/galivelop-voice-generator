@@ -153,6 +153,10 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
 - **Ronda 16 (`d/ronda16.py`):** ese gesto con nuestras cuatro gargantas, en corto (1,24 s) y largo (1,8 s). Abre en 0,15-0,27 s,
   −1,4 a −4,4 dB a la mitad y −8 a −9,5 al 80 %; margen sobre el fondo 29-32 dB (la base, 25-26). En el tigre la vocal sale menos
   clara que en el oso.
+- **Animal o humanoide (`d/quien.py`, suma de clases de AST; `d/n13-quien.tsv`), ronda 16:** humano/animal: niño tigre corto
+  0,75/0,08 (el mejor de todas las rondas), adulto tigre corto 0,29/0,06, niño oso corto 0,12/0,05; adulto oso corto 0,04/0,20 y
+  largo 0,08/0,07: no se presentan. Control, gritos de orco: 0,60-1,12 frente a 0,01-0,08. Los cortos ganan a los largos salvo en
+  el oso adulto. **Presentados** los tres primeros (`grito-orco-nuevo-*`), a la espera de oído.
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

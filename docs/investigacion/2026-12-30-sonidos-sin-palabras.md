@@ -157,6 +157,10 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
   0,75/0,08 (el mejor de todas las rondas), adulto tigre corto 0,29/0,06, niño oso corto 0,12/0,05; adulto oso corto 0,04/0,20 y
   largo 0,08/0,07: no se presentan. Control, gritos de orco: 0,60-1,12 frente a 0,01-0,08. Los cortos ganan a los largos salvo en
   el oso adulto. **Presentados** los tres primeros (`grito-orco-nuevo-*`), a la espera de oído.
+- **Oído de la persona (2026-12-31):** «lo tenemos» con el adulto de tigre (`grito-orco-nuevo-3`), que queda elegido como adulto. El
+  niño que AST daba como mejor no fue el elegido: AST descarta, no elige.
+- **Ronda 17 (`d/ronda17.py`):** el niño, derivado del adulto elegido como pidió la persona: +2, +3,5 y +5 semitonos, rasgado 65 % o
+  35 %, −4 dB bajo 300 Hz y −4 dB de volumen. Mismo gesto y margen sobre el fondo de 33 dB.
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

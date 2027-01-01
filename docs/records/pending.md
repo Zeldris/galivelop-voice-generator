@@ -39,7 +39,13 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   las dos cosas: no repetir semillas ni clips. `r4/filtra6.sh` encadena identidad, criba y filtro. Método candidato: **VoxCPM2** (Apache-2.0,
   español, clona de un clip y la emoción va en una instrucción entre paréntesis; con transcripción del clip la ignora; nada dicho sobre
   el acento de España). Pesos en `<datos>/models/voxcpm2/`, código en `<datos>/engine/voxcpm2.cpp` (`3bfa2df`), compilado el
-  2027-01-01 con permiso de la persona; prueba con la lectora en `r5/vox1.sh`. Después: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
+  2027-01-01 con permiso de la persona; prueba con la lectora en `r5/` (`vox1.sh`, y `vox3.sh` con la muestra a 16 kHz).
+  **Medida que vale con emoción: `<datos>/engine/verif/locutor.py`** (dos verificadores WeSpeaker). Con 6 actrices de CREMA-D
+  (`calibra-identidad/`), la misma persona da ≥ 0,54 en cualquier emoción y otra ≤ 0,51; `identidad.py` no las separa (la misma baja a
+  0,18 y otra llega a 0,67). Primeras 17 tomas: enfado 4 de 4 (0,57-0,73) y tristeza 3 de 4 son ella y se apartan; sorpresa, en el límite
+  (0,47-0,63); `miedo-2`, aprobada, da 0,34: era otra voz. Falta: acento castellano, filtro y el oído de la persona, que fija el suelo.
+  VoxCPM2 pide ~4,5 GiB por toma: el 2027-01-01 la Deck se quedó sin memoria; los guiones esperan a tener 7 GiB libres.
+  Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de

@@ -43,7 +43,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   **Medida que vale con emoción: `<datos>/engine/verif/locutor.py`** (dos verificadores WeSpeaker). Con 6 actrices de CREMA-D
   (`calibra-identidad/`), la misma persona da ≥ 0,54 en cualquier emoción y otra ≤ 0,51; `identidad.py` no las separa (la misma baja a
   0,18 y otra llega a 0,67). Primeras 17 tomas: enfado 4 de 4 (0,57-0,73) y tristeza 3 de 4 son ella y se apartan; sorpresa, en el límite
-  (0,47-0,63); `miedo-2`, aprobada, da 0,34: era otra voz. Falta: acento castellano, filtro y el oído de la persona, que fija el suelo.
+  (0,47-0,63); `miedo-2`, aprobada, da 0,34: era otra voz. Filtro de la primera ronda (`r5/filtro3-ronda1.log`): 4 de 13
+  (tristeza s2 y s4, rotunda s2 y s4), zetas bien en las 13. Las 9 que caen (5 de enfado, 1 de sorpresa, 1 de broma y 2 de tristeza) lo hacen por NISQA: por mirar si
+  penaliza la voz gritada en sí (medirlo con gritos reales antes de tocar el límite). Falta el oído de la persona (Q-83), que fija el suelo.
   VoxCPM2 pide ~4,5 GiB por toma: el 2027-01-01 la Deck se quedó sin memoria; los guiones esperan a tener 7 GiB libres.
   Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda

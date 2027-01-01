@@ -730,3 +730,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: gvoice (licencia MIT) va a llevar dentro una copia de la lista de modelos de galivelop-models, que declara sus datos CC BY-NC-SA 4.0 (sin uso comercial). ¿Qué hacemos? a) pedir a galivelop-models que publique esa copia exportada como MIT, b) dejarla como CC BY-NC-SA y decirlo en un THIRD-PARTY.md de gvoice
 - Recommendation: a. Es tuyo en los dos repos, así que puedes dar permiso; evita que el paquete MIT lleve dentro algo que prohíbe el uso comercial
+
+## Q-83
+- Refs:
+- Status: open
+- Asked: 2027-01-01
+- Question: Emociones con VoxCPM2 en la voz de la lectora (escucha-4/escucha-4.m3u): ¿1-tristeza-1, 1-tristeza-2, 2-rotunda-1 y 2-rotunda-2 son ella, tienen la emoción y suenan de España?
+- Recommendation: contestar por toma: es ella sí/no, tiene la emoción sí/no, suena de España sí/no

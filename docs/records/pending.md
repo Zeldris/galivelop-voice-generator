@@ -21,8 +21,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   de 9 a 13 semitonos y se aleja de la lectora (huella 0,95-0,96, frente a 0,99), como `miedo-d101-s7` (0,973) y
   `tristeza-d102-s3` (0,966, voz mucho más grave). La broma es la que menos cambia.
   **Oído de la persona (2027-01-01, Q-52):** solo vale `miedo-2` (`sel2/miedo-d101-s7`, «súper logrado»). Ocho de las nueve
-  restantes le suenan latinas y `broma-2` no tiene tono de broma; las de hoy, todas neutras. El filtro las aprobó: antes de otra
-  ronda, medir las zetas (`acento.py`) en estas 16 y ver si separa; si no, buscar otra medida de acento.
+  restantes le suenan latinas y `broma-2` no tiene tono de broma; las de hoy, todas neutras. El filtro las aprobó; ya no: cuenta
+  las zetas (`zetas.py`, sección 2027-01-01 de `<datos>/engine/verif/LEEME.md`), caza 7 de las 8 y no suspende ninguna de las otras
+  ocho. Falta otra ronda de emociones con clips que tengan zetas claras; la actuación de `miedo-2` es la que sirve de ejemplo.
 - **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
   `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
 - **Grito de orco joven (2027-01-01), para más adelante:** la persona cerró P-r2m3vz con el grito adulto también para el niño. Retomarlo solo
@@ -191,7 +192,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - **P9b, leves de la revisión (2026-12-11):** `es-r-simple` está `confirmed: true` y su error /ɹ/ no tiene fuente (necesita oído); `espeak.py` sin prueba de humo contra el binario real en la Deck con Flatpak (la prueba `RealBinary` se salta si no hay `espeak-ng` o bajo Flatpak).
 - **P9b, avisos falsos que quedan (2026-12-11):** plegados con oído (`unheard` en en: /ɹ/ y /ɔ/ que faltan; es: /ɾ/→/l/ «generar» y /x/→/ʒ/ «IG»); es de todo `portal` 1258→1252 (los otros plegados no tienen audio con oído). Sin plegar por falta de oído: en es faltas de /e/ (84), /a/ (58), /i/, /o/, /u/ y /ɾ/ sobrante (140: alineamiento), y en en los pares /ʌ/→/a/, /ɪ/→/i/; hace falta oír más casos antes de plegar. en no se ha vuelto a contar.
 - **P9b, leve de la revisión (2026-12-11):** `phoneme_audit.py` acepta `ɾ→l` en todo el castellano (`_ACCEPTED_ES`) por un solo caso oído, «generar»; acotarlo a esa palabra si aparece un falso negativo (`_same` no recibe la palabra: pide cambio de diseño).
-- **Zetas y voces roncas en el filtro (2026-12-25):** el filtro daba por bueno un narrador con seseo que la persona oyó latino. La medida que lo ve está en `<datos>/proyectos/tarkor/narrador-2026-12-25/acento.py` (θ que oye el reconocedor de fonemas frente a las del texto: lectora 10/10, rechazadas casi ninguna), solo en ese proyecto; falta llevarla al filtro común para es-ES. Lo mismo con el suelo de NISQA para voces roncas, sacado de las cuatro aprobadas (`calib/`)
+- **Voces roncas en el filtro (2026-12-25):** falta llevar al filtro común el suelo de NISQA para voces roncas, sacado de las cuatro aprobadas (`<datos>/proyectos/tarkor/narrador-2026-12-25/calib/`). Las zetas ya están (2027-01-01).
 - **P-y9gw47, escenas 1, 2 y 6 a 11 en español (mensaje de Social del 2026-12-30):** las piden para que música acabe antes del 8 de enero; guion al día en `content/marca/youtube/guion-tarkor.md` de social-manage. Escena 7: unos 3 s de silencio antes de la primera frase, 1,8 s entre la del Aullador Rojo y «Y lo que escribimos fue» y 1,8 s antes de la frase que escribe el jugador. Fecha dada en el hilo: 4 de enero (Q-76, sí de la persona); el inglés, después.
 - **P-y9gw47, voz en inglés:** guion confirmado (el entero, el 2026-12-25; las escenas 3 y 4 nuevas, el 2026-12-31). En curso (2027-01-01): `cadena-ge01.sh`, ver la bitácora.
   Al entregar, decir en el hilo cómo se dicen en inglés «Gorhorn», «Maktor», «Serhu», «Goirntes» y «Berig».

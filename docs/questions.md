@@ -778,7 +778,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-88
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: ¿Te doy a oír dos tomas de enfado que no pasan el filtro, solo para ajustarlo? Fallan únicamente en la nota de calidad, y con actrices reales el enfado fuerte también la baja
 - Recommendation: Sí: con tu oído sé si el mínimo está mal puesto o si hay que cambiar de método; no cuentan como aprobadas
+- Answer: si
+- Answered: 2027-01-01

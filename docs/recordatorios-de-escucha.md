@@ -40,3 +40,5 @@ Investigación: `docs/investigacion/2026-12-30-sonidos-sin-palabras.md`.
 
 - 2026-12-25: cuando algo no sale, pide investigar un método que valga para más casos, no dar vueltas a la misma base.
 - 2026-12-25: el gallego es solo para las webs; lo demás va en castellano e inglés.
+- 2027-01-01, narrador de Tarkor a 48 kHz (`escucha/entrega-2027-01-01-narrador-48k/`, Q-87): le gusta `2-otra-lectura`, copiada de la
+  grabación de ahora y sin instrucción. Whisper oía «Gorjón» en ella y a la persona no le ha molestado.

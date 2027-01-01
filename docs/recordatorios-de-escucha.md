@@ -14,6 +14,8 @@ Al cerrar cada pieza se añade aquí, con fecha y archivo, lo que haya comentado
 - 2027-01-01, emociones, ronda 3 (`escucha-3/`, Q-81): se oye una voz diferente y así es difícil apreciarlas. Quiere las emociones en
   la voz de mujer de siempre; si funciona en ella, se llevará a las demás.
 - 2027-01-01, clips de tono (`escucha/entrega-2026-12-24-clips/`, Q-46): elige `cuenta-2` y `guia-2`.
+- 2027-01-01, emociones, ronda 4 con la voz de la lectora (`escucha-4/`, Q-83): `3-enfado-1`, perfecta en voz y en el tono del enfado. En las
+  otras seis (tristeza, rotunda y `3-enfado-2`) la voz cambia tanto que no suena la misma y el sentimiento no se reconoce.
 
 ## Orcos: narrador y Gorhorn
 

@@ -50,6 +50,15 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   7 de 21 (tristeza 3, rotunda 2, enfado 2), en `escucha-4/`. Provisional hasta el oído de la persona (Q-83). Faltan miedo (s1 es ella pero plana),
   sorpresa (calidad) y broma (calidad, un clic, «tres» mal). `locutor.py` no acepta a otra persona (0 de 560), pero con emoción fuerte solo
   reconoce a la misma 16 de 40: las tomas de miedo s2-s4 (0,14-0,41) pueden ser ella o no, y se descartan por no poder asegurarlo.
+  **Oído (Q-83): solo vale `3-enfado-1` (`enfado-S-s2`), «perfecta en voz y en el tono»;** en las otras seis la voz cambia demasiado y no se
+  reconoce el sentimiento. Guardada en `emociones-2026-12-25/aprobadas/`. Lo que enseña (`r5/oido4.py`): la aprobada es la de **menor** parecido
+  con la lectora en `locutor.py` (0,48/0,53 contra la muestra; las rechazadas, 0,50-0,72) y la de tono más alto (276 Hz; neutra 172-193). Ni
+  `locutor.py` ordena como el oído, ni el filtro comprueba que la emoción se reconozca: **`--emocion` no basta para dar algo a oír** (acierta 1 de
+  7). Falta una medida de emoción reconocible; `emotion2vec+ large` (`<datos>/engine/verif/emocion/mide.py`), contrastada con
+  lo oído: **vale para enfado** (aprobada 1,00; las 4 rechazadas 0,00-0,51), a medias para miedo (la lectura neutra ya da 0,99) y no para tristeza
+  (la neutra da 0,93-0,99); sorpresa y broma, sin aprobadas con que contrastar. Las 9 tomas de sorpresa de `r5/` las oye como enfado: cambiar su
+  instrucción. Por probar: `aprobadas/enfado-S-s2.wav` como muestra de partida, con frases de enfado nuevas y parecido medido contra ella.
+  Instrucción que funcionó: «(angry, indignant, scolding, controlled voice)», semilla 2.
   VoxCPM2 pide ~4,5 GiB por toma: el 2027-01-01 la Deck se quedó sin memoria; los guiones esperan a tener 7 GiB libres.
   Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda

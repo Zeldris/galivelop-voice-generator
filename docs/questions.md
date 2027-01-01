@@ -733,7 +733,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-83
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Emociones con VoxCPM2 en la voz de la lectora (escucha-4/escucha-4.m3u): ¿1-tristeza-1, -2 y -3, 2-rotunda-1 y -2, y 3-enfado-1 y -2 son ella, tienen la emoción y suenan de España?
 - Recommendation: contestar por toma: es ella sí/no, tiene la emoción sí/no, suena de España sí/no
+- Answer: solo vale 3-enfado-1 (enfado-S-s2): perfecta en voz y en tono de enfado; en el resto la voz cambia tanto que no suena a la misma y además no representa el sentimiento
+- Answered: 2027-01-01

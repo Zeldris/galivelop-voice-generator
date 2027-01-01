@@ -135,7 +135,7 @@ elegida; las frases van **en seco**. La misma entrada da los mismos bytes.
 
 | Archivo | Qué es |
 |---|---|
-| `pack.json` | `formatVersion`, `engine.commit` y `models` (`id`, `sha256`) del catálogo del motor para los `printModels` del proyecto, `device` (si todo es del mismo dispositivo), `voices` (claves), `lines` (por clave: `audio`, `voice`, `text`, `locale`) y `files` (todo lo que escribió el exportador). Esquema `gvoice/schemas/pack.schema.json` |
+| `pack.json` | `formatVersion`, `engine.commit` y `models` (`id`, `sha256`) del catálogo del motor para los `printModels` del proyecto, `codec` (`id`, `sha256` del códec del catálogo; opcional al leer: los paquetes anteriores no lo llevan), `device` (si todo es del mismo dispositivo), `voices` (claves), `lines` (por clave: `audio`, `voice`, `text`, `locale`) y `files` (todo lo que escribió el exportador). Esquema `gvoice/schemas/pack.schema.json` |
 | `voices/<clave>/` | `voice.json` (`voice.schema.json`; `effects` nombra la cadena de la voz), `reference.wav`, `reference.txt` y `prints/<modelo>.spk` y `.rvq` |
 | `effects/<nombre>.json` | Las cadenas de las voces exportadas, con sus respuestas de impulso. La cadena `<nombre>` es `<proyecto>/effects/<nombre>.json` y, si no existe, el preajuste del generador |
 | `lines/<clave>.wav` | El audio de la frase, sin efectos |

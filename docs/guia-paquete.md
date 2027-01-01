@@ -26,6 +26,7 @@ Las claves de voz y de frase pueden llevar `/`: entonces son subcarpetas (`lines
 | `formatVersion` | Versión del formato; esta guía describe la 1 |
 | `engine.commit` | Commit de `qwentts.cpp` con el que se hizo |
 | `models` | Modelos Base para los que se pidieron huellas, con su `sha256`. Una voz puede traer menos: manda `prints` de su `voice.json` |
+| `codec` | El códec que pide el motor para generar, con su `sha256`. Un paquete anterior puede no traerlo |
 | `device` | Dispositivo, si todo salió del mismo |
 | `voices` | Claves de las voces |
 | `lines` | Por clave: `audio`, `voice`, `text` y `locale` |
@@ -172,12 +173,10 @@ Una huella solo vale con su modelo. Comprueba los archivos (`MODELOS` es tu carp
 
 ```sh
 jq -r '.models[] | "\(.sha256)  qwen-talker-\(.id)-Q8_0.gguf"' pack.json | (cd "$MODELOS" && sha256sum -c --ignore-missing -)
-echo '1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94  qwen-tokenizer-12hz-Q8_0.gguf' |
-  (cd "$MODELOS" && sha256sum -c -)
+jq -r '.codec | "\(.sha256)  qwen-\(.id)-Q8_0.gguf"' pack.json | (cd "$MODELOS" && sha256sum -c -)
 ```
 
-El códec **no está en `pack.json`**: la suma de arriba es la del commit `5916bf7` del motor (2026-12-23, catálogo del
-generador).
+Un `pack.json` sin `codec` es de un paquete anterior: vuelve a exportarlo.
 
 El idioma (`--lang` o `language`) sale de `locale` en `voice.json`: `es-*` es `Spanish`, `en-*` es `English`. El gallego
 (`gl-ES`) no lo habla este motor. La semilla es libre; la misma semilla, texto y dispositivo repiten la toma. El resto

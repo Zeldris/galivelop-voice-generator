@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import cli, orders, pack, schema
+from gvoice import cli, models, orders, pack, schema
 from gvoice.errors import GvoiceError
 from tests.test_orders import Base, make_wav
 
@@ -110,6 +110,12 @@ class ExportTests(PackBase):
         doc = self.read("voices/from-sample/voice.json")
         self.assertEqual((doc["source"], doc["license"]), ("own recording", "CC0-1.0"))
         self.assertNotIn("device", doc)
+
+    def test_the_manifest_carries_the_sum_of_the_codec_of_the_catalog(self):
+        self.chosen_voice()
+        pack.export(self.p)
+        codec = next(m for m in models.load(pack.ENGINE)["models"] if m["use"] == "codec")
+        self.assertEqual(self.read("pack.json").get("codec"), {"id": codec["id"], "sha256": codec["sha256"]})
 
     def test_a_preset_chain_is_used_when_the_project_has_none(self):
         config = self.root / "galivelop-voices.json"
@@ -400,6 +406,10 @@ class CheckTests(PackBase):
         (self.copy / rel).write_text(json.dumps(data))
 
     def test_an_exported_pack_is_valid_anywhere(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_a_pack_without_the_codec_sum_is_still_valid(self):
+        self.edit("pack.json", lambda d: d.pop("codec", None))
         self.assertEqual(self.problems(), [])
 
     def test_missing_files_are_named(self):

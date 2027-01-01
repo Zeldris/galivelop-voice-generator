@@ -188,7 +188,9 @@ def _collect(project: str) -> tuple:
                           warnings="".join("\n" + message(w) for w in warnings))
     catalog = models.load(ENGINE)
     hashes = {m["id"]: m["sha256"] for m in catalog["models"]}
+    codec = next(m for m in catalog["models"] if m["use"] == "codec")
     manifest = {"formatVersion": FORMAT_VERSION, "engine": {"commit": catalog["commit"]},
+                "codec": {"id": codec["id"], "sha256": codec["sha256"]},
                 "models": [{"id": m, "sha256": hashes[m]} for m in sorted(set(config["printModels"]))],
                 "voices": sorted(voices), "lines": lines, "files": sorted(files)}
     if len(devices) == 1:

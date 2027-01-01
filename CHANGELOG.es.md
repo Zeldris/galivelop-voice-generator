@@ -12,6 +12,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - Cadenas de efectos: `gvoice fx apply` ya aplica `saturation`, `reverb` (respuesta de impulso de la carpeta de la cadena), `chorus` y `pitch`; la guía del paquete da sus filtros de ffmpeg. `gvoice pack export` y `pack check` rechazan las respuestas de impulso que rechazaría `fx apply`: enlazada fuera de la carpeta de la cadena, sin ser un WAV con audio o de más de 30 s.
+- El `pack.json` del paquete de voces lleva el SHA-256 del códec (`codec`, opcional).
 - Guía de integración del paquete de voces (`docs/guia-paquete.md`).
 - `gvoice pack export`: escribe el paquete de voces de un proyecto (voces, huellas, cadenas de efectos y frases en seco con toma elegida) en su carpeta de entrega; `gvoice pack check` valida por sí solo un paquete exportado (`docs/api.md`).
 - `gvoice timings`: escribe junto a un audio terminado cuándo se dice cada palabra y cada sonido de su texto (es, en), en `<audio>.timings.json` (`toma.wav.timings.json`); `gvoice.timings/1` (`docs/api.md`).

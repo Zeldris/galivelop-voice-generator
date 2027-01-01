@@ -22,6 +22,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   `tristeza-d102-s3` (0,966, voz mucho más grave). La broma es la que menos cambia.
 - **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
   `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
+- **Grito de orco joven (2027-01-01), para más adelante:** la persona cerró P-r2m3vz con el grito adulto también para el niño. Retomarlo solo
+  si lo pide o si hay un método que genere gritos jóvenes de una vez; no editar el adulto (se probó, rondas 17 y 18, y pierde lo
+  natural). Ver `docs/investigacion/2026-12-30-sonidos-sin-palabras.md`.
 - **Tono en `gvoice` (2026-12-23):** llevar al verificador el control de tono y el juicio por frases (`docs/investigacion/2026-12-23-tono-y-castellano.md`).
 - **Peticiones de otros repos aceptadas (gvsd, 2026-12-08)**; se entregan con `gvsd deliver <id> --commit <sha>` (o `--version`) y se apunta en la bitácora:
   - **P-pr8qdt** (runtime): volver a vendorizar `grun` desde `main` de runtime (0.6, `bb11404`) con `grun/vendor.py` y pasar los tests; registrar el servidor con `grun.registry.registered("gvoice", "<rol>", port=8765)`; decidir si se retira el alias `GVOICE_STATE_HOME` de `gvoice/paths.py:37-41`; el candado pasa a `grun.lock/1`; `grun` ya desaloja Ollama: retirar el script de desalojo propio o decir en el Hilo por qué se mantiene. Entrega: commit con la copia nueva.

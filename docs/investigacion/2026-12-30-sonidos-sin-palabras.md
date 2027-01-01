@@ -171,6 +171,9 @@ sube y baja como una colina o va a tirones. Es una observación sobre pocos clip
   rugido a ráfagas y final que se cierra. Tres gestos: `vivo`, `quiebra`, `empuje`. Temblor 1,4-2,1 a mitad y timbre 2,8-3,8.
   Humano/animal en AST: `vivo` 0,65/0,09, `empuje` 0,30/0,04; `quiebra` 0,11/0,04 con «Vehicle» y «revving» delante: fuera (la caída de
   nota suena a acelerón). **Presentados** `vivo` y `empuje` con temblor moderado (`grito-orco-nino-4` y `-5`).
+- **Cierre (2027-01-01):** la persona no nota mejora en la 18: «cada vez que te pido editar una voz pierde eso que lo hace ser natural».
+  Se usa el adulto. `vida.py` y AST decían que la 18 estaba bien y su oído no: esas medidas descartan, pero no prueban naturalidad.
+  Lo que quede por probar para un grito joven tiene que **generarlo** de una vez, no editar uno aprobado.
 - **Fauna exótica CC0 en Freesound:** nada de koala, aullador, demonio de Tasmania, ciervo, morsa ni caimán; sobre todo gorilas,
   y varios son personas imitándolos. Quedan otras fuentes.
 

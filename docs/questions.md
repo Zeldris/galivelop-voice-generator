@@ -717,7 +717,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-81
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: Emociones, ronda 3: ¿cuáles valen? Se oye con Audacious: <datos>/proyectos/portal/voz/emociones-2026-12-25/escucha-3/escucha-3.m3u (10 pistas, menos de 2 minutos; las que acaban en 0-hoy son la lectura actual de la misma frase). Por cada una: ¿se nota la emoción, suena castellana y sigue siendo la lectora?
 - Recommendation: 2-enfado-1 es la más prometedora: muy distinta de la neutra y tan parecida a la lectora como la 2-miedo-2 que aprobaste. En tristeza, atender a si parece otra persona: la voz baja casi una octava
+- Answer: Ninguna sirve para juzgar: se oye una voz diferente. La emoción tiene que salir en la voz de la lectora de siempre (la mujer que se usa todo el rato); si funciona en ella, se llevará a las demás
+- Answered: 2027-01-01

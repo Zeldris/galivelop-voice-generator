@@ -30,7 +30,14 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   (`ensayo5.sh`, 54 tomas solo con B):** 42 se apartan de lo neutro y 7 pasan el filtro: tristeza 4 (todas del clip 302), enfado 2 y
   sorpresa 1; broma y rotunda ninguna, porque las que se apartan sesean. Parecido con la lectora: tristeza 0,95 (unos 96 Hz frente a 180:
   puede sonar a otra persona), enfado `B303-s9` 0,972 (como `miedo-2`, 0,973), las otras dos 0,99. En `escucha-3/` (`escucha3.py`),
-  con la lectura de hoy de la misma frase; espera Q-81. Para broma y rotunda no repetir más semillas: buscar otro método.
+  con la lectura de hoy de la misma frase; rechazadas por la persona (Q-81): **se oye otra voz; la emoción tiene que salir en la
+  lectora de siempre**. Causa: el clip actuado es de una voz inventada y arrastra su timbre, y el coseno directo de huellas no lo veía.
+  Medida nueva: `<datos>/engine/verif/identidad.py` (resta la media de un grupo; la lectora neutra da 0,73 o más, las inventadas 0,53 o menos). Con
+  ella, `miedo-2` da 0,32 y `enfado-B303-s9` 0,25: tampoco eran la lectora. **Regla de trabajo: ningún clip de otra voz.**
+  En marcha `r4/ensayo6.sh` (X: solo la huella de la lectora; M: clip `miedo-2`, por comparar). Método candidato: **VoxCPM2** (Apache-2.0,
+  español, clona de un clip y la emoción va en una instrucción entre paréntesis; con transcripción del clip la ignora; nada dicho sobre
+  el acento de España). Pesos en `<datos>/models/voxcpm2/`, código en `<datos>/engine/voxcpm2.cpp` (`3bfa2df`), sin compilar: lo bloqueó
+  el modo automático y se pide permiso. Después: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de

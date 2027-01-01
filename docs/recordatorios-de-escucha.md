@@ -11,6 +11,8 @@ Al cerrar cada pieza se añade aquí, con fecha y archivo, lo que haya comentado
 - 2027-01-01, emociones (`voz/emociones-2026-12-25/escucha-2/`, Q-52): `2-miedo-2`, «súper logrado». Ocho tomas suenan
   a español latinoamericano: `broma-1`, `miedo-1`, `tristeza-1`, `tristeza-2`, `enfado-1`, `sorpresa-1`, `rotunda-1` y
   `rotunda-2`. `broma-2` no tiene tono de broma. Todas las `-0-hoy` suenan normales, sin tono de ningún tipo.
+- 2027-01-01, emociones, ronda 3 (`escucha-3/`, Q-81): se oye una voz diferente y así es difícil apreciarlas. Quiere las emociones en
+  la voz de mujer de siempre; si funciona en ella, se llevará a las demás.
 - 2027-01-01, clips de tono (`escucha/entrega-2026-12-24-clips/`, Q-46): elige `cuenta-2` y `guia-2`.
 
 ## Orcos: narrador y Gorhorn

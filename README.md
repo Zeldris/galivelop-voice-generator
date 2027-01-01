@@ -93,6 +93,8 @@ Esquemas en `gvoice/schemas/`:
 | Definiciones compartidas (`$ref`, un dato en un solo sitio) | `common.schema.json` |
 | Catálogo de motor (`gvoice/engines/<motor>.json`) | `engine-catalog.schema.json` |
 
+Cómo usa un juego o una web el paquete de voces: [`docs/guia-paquete.md`](docs/guia-paquete.md).
+
 Ejemplo de configuración de proyecto: [`examples/galivelop-voices.json`](examples/galivelop-voices.json); el resto de ejemplos están en [`examples/`](examples/).
 
 ## Desarrollo

@@ -123,6 +123,8 @@ Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al re
 
 ## Paquete de voces: `gvoice pack export` y `gvoice pack check` (D13, P-gcwtmq)
 
+Cómo usa un juego o una web la carpeta exportada: [`guia-paquete.md`](guia-paquete.md).
+
 ```
 gvoice pack export <proyecto> [--json]
 gvoice pack check <carpeta> [--json]

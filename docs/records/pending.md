@@ -25,20 +25,23 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   las zetas (`zetas.py`, sección 2027-01-01 de `<datos>/engine/verif/LEEME.md`), caza 7 de las 8 y no suspende ninguna de las otras
   ocho. Falta otra ronda de emociones con clips que tengan zetas claras; la actuación de `miedo-2` es la que sirve de ejemplo.
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
-  `.voices.<hex>.tmp` y el siguiente export no lo quita; un impulso que no es WAV se exporta y luego `pack check` lo rechaza;
+  `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de
   `check_unreadable`; los avisos dentro de `pack.empty` y el error de `check_schema` no siguen `--lang`; `os.walk` calla una subcarpeta
   ilegible; `engine.commit` y `models` salen del catálogo actual y no de lo guardado en la huella; faltan tests del candado, de
   `impulse_conflict`, `check_unreadable`, `voice_print_only` y `voice_sample_source`. A decidir antes de WMF: los `.import`/`.meta` que un
   motor de juego deja en la entrega hacen fallar el re-export (`foreign_files`); y una frase reenviada con texto nuevo y sin toma nueva
   se exporta con lo viejo, sin aviso.
+- **Efectos de D12, por oír (2027-01-01, `gvoice/effects.py`):** nadie ha escuchado los cuatro nuevos. Confirmar de oído los valores por
+  defecto (reverb `wet` 0,3 y `dry` 1; coro `wet` 0,5) y las escalas (`drive` 1 = `tanh(5x)/5`, coro `depth` 1 = 5 ms) y anotarlos en el
+  esquema. Una respuesta de impulso fuerte puede saturar sin `loudnorm` detrás. `pitch` adelanta el ataque: unos 40 ms con +1 semitono
+  y 150 ms con +24.
 - **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
   `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
 - **Grito de orco joven (2027-01-01), para más adelante:** la persona cerró P-r2m3vz con el grito adulto también para el niño. Retomarlo solo
   si lo pide o si hay un método que genere gritos jóvenes de una vez; no editar el adulto (se probó, rondas 17 y 18, y pierde lo
   natural). Ver `docs/investigacion/2026-12-30-sonidos-sin-palabras.md`.
 - **Tono en `gvoice` (2026-12-23):** llevar al verificador el control de tono y el juicio por frases (`docs/investigacion/2026-12-23-tono-y-castellano.md`).
-- **P-gcwtmq, códec sin suma en el paquete (2027-01-01):** `pack.json` no lleva el sha256 de `qwen-tokenizer-12hz` (`gvoice/pack.py`, `_collect`); la guía lo copia del catálogo con su commit. Añadirlo como campo opcional del formato antes de publicar la 0.6.0.
 - **Peticiones de otros repos aceptadas (gvsd, 2026-12-08)**; se entregan con `gvsd deliver <id> --commit <sha>` (o `--version`) y se apunta en la bitácora:
   - **P-pr8qdt** (runtime): volver a vendorizar `grun` desde `main` de runtime (0.6, `bb11404`) con `grun/vendor.py` y pasar los tests; registrar el servidor con `grun.registry.registered("gvoice", "<rol>", port=8765)`; decidir si se retira el alias `GVOICE_STATE_HOME` de `gvoice/paths.py:37-41`; el candado pasa a `grun.lock/1`; `grun` ya desaloja Ollama: retirar el script de desalojo propio o decir en el Hilo por qué se mantiene. Entrega: commit con la copia nueva.
   - **P-b55kqz** (image-generator): `docs/marca.md` con enlace fijo a la hoja (`galivelop-image-generator@518b554`, `docs/marcas/galivelop-voice-generator/hoja.md` y `biblia.md`), sin copiar tablas; línea `Palette:` en `.claude/gw/gw-media-content.md` (acento `#ce3c71`, fondo `#fbfcfd`, superficie `#ffffff`, borde `#b9cbd6`, texto `#13212b`, apagado `#4a5c69`, texto sobre acento `#ffffff`; fuentes «Big Shoulders Display», Literata, «JetBrains Mono»), con los tokens y el test de reglas de la entrega; logo = monograma `galivelop-voice-generator.svg` de `public/marca/monogramas/` del Portal (no los logos viejos de image-generator); mandar a image-generator con `gvsd send` la lista de iconos de F5. Detalle: `galivelop-image-generator@518b554:docs/proposals/galivelop-voice-generator/entrega-hoja-2026-11-12.md`. Entrega: los tres en `main`.

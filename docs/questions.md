@@ -700,3 +700,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí a las dos: hoy esas reglas solo están en la memoria de este equipo y una sesión en otro sitio no las vería
 - Answer: Como recordatorios, no como reglas: la persona sugiere y dice si le gusta o si reconoce lo que oye; en reglas solo vive la investigación contrastada
 - Answered: 2027-01-01
+
+## Q-79
+- Refs: P-gcwtmq
+- Status: open
+- Asked: 2027-01-01
+- Question: Las cuatro voces de Tarkor están guardadas como huella suelta, sin audio de referencia, y el paquete de voces para WMF hoy las deja fuera con un aviso. ¿Cómo entran? (a) el formato admite voces de solo huella, con su procedencia escrita; (b) se registran otra vez con su audio y su texto como referencia; (c) se quedan fuera
+- Recommendation: a: se diseñaron por descripción, sin persona real detrás; sin esto el paquete sale vacío para WMF

@@ -34,7 +34,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   lectora de siempre**. Causa: el clip actuado es de una voz inventada y arrastra su timbre, y el coseno directo de huellas no lo veía.
   Medida nueva: `<datos>/engine/verif/identidad.py` (resta la media de un grupo; la lectora neutra da 0,73 o más, las inventadas 0,53 o menos). Con
   ella, `miedo-2` da 0,32 y `enfado-B303-s9` 0,25: tampoco eran la lectora. **Regla de trabajo: ningún clip de otra voz.**
-  En marcha `r4/ensayo6.sh` (X: solo la huella de la lectora; M: clip `miedo-2`, por comparar). Método candidato: **VoxCPM2** (Apache-2.0,
+  **`r4/ensayo6.sh`, leído (60 tomas):** solo con la huella de la lectora, las 36 son ella (0,85-0,90) y todas planas (0 se apartan de la
+  lectura neutra: ≥ 2,5 semitonos o sd ≥ 3,5); con el clip `miedo-2`, 23 de 24 son otra voz (≤ 0,56) y la que es ella (0,87) sale plana. Qwen clonando no da
+  las dos cosas: no repetir semillas ni clips. `r4/filtra6.sh` encadena identidad, criba y filtro. Método candidato: **VoxCPM2** (Apache-2.0,
   español, clona de un clip y la emoción va en una instrucción entre paréntesis; con transcripción del clip la ignora; nada dicho sobre
   el acento de España). Pesos en `<datos>/models/voxcpm2/`, código en `<datos>/engine/voxcpm2.cpp` (`3bfa2df`), sin compilar: lo bloqueó
   el modo automático y se pide permiso. Después: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).

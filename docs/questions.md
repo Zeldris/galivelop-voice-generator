@@ -766,3 +766,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, solo el documento por ahora: la tabla común de teclas, botones y campos. Programarlo, en una tarea aparte
 - Answer: sí, aunque no las mismas sino la misma idea: quizá hay cosas que una app tenga y la otra no, y al revés, según la necesidad
 - Answered: 2027-01-01
+
+## Q-87
+- Refs: P-38bywh
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Qué toma vale como voz del narrador de «Grito mi nombre» a 48 kHz (1, 2, 3 o ninguna)? Con ella grabo las otras ocho escenas. Están en entrega-2027-01-01-narrador-48k/para-oir, junto a la actual (0)
+- Recommendation: La 1: única con el nombre y todas las frases bien transcritos; la 3 si prefieres el ritmo de ahora

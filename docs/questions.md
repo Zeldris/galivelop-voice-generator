@@ -773,3 +773,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: ¿Qué toma vale como voz del narrador de «Grito mi nombre» a 48 kHz (1, 2, 3 o ninguna)? Con ella grabo las otras ocho escenas. Están en entrega-2027-01-01-narrador-48k/para-oir, junto a la actual (0)
 - Recommendation: La 1: única con el nombre y todas las frases bien transcritos; la 3 si prefieres el ritmo de ahora
+
+## Q-88
+- Refs:
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Te doy a oír dos tomas de enfado que no pasan el filtro, solo para ajustarlo? Fallan únicamente en la nota de calidad, y con actrices reales el enfado fuerte también la baja
+- Recommendation: Sí: con tu oído sé si el mínimo está mal puesto o si hay que cambiar de método; no cuentan como aprobadas

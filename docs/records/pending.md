@@ -63,6 +63,16 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   instrucción. Por probar: `aprobadas/enfado-S-s2.wav` como muestra de partida, con frases de enfado nuevas y parecido medido contra ella.
   Instrucción que funcionó: «(angry, indignant, scolding, controlled voice)», semilla 2.
   VoxCPM2 pide ~4,5 GiB por toma: el 2027-01-01 la Deck se quedó sin memoria; los guiones esperan a tener 7 GiB libres.
+  **Rondas 6 y 7 (2027-01-01), 0 de 36 pasan:** `r6/` (muestra: la aprobada) 0 de 24; `r7/` (muestra: la neutra, mismas frases) 0 de 12. En
+  `r7/`, 7 tienen enfado y voz; NISQA mos 3,36 de media (4,12 en las cuatro `enfado-S` de `r5/`, con otra frase).
+  **Medida de emoción por diferencia con la neutra de la misma voz** (`<datos>/engine/verif/emocion/`: `emb.py`, `calibra.py`, salida
+  `calibra.txt`; 14 actrices en inglés, la juzgada siempre fuera): aciertos y falsas, enfado 0,93/0,00, tristeza 0,86/0,04, miedo 0,88/0,02,
+  alegría 0,93/0,02. En la lectora da enfado a la aprobada y a 9 de las 12 de `r7/`, y **neutra a 10 de las 11 tomas de tristeza medidas** (la otra,
+  enfado): con VoxCPM2 no ha salido tristeza. Se satura en 0/1: dice si la hay, no cuánta. Sin contrastar con una tristeza aprobada de oído.
+  **Suelo de NISQA con enfado fuerte** (`humano.sh`, tabla en `calibra-ravdess/nisqa/`): frente a su neutra, mediana −0,13 en intensidad normal
+  y −0,99 en fuerte (8 actrices, de −0,02 a −1,42). El suelo `--emocion` (4,05) sale solo de la normal; con la fuerte sería 3,36. Sin
+  cambiar hasta el oído de la persona (Q-88): `f3-S-s3` y `f1-S-s3` solo fallan por ese suelo.
+  Los commits de emociones del 2027-01-01 llevan `P-x4ncn6` por error: esa petición es la copia de gmod.
   Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;

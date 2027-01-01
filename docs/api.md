@@ -145,6 +145,7 @@ Lo que se queda fuera o incompleto avisa y no es un error:
 |---|---|
 | `pack.voice_blocked`, `pack.line_blocked` | El filtro de tomas bloquea la toma elegida (una forzada con `--force` entra) |
 | `pack.voice_print_only`, `pack.voice_clip`, `pack.voice_sample_source` | Voz fuera: sin audio de referencia, de un clip (no declara licencia) o de una muestra cuyo origen y licencia ya no están guardados |
+| `pack.voice_sheet_changed` | La voz entra sin `designSheet` en `voice.json`: la ficha del pedido cambió después de hacer la toma elegida (su instrucción ya no es la de la ficha) |
 | `pack.voice_missing_prints` | La voz entra sin la huella de algún modelo |
 | `pack.line_stale`, `pack.line_voice_left_out` | Frase fuera: desfasada, o su voz no va en el paquete |
 | `pack.old_left` | No se pudo borrar entero el paquete anterior |

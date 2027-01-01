@@ -119,6 +119,52 @@ class ExportTests(PackBase):
         self.chosen_voice("orc")
         self.assertEqual(pack.export(self.p)["effects"], ["lectura"])
 
+    def test_an_impulse_written_with_dots_or_double_slashes_can_be_exported_twice(self):
+        self.chain("orc", [{"type": "reverb", "impulse": "./cave.wav"},
+                           {"type": "reverb", "impulse": "impulses//hall.wav"}])
+        (self.root / "effects" / "impulses").mkdir()
+        make_wav(self.root / "effects" / "cave.wav")
+        make_wav(self.root / "effects" / "impulses" / "hall.wav")
+        self.chosen_voice("orc")
+        pack.export(self.p)
+        self.assertEqual(pack.export(self.p)["warnings"], [])
+        listed = self.read("pack.json")["files"]
+        self.assertIn("effects/cave.wav", listed)
+        self.assertIn("effects/impulses/hall.wav", listed)
+        self.assertEqual(pack.check(self.out), {"valid": True, "problems": []})
+
+    def test_a_line_on_another_device_leaves_the_pack_without_one(self):
+        self.chosen_voice()
+        orders.submit(self.p, self.line())
+        spec = orders.attempt_specs(self.p, "narrator/intro-01", seed=3)[0]
+        spec.update(result={"audio_ms": 500, "device": "cpu"}, locale="en-US")
+        take = orders.add_attempt(self.p, "narrator/intro-01", spec)
+        self.audio("narrator/intro-01", take)
+        orders.choose(self.p, "narrator/intro-01", take)
+        self.assertEqual(pack.export(self.p)["lines"], ["narrator/intro-01"])
+        self.assertNotIn("device", self.read("pack.json"))
+
+    def test_a_sheet_changed_after_the_chosen_take_is_not_said_to_be_its_sheet(self):
+        self.chosen_voice()
+        pack.export(self.p)
+        self.assertIn("designSheet", self.read("voices/narrator/voice.json"))
+        changed = self.voice(locale="en-US")
+        changed["designSheet"] = dict(changed["designSheet"], gender="female")
+        orders.submit(self.p, changed)
+        result = pack.export(self.p)
+        self.assertEqual(result["warnings"], [{"code": "pack.voice_sheet_changed", "params": {"voice": "narrator"}}])
+        self.assertIn("narrator", pack.message(result["warnings"][0], "es"))
+        doc = self.read("voices/narrator/voice.json")
+        self.assertNotIn("designSheet", doc)
+        self.assertEqual(doc["seed"], 1)
+        self.assertEqual(pack.check(self.out), {"valid": True, "problems": []})
+
+    def test_a_new_locale_alone_does_not_change_the_sheet_of_the_take(self):
+        self.chosen_voice()
+        orders.submit(self.p, self.voice(locale="es-ES"))
+        self.assertEqual(pack.export(self.p)["warnings"], [])
+        self.assertIn("designSheet", self.read("voices/narrator/voice.json"))
+
     def test_a_missing_chain_is_an_error(self):
         self.chosen_voice("orc")
         self.assertEqual(self.refused("pack.effects_missing").params["name"], "orc")
@@ -264,6 +310,23 @@ class DeliveryFolderTests(PackBase):
         config.write_text(json.dumps(data))
         self.refused("pack.delivery_is_root")
 
+    def test_a_file_that_appears_before_the_swap_survives_with_the_old_pack(self):
+        pack.export(self.p)
+        real = os.rename
+
+        def rename(src, dst):
+            if str(dst).endswith(".old"):  # after the last check of the folder, before it moves away
+                (Path(src) / "voices" / "mine.txt").write_text("keep")
+            real(src, dst)
+
+        with mock.patch.object(pack.os, "rename", rename):
+            result = pack.export(self.p)
+        self.assertEqual(self.codes(result), ["pack.old_left"])
+        old = Path(result["warnings"][0]["params"]["path"])
+        self.assertEqual(sorted(k for k, v in snapshot(old).items() if v is not None), ["voices/mine.txt"])
+        self.assertEqual((old / "voices" / "mine.txt").read_text(), "keep")
+        self.assertTrue((self.out / "pack.json").is_file())
+
     def fails(self, patch):
         pack.export(self.p)
         self.chosen_line()
@@ -347,6 +410,13 @@ class CheckTests(PackBase):
     def test_an_unlisted_symlink_that_leaves_the_folder(self):
         (self.copy / "away").symlink_to(self.tmp)
         self.assertEqual(self.problems(), [("pack.check_outside", "away")])
+
+    def test_a_voice_in_the_folder_of_another_is_named(self):
+        self.edit("voices/orc/voice.json", lambda d: d.update(key="other"))
+        self.assertEqual(self.problems(), [("pack.check_voice_key", "voices/orc/voice.json")])
+        problem = pack.check(self.copy)["problems"][0]
+        for lang in ("es", "en"):
+            self.assertIn("other", pack.message(problem, lang))
 
     def test_an_unknown_format_and_a_line_without_its_voice(self):
         self.edit("pack.json", lambda d: d.update(formatVersion=2, voices=[]))

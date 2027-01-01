@@ -14,11 +14,11 @@ import os
 import secrets
 import shutil
 import wave
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from grun import fsutil
 
-from . import effects, fsutil as gvoice_fsutil, i18n, models, orders, paths, projects, schema
+from . import effects, fsutil as gvoice_fsutil, i18n, models, orders, paths, projects, schema, sheet
 from .errors import GvoiceError
 
 FORMAT_VERSION = 1
@@ -96,7 +96,12 @@ def _voice_files(project: str, order: dict, effect, warnings: list) -> tuple:
     if orders.is_sample(order):
         doc["source"], doc["license"] = order["sample"]["source"], order["sample"]["license"]
     else:
-        doc["designSheet"] = order["designSheet"]
+        # the sheet may have changed since the take: its instruction says which one it was made with
+        made_with = take.get("instruction")
+        if made_with is None or made_with == sheet.instruction(order["designSheet"], take.get("locale")):
+            doc["designSheet"] = order["designSheet"]
+        else:
+            warnings.append(warning("voice_sheet_changed", voice=key))
         doc["testText"] = take["text"]
         for name in ("seed", "device", "sampling"):
             if take.get(name) is not None:
@@ -128,7 +133,9 @@ def _chain_files(root: Path, name: str) -> dict:
         if impulse:
             if impulse.endswith(".json"):
                 raise GvoiceError("pack.impulse_conflict", path=impulse)
-            found["%s/%s" % (CHAIN_DIR, impulse)] = _source(paths.inside(inside_of, base + impulse))
+            # "./a.wav" is the file "a.wav": the manifest has to name it as the folder does
+            packed = PurePosixPath(CHAIN_DIR, impulse).as_posix()
+            found[packed] = _source(paths.inside(inside_of, base + impulse))
     return found
 
 
@@ -174,6 +181,8 @@ def _collect(project: str) -> tuple:
             lines[key] = {"audio": rel, "voice": voice, "text": take["text"]}
             if take.get("locale"):
                 lines[key]["locale"] = take["locale"]
+            if take.get("device"):
+                devices.add(take["device"])
     if not voices:
         raise GvoiceError("pack.empty", project=project,
                           warnings="".join("\n" + message(w) for w in warnings))
@@ -371,7 +380,7 @@ class _Checker:
         if doc is None:
             return
         if doc["key"] != key:
-            self.add("check_voice_key", path=folder + "voice.json", key=doc["key"])
+            self.add("check_voice_key", path=folder + "voice.json", found=doc["key"])
         self.wav(folder + doc["reference"]["audio"])
         self.file(folder + doc["reference"]["text"])
         for entry in doc.get("prints", {}).values():

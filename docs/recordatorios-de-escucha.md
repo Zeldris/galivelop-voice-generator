@@ -1,0 +1,38 @@
+# Recordatorios de escucha
+
+Lo que la persona ha comentado al oír piezas, para que no se pierda entre sesiones (A-be2t28, Q-78). **No son reglas:** la
+persona dice si algo le gusta o si reconoce lo que oye, sugiere y recomienda; no fija criterios técnicos. Como regla solo
+vale la investigación contrastada, que vive en `docs/investigacion/`. Si un recordatorio se confirma allí, se enlaza.
+
+Al cerrar cada pieza se añade aquí, con fecha y archivo, lo que haya comentado. Antes de generar algo del mismo tipo, se lee.
+
+## Lectora en castellano
+
+- 2027-01-01, emociones (`voz/emociones-2026-12-25/escucha-2/`, Q-52): `2-miedo-2`, «súper logrado». Ocho tomas suenan
+  a español latinoamericano: `broma-1`, `miedo-1`, `tristeza-1`, `tristeza-2`, `enfado-1`, `sorpresa-1`, `rotunda-1` y
+  `rotunda-2`. `broma-2` no tiene tono de broma. Todas las `-0-hoy` suenan normales, sin tono de ningún tipo.
+- 2027-01-01, clips de tono (`escucha/entrega-2026-12-24-clips/`, Q-46): elige `cuenta-2` y `guia-2`.
+
+## Orcos: narrador y Gorhorn
+
+- 2026-12-25: descartada la voz limpia y con acento latino, y también la voz de mujer bajada de tono con gruñido por efecto
+  («una mala versión de Darth Vader»). Ronco no basta: tiene que sonar grande y fuerte, no gastado.
+- 2026-12-26: el rasgado de más lo oye como suciedad. Gorhorn es un orco avispado: lento y seco suena torpe.
+- 2026-12-27: voz elegida, `escucha12/2-mas-grave-y-socarron`. El rasgado añadido por efecto suena artificial, «no su propia
+  voz».
+
+Investigación: `docs/investigacion/2026-12-25-voces-de-criatura.md`.
+
+## Gritos y sonidos sin palabras
+
+- 2026-12-30: los gritos hechos con diseño de voz le suenan a canto y a risa.
+- 2026-12-31: dos gargantas superpuestas suenan a «3 sonidos a la vez»; una sola, sin nota que se mueva, a gárgaras. Los
+  referentes que da son ideas, no modelos que copiar. Aprueba el grito de orco adulto.
+- 2027-01-01: al editar una voz aprobada para sacar otra, «pierde eso que lo hace ser natural»; prefiere generarla de nuevo.
+
+Investigación: `docs/investigacion/2026-12-30-sonidos-sin-palabras.md`.
+
+## En general
+
+- 2026-12-25: cuando algo no sale, pide investigar un método que valga para más casos, no dar vueltas a la misma base.
+- 2026-12-25: el gallego es solo para las webs; lo demás va en castellano e inglés.

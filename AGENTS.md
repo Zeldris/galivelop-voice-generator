@@ -156,6 +156,8 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - **Ningún audio sin filtro:** cada audio se presenta a la persona con el informe del filtro automático, solo el que
   pasa; si su oído y el filtro discrepan, se arregla el filtro. Lo aplica el código: `choose`/`undo` rechazan lo que no
   pasa (salvo `--force`) y la interfaz no lo reproduce (`orders.take_gate`).
+- **Lo que la persona comenta al oír** va a `docs/recordatorios-de-escucha.md` como recordatorio, no como regla: se lee antes
+  de generar algo del mismo tipo y se amplía al cerrar cada pieza. Regla, solo la investigación contrastada.
 - **Tests de la interfaz:** necesitan `node` ≥ 18 (en la Deck, `~/.local/bin/node`); sin él se saltan enteros.
 - **Al empezar, sin releer:** la bitácora ya la imprime el gancho de inicio; `pending.md` se lista con
   `grep -n '^- ' docs/records/pending.md | cut -c1-160` y se abre solo la entrada que toca.

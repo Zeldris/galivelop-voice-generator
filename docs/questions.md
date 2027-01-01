@@ -410,10 +410,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-46
 - Refs: P-cd3xz3
-- Status: open
+- Status: answered
 - Asked: 2026-12-24
 - Question: ¿Qué clip vale para cada tono (escucha/entrega-2026-12-24-clips/): cuenta-1 o cuenta-2, y guia-1 o guia-2?
 - Recommendation: Elegir de oído una de cada; si guia suena igual que cuenta, grabarla otra vez con un guion de frases más cortas, para que baje el ritmo
+- Answer: cuenta-2 y guia-2
+- Answered: 2027-01-01
 
 ## Q-47
 - Refs: P-shas8r
@@ -460,10 +462,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-52
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: ¿Qué tomas de emociones gustan (portal/voz/emociones-2026-12-25/escucha-2/), frente a la lectura de hoy (las que acaban en 0-hoy)?
 - Recommendation: Decir por emoción si se nota y si sigue siendo la lectora; las que gusten pasan a marcas por frase en el guion
+- Answer: Solo vale 2-miedo-2 (muy lograda). Suenan latinas: broma-1, miedo-1, tristeza-1, tristeza-2, enfado-1, sorpresa-1, rotunda-1 y rotunda-2. Broma-2 no tiene tono de broma. Las de hoy de tristeza, enfado y sorpresa suenan neutras
+- Answered: 2027-01-01
 
 ## Q-53
 - Refs: P-2fqf5g
@@ -690,7 +694,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-78
 - Refs: A-be2t28
-- Status: open
+- Status: answered
 - Asked: 2027-01-01
 - Question: ¿Paso a un documento del repo las reglas de generación que solo están en la memoria de Claude (filtro antes de escuchar, tono del orco, sonidos sin palabras…), y al cerrar cada pieza te enseño la lista de lo que comentaste para que digas qué queda como regla?
 - Recommendation: Sí a las dos: hoy esas reglas solo están en la memoria de este equipo y una sesión en otro sitio no las vería
+- Answer: Como recordatorios, no como reglas: la persona sugiere y dice si le gusta o si reconoce lo que oye; en reglas solo vive la investigación contrastada
+- Answered: 2027-01-01

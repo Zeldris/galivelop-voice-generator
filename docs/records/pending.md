@@ -20,6 +20,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   neutra. Si la persona da por buena una toma que suspende, se recalibra con ella; no se afloja antes. El enfado más vivo sube
   de 9 a 13 semitonos y se aleja de la lectora (huella 0,95-0,96, frente a 0,99), como `miedo-d101-s7` (0,973) y
   `tristeza-d102-s3` (0,966, voz mucho más grave). La broma es la que menos cambia.
+  **Oído de la persona (2027-01-01, Q-52):** solo vale `miedo-2` (`sel2/miedo-d101-s7`, «súper logrado»). Ocho de las nueve
+  restantes le suenan latinas y `broma-2` no tiene tono de broma; las de hoy, todas neutras. El filtro las aprobó: antes de otra
+  ronda, medir las zetas (`acento.py`) en estas 16 y ver si separa; si no, buscar otra medida de acento.
 - **Voces de Tarkor (2026-12-25):** `orco-1`, `orco-2`, `orca-1`, `orca-2`, elegidas por la persona (P-2fqf5g), en
   `<datos>/proyectos/tarkor/voces/`. Se conservan: de ellas saldrán las variantes.
 - **Grito de orco joven (2027-01-01), para más adelante:** la persona cerró P-r2m3vz con el grito adulto también para el niño. Retomarlo solo

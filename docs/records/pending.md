@@ -44,8 +44,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   (`calibra-identidad/`), la misma persona da ≥ 0,54 en cualquier emoción y otra ≤ 0,51; `identidad.py` no las separa (la misma baja a
   0,18 y otra llega a 0,67). Primeras 17 tomas: enfado 4 de 4 (0,57-0,73) y tristeza 3 de 4 son ella y se apartan; sorpresa, en el límite
   (0,47-0,63); `miedo-2`, aprobada, da 0,34: era otra voz. Filtro de la primera ronda (`r5/filtro3-ronda1.log`): 4 de 13
-  (tristeza s2 y s4, rotunda s2 y s4), zetas bien en las 13. Las 9 que caen (5 de enfado, 1 de sorpresa, 1 de broma y 2 de tristeza) lo hacen por NISQA: por mirar si
-  penaliza la voz gritada en sí (medirlo con gritos reales antes de tocar el límite). Falta el oído de la persona (Q-83), que fija el suelo.
+  (tristeza s2 y s4, rotunda s2 y s4), zetas bien en las 13. Las 9 que caen (5 de enfado, 1 de sorpresa, 1 de broma y 2 de tristeza) lo hacen por NISQA.
+  Segunda ronda (`-S-`, menos gritada): 0 de 8. **NISQA baja con la emoción en voz humana real** (RAVDESS, 8 actrices de estudio,
+  `<datos>/engine/verif/calibra-ravdess/`): mediana mos −0,30, dis −0,15, col −0,37. `filtro.py --emocion` baja el suelo eso y nada más: pasan
+  7 de 21 (tristeza 3, rotunda 2, enfado 2), en `escucha-4/`. Provisional hasta el oído de la persona (Q-83). Faltan miedo (s1 es ella pero plana),
+  sorpresa (calidad) y broma (calidad, un clic, «tres» mal). `locutor.py` no acepta a otra persona (0 de 560), pero con emoción fuerte solo
+  reconoce a la misma 16 de 40: las tomas de miedo s2-s4 (0,14-0,41) pueden ser ella o no, y se descartan por no poder asegurarlo.
   VoxCPM2 pide ~4,5 GiB por toma: el 2027-01-01 la Deck se quedó sin memoria; los guiones esperan a tener 7 GiB libres.
   Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda

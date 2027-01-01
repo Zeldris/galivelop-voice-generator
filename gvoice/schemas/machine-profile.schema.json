@@ -21,6 +21,10 @@
       "$ref": "common.schema.json#/$defs/name",
       "description": "Profile name."
     },
+    "machine": {
+      "$ref": "common.schema.json#/$defs/name",
+      "description": "Id of the machine of the vendored gmod catalog (gvoice/vendor/gmod/catalog/machines/) the profile is for."
+    },
     "minFreeMemoryMb": {
       "type": "integer",
       "minimum": 0,

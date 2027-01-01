@@ -33,23 +33,59 @@
     "models": {
       "type": "array",
       "minItems": 1,
-      "description": "Model files the engine needs.",
+      "description": "Model files the engine needs: each one a reference to gmod (variant, role) or its own file, url, bytes and sha256.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "file",
-          "url",
-          "bytes",
-          "sha256",
           "use"
         ],
+        "if": {
+          "required": [
+            "variant"
+          ]
+        },
+        "then": {
+          "required": [
+            "role"
+          ],
+          "properties": {
+            "file": false,
+            "url": false,
+            "bytes": false,
+            "sha256": false
+          }
+        },
+        "else": {
+          "required": [
+            "file",
+            "url",
+            "bytes",
+            "sha256"
+          ],
+          "properties": {
+            "role": false
+          }
+        },
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9.-]*$",
             "description": "Model id (lowercase letters, digits, dots and hyphens), as in the machine profiles and printModels."
+          },
+          "variant": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*:[a-z0-9][a-z0-9._-]*$",
+            "description": "Variant of the vendored gmod catalog (<model>:<variant>); the file, url, size and hash come from it."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "weights",
+              "tokenizer"
+            ],
+            "description": "Which file of the variant."
           },
           "file": {
             "type": "string",

@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The engine's model files and the machine of the `steam-deck` profile come from a vendored copy of the `gmod` catalog (`gvoice/vendor/gmod/`, `scripts/revendor-gmod.sh`); downloads are now pinned to a revision.
 - Effect chains: `saturation`, `reverb` (impulse response of the chain's folder), `chorus` and `pitch` are now applied by `gvoice fx apply`; the pack guide gives their ffmpeg filters. `gvoice pack export` and `pack check` refuse the impulse responses that `fx apply` would: linked out of the chain's folder, not a WAV with audio, or longer than 30 s.
 - `pack.json` of a voice pack carries the SHA-256 of the codec (`codec`, optional).
 - Integration guide for the voice pack, in Spanish (`docs/guia-paquete.md`).

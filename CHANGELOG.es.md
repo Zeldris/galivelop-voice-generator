@@ -11,6 +11,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- Los archivos de modelo del motor y la máquina del perfil `steam-deck` salen de una copia vendorizada del catálogo `gmod` (`gvoice/vendor/gmod/`, `scripts/revendor-gmod.sh`); las descargas quedan fijadas a una revisión.
 - Cadenas de efectos: `gvoice fx apply` ya aplica `saturation`, `reverb` (respuesta de impulso de la carpeta de la cadena), `chorus` y `pitch`; la guía del paquete da sus filtros de ffmpeg. `gvoice pack export` y `pack check` rechazan las respuestas de impulso que rechazaría `fx apply`: enlazada fuera de la carpeta de la cadena, sin ser un WAV con audio o de más de 30 s.
 - El `pack.json` del paquete de voces lleva el SHA-256 del códec (`codec`, opcional).
 - Guía de integración del paquete de voces (`docs/guia-paquete.md`).

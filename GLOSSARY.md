@@ -164,6 +164,11 @@ Los límites con los que el generador trabaja en un equipo concreto (memoria, di
 _Evitar_: preset, modo
 _En código_: machine profile
 
+**Catálogo gmod**:
+El catálogo de modelos y máquinas que comparten los generadores de Galivelop; gvoice lleva una copia de sus datos, que solo cambia volviendo a copiarla.
+_Evitar_: registro de modelos
+_En código_: gmod, vendor
+
 **Carpeta de entrega**:
 La carpeta del proyecto donde el generador deja el paquete de voces.
 _En código_: delivery dir

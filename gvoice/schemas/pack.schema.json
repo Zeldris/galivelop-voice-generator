@@ -60,6 +60,53 @@
     "device": {
       "$ref": "common.schema.json#/$defs/device",
       "description": "Device the pack was generated on, if it applies (D16)."
+    },
+    "voices": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/key"
+      },
+      "description": "Keys of the voices of the pack, each in voices/<key>/."
+    },
+    "lines": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/key"
+      },
+      "description": "Pregenerated lines by key, dry: the game applies the effect chain of the voice.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audio",
+          "voice",
+          "text"
+        ],
+        "properties": {
+          "audio": {
+            "$ref": "common.schema.json#/$defs/relativePath",
+            "description": "Audio file, relative to the pack folder."
+          },
+          "voice": {
+            "$ref": "common.schema.json#/$defs/key",
+            "description": "Voice that says the line."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text of the line."
+          },
+          "locale": {
+            "$ref": "common.schema.json#/$defs/locale"
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/relativePath"
+      },
+      "description": "Every file the exporter wrote besides pack.json; the next export replaces only these."
     }
   }
 }

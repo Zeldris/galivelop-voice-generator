@@ -19,7 +19,7 @@ import traceback
 from pathlib import Path
 
 from . import (__version__, audit_report, audit_run, bench, checks, ear_notes, effects, engine, fsutil, i18n,
-               limits, listening, machine_lock, models, orders, phonetics, projects, queue, replay, schema,
+               limits, listening, machine_lock, models, orders, pack, phonetics, projects, queue, replay, schema,
                script_store, server, sheet, status, timings, worker)
 from .errors import GvoiceError
 
@@ -147,6 +147,9 @@ def _build(lang: str) -> argparse.ArgumentParser:
     g = group(top, "fx", "cli.cmd.fx")
     leaf(g, "apply", "cli.cmd.fx_apply", arg("chain", "cli.arg.fx_chain"), arg("src", "cli.arg.fx_src"),
          arg("dst", "cli.arg.fx_dst"))
+    g = group(top, "pack", "cli.cmd.pack")
+    leaf(g, "export", "cli.cmd.pack_export", project)
+    leaf(g, "check", "cli.cmd.pack_check", arg("folder", "cli.arg.pack_folder"))
     leaf(top, "version", "cli.cmd.version")
     return parser
 
@@ -599,6 +602,29 @@ def _bench(args, out: _Out) -> int:
     return 130 if doc["cancelled"] else 0 if doc["ok"] else 1
 
 
+def _pack(args, sub, out: _Out) -> int:
+    if sub == "export":
+        result = pack.export(args.project)
+        result["warnings"] = [dict(w, message=pack.message(w, out.lang)) for w in result["warnings"]]
+        if out.as_json:
+            out.data(result)
+            return 0
+        out.line("cli.out.pack_exported", dir=result["dir"], voices=len(result["voices"]),
+                 lines=len(result["lines"]), effects=len(result["effects"]))
+        for item in result["warnings"]:
+            out.line("cli.out.pack_warning", text=item["message"])
+        return 0
+    result = pack.check(args.folder)
+    result["problems"] = [dict(p, message=pack.message(p, out.lang)) for p in result["problems"]]
+    if out.as_json:
+        out.data(result)
+    elif result["valid"]:
+        out.line("cli.out.pack_valid")
+    for item in result["problems"] if not out.as_json else ():
+        print(item["message"], file=sys.stderr)
+    return 0 if result["valid"] else 1
+
+
 def _run(args, out: _Out) -> int:
     cmd, sub = args.cmd, getattr(args, "sub", None)
     if cmd == "version":
@@ -669,6 +695,8 @@ def _run(args, out: _Out) -> int:
         return server.serve(args.port, args.host, out.lang)
     elif cmd == "status":
         return _status(out)
+    elif cmd == "pack":
+        return _pack(args, sub, out)
     elif cmd == "work":
         handled = worker.run(once=args.once, lang=out.lang)
         out.data({"processed": handled}) if out.as_json else out.line("cli.out.processed", count=handled)

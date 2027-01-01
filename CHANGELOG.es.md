@@ -11,6 +11,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Añadido
 
+- `gvoice pack export`: escribe el paquete de voces de un proyecto (voces, huellas, cadenas de efectos y frases en seco con toma elegida) en su carpeta de entrega; `gvoice pack check` valida por sí solo un paquete exportado (`docs/api.md`).
 - `gvoice timings`: escribe junto a un audio terminado cuándo se dice cada palabra y cada sonido de su texto (es, en), en `<audio>.timings.json` (`toma.wav.timings.json`); `gvoice.timings/1` (`docs/api.md`).
 - `gvoice status`: si la interfaz corre (sale con 0) o no (1), con el trabajador, el trabajo y el modelo en marcha; `--json` da `gvoice.status/1` (`docs/api.md`).
 - `instalar.sh` deja el lanzador `gvoice` en `~/.local/bin`; `--only-cli` pone solo eso. Un `gvoice` que no escribió él no se toca.

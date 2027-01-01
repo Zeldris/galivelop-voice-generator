@@ -121,6 +121,44 @@ Misma forma que `gvig.status/1` (`gimg --json serve --status`) en lo que compart
 
 Desde el anfitrión no se ve una interfaz abierta dentro de un Flatpak, ni al revés: sus pids son de otro espacio.
 
+## Paquete de voces: `gvoice pack export` y `gvoice pack check` (D13, P-gcwtmq)
+
+```
+gvoice pack export <proyecto> [--json]
+gvoice pack check <carpeta> [--json]
+```
+
+`export` escribe el paquete en `delivery.dir` de la configuración del proyecto. Entran las voces y las frases con toma
+elegida; las frases van **en seco**. La misma entrada da los mismos bytes.
+
+| Archivo | Qué es |
+|---|---|
+| `pack.json` | `formatVersion`, `engine.commit` y `models` (`id`, `sha256`) del catálogo del motor para los `printModels` del proyecto, `device` (si todo es del mismo dispositivo), `voices` (claves), `lines` (por clave: `audio`, `voice`, `text`, `locale`) y `files` (todo lo que escribió el exportador). Esquema `gvoice/schemas/pack.schema.json` |
+| `voices/<clave>/` | `voice.json` (`voice.schema.json`; `effects` nombra la cadena de la voz), `reference.wav`, `reference.txt` y `prints/<modelo>.spk` y `.rvq` |
+| `effects/<nombre>.json` | Las cadenas de las voces exportadas, con sus respuestas de impulso. La cadena `<nombre>` es `<proyecto>/effects/<nombre>.json` y, si no existe, el preajuste del generador |
+| `lines/<clave>.wav` | El audio de la frase, sin efectos |
+
+Con `--json`, `export` da `{"dir", "voices", "lines", "effects", "warnings"}`; cada aviso es `{code, params, message}`.
+Lo que se queda fuera o incompleto avisa y no es un error:
+
+| Aviso | Qué pasa |
+|---|---|
+| `pack.voice_blocked`, `pack.line_blocked` | El filtro de tomas bloquea la toma elegida (una forzada con `--force` entra) |
+| `pack.voice_print_only`, `pack.voice_clip`, `pack.voice_sample_source` | Voz fuera: sin audio de referencia, de un clip (no declara licencia) o de una muestra cuyo origen y licencia ya no están guardados |
+| `pack.voice_missing_prints` | La voz entra sin la huella de algún modelo |
+| `pack.line_stale`, `pack.line_voice_left_out` | Frase fuera: desfasada, o su voz no va en el paquete |
+| `pack.old_left` | No se pudo borrar entero el paquete anterior |
+
+Son errores, sin escribir nada: una voz sin ninguna huella (`pack.no_prints`), ninguna voz que exportar (`pack.empty`),
+una cadena que no existe (`pack.effects_missing`) y una carpeta de entrega que no está vacía y no es un paquete
+(`pack.not_a_pack`) o que tiene archivos que no escribió el exportador (`pack.foreign_files`, los nombra). El paquete se
+monta en una carpeta hermana y se cambia por el anterior al final: un fallo deja el anterior como estaba (un corte justo
+durante el cambio lo deja en `.<carpeta>.<aleatorio>.old`).
+
+`check` valida un paquete sin proyecto ni datos del generador: esquemas, que exista todo lo nombrado, que ninguna ruta
+(ni enlace) salga de la carpeta y que los WAV se lean. Con `--json` da `{"valid", "problems"}`. Sale con 0 si es válido y
+con 1 si no (códigos `pack.check_*`).
+
 ## Tiempos por palabra y por sonido: `gvoice timings` (`gvoice.timings/1`, P-59774g)
 
 ```

@@ -76,7 +76,8 @@ gvoice/                 Python package (stdlib only; code and contract in Englis
   i18n.py, locales/     es/en texts
   schemas/              one schema per document
   machine_profiles/     machine profiles (steam-deck, D15)
-  engines/              engine catalogs (qwentts: models, URL, size and sha256, D18)
+  engines/              engine catalogs (qwentts: which gmod variant and role each model uses, D18)
+  vendor/gmod/          data of the gmod catalog (URL, size and sha256), written by scripts/revendor-gmod.sh <ref>
 examples/               one valid example per schema (order: one voice, one line)
 tests/                  unittest
 ```

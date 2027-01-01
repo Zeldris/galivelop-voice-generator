@@ -566,13 +566,45 @@ class Sound(unittest.TestCase):
         values = self.run_chain(step)
         dry = read(self.src)[0]
         copy = [v - d for v, d in zip(values, dry)]
-        self.assertLess(rms(copy[:int(0.029 * RATE)]), 0.001)  # nothing before the delay
+        self.assertLess(rms(copy[:int(0.024 * RATE)]), 0.001)  # the swing goes at most 5 ms below the delay
         middle = copy[4800:19200]
         self.assertGreater(rms(middle), 0.15)
         self.assertLess(power(middle, 1000), 0.2)  # the modulation spreads it away from the tone
         values = self.run_chain(dict(step, depth=0))
         still = [v - d for v, d in zip(values, dry)][4800:19200]
         self.assertAlmostEqual(power(still, 1000), 0.3, delta=0.01)
+
+    def test_chorus_delays_the_copy_by_exactly_delay_ms_and_keeps_its_end(self):
+        for rate in (11025, 16000, 24000, 44100, 48000):
+            click = [0] * (rate // 2)
+            click[1000] = click[-1] = 16000
+            write_wav(self.src, click, rate)
+            values = self.run_chain({"type": "chorus", "delayMs": 20, "depth": 0, "rateHz": 1, "wet": 0.5})
+            echoes = [i for i, v in enumerate(values) if 4000 < abs(v) < 12000]
+            self.assertEqual(len(echoes), 2, (rate, echoes))  # the click of the last sample has its echo too
+            for at, echo in zip((1000, len(click) - 1), echoes):
+                self.assertAlmostEqual(echo - at, rate * 0.02, delta=1, msg=rate)
+
+    def test_chorus_after_loudnorm_keeps_its_delay(self):
+        make_voice(self.src)
+        loud = {"type": "loudnorm", "targetLufs": -23}  # its output is at 192 kHz
+        plain = self.run_chain(loud)
+        values = self.run_chain(loud, {"type": "chorus", "delayMs": 100, "depth": 0, "rateHz": 1, "wet": 1})
+        copy = [v - d for v, d in zip(values, plain)]
+        lag = RATE // 10
+        self.assertLess(rms([c - d for c, d in zip(copy[lag:], plain[:-lag])]), 0.002)
+
+    def test_an_impulse_longer_than_30_s_is_refused_with_its_own_message(self):
+        tone(self.src, 500, seconds=0.1)
+        step = {"type": "reverb", "impulse": "ir.wav"}
+        write_wav(self.dir / "ir.wav", [100] * (8000 * 30), 8000)
+        self.run_chain(step)  # 30 s is still accepted
+        write_wav(self.dir / "ir.wav", [100] * (8000 * 30 + 1), 8000)
+        with self.assertRaises(GvoiceError) as caught:
+            self.run_chain(step)
+        self.assertEqual(caught.exception.code, "effects.impulse_too_long")
+        for lang in ("es", "en"):
+            self.assertIn("30 s", caught.exception.message(lang))
 
     def test_impulse_problems_are_named(self):
         tone(self.src, 500)

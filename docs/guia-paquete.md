@@ -61,7 +61,7 @@ No comprueba los modelos.
 | `trimSilence` | `S,areverse,S,areverse`, con `S` = `silenceremove=start_periods=1:start_threshold=<thresholdDb>dB:start_silence=<marginMs / 1000>:detection=peak` (`marginMs`: 100 si falta) |
 | `loudnorm` | `loudnorm=I=<targetLufs>:TP=<truePeakDb, -1.5>:LRA=<lra, 11>`, en dos pasadas (abajo) |
 | `saturation` | `volume=<G>dB,asoftclip=type=tanh,volume=<−G>dB`, con `G = 20 · log10(5 × drive)`. Con `drive` < 0.001, `anull` |
-| `chorus` | `asplit[dI][wI];[wI]vibrato=f=<rateHz>:d=<depth>,adelay=delays=<delayMs>:all=1,volume=<wet, 0.5>[rI];[dI][rI]amix=inputs=2:normalize=0` |
+| `chorus` | `aresample=<R>,asplit[dI][wI];[wI]apad=pad_len=<V>,vibrato=f=<rateHz>:d=<depth>,atrim=start_sample=<V>,asetpts=PTS-STARTPTS,adelay=delays=<delayMs>:all=1,volume=<wet, 0.5>[rI];[dI][rI]amix=inputs=2:normalize=0` |
 | `pitch` | `aresample=<R>,asplit[pI][qI];[pI]volume=0[zI];[qI]apad=pad_dur=0.5,asetrate=<S>,<T>,aresample=<R>[sI];[zI][sI]amix=inputs=2:duration=first:normalize=0`. Con 0 semitonos, `anull` |
 | `reverb` | `aresample=<R>,apad=pad_len=<P>,asplit[dI][wI];[K:a]aresample=<R>:ochl=mono:rematrix_maxval=1,volume=<r / R>[iI];[wI][iI]afir=irnorm=-1:irfmt=mono,volume=<wet, 0.3>[rI];[dI]volume=<dry, 1>[xI];[xI][rI]amix=inputs=2:normalize=0` |
 
@@ -70,6 +70,7 @@ Al final va siempre `aresample=<R>`.
 En la tabla:
 
 - `R` es la frecuencia del WAV de entrada (las voces del motor son de 24000 Hz).
+- `V = redondear hacia arriba(R / 200)`: las muestras (5 ms) que retrasa `vibrato` y que se le quitan.
 - `I` es la posición del paso en la cadena, desde 0: solo sirve para que las etiquetas no se repitan.
 - `S = redondear(R × 2^(semitones / 12))`. `T` es `atempo=<R / S>`; si `R / S` pasa de 2 o baja de 0.5, se parte en
   varios: `atempo=2` (o `atempo=0.5`) hasta que lo que quede esté entre 0.5 y 2, y ese resto al final, unidos por comas.
@@ -83,14 +84,15 @@ En la tabla:
 Qué hace cada uno de los cuatro últimos:
 
 - `saturation`: saturación suave `tanh`. Lo flojo conserva su nivel; los picos se aplastan.
-- `chorus`: la voz más una copia retrasada `delayMs`, cuyo retardo oscila (`depth` 1 son 5 ms) a `rateHz`. La salida
-  dura `delayMs` más.
+- `chorus`: la voz más una copia retrasada `delayMs`. Con `depth`, ese retardo oscila a `rateHz` hacia abajo desde
+  `delayMs` (`depth` 1 son 5 ms). La salida dura `delayMs` más.
 - `pitch`: mueve también los formantes. La duración no cambia.
 - `reverb`: `dry × voz + wet × (voz convolucionada con la respuesta de impulso)`. La respuesta se usa tal cual está
   grabada, sin normalizar: una fuerte suena fuerte y puede saturar si no sigue un `loudnorm`. Se mezcla a mono y
-  admite cualquier frecuencia. La salida dura lo que la voz más la respuesta (como mucho 30 s de respuesta).
+  admite cualquier frecuencia. La salida dura lo que la voz más la respuesta. Una respuesta de más de 30 s falla.
 
-Comprobado con `ffmpeg` 8.1; `afir` necesita una versión con la opción `irnorm`.
+Comprobado el 2027-01-01 con `ffmpeg` n8.1.2: los tests del generador (`tests/test_effects.py`) pasan estos filtros por
+`ffmpeg` y miden el resultado. `afir` necesita una versión con la opción `irnorm`.
 
 ### Ejemplo
 
@@ -248,6 +250,10 @@ web y sirve el resultado. El navegador tampoco ejecuta el motor: una frase nueva
 | `denoise`, `dereverb` | **No hay** |
 | `trimSilence` | **No hay nodo**: recortar el `AudioBuffer` a mano |
 | `loudnorm` | **No hay**: un compresor no hace lo mismo |
+
+Con `normalize = false`, `decodeAudioData` remuestrea el impulso a la frecuencia del contexto y eso cambia su ganancia
+(uno de 24000 Hz en un contexto de 48000 Hz suena unos 6 dB más): multiplica `wet` por `r / ctx.sampleRate`, con `r` la
+frecuencia del archivo del impulso.
 
 Para los tres primeros:
 

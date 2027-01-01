@@ -10,8 +10,11 @@ responses of the reverb steps, in chain order.
 - `reverb`: ``dry*voice + wet*(voice convolved with the impulse)``. `wet` and `dry` are linear factors (defaults
   0.3 and 1). The impulse is used as stored (no `afir` auto normalization), mixed down to mono and resampled to the
   rate of the voice with its gain compensated. The voice is padded with the length of the impulse to keep the tail.
-- `chorus`: voice plus `wet` (default 0.5) times a copy delayed `delayMs` and modulated by `vibrato` (`depth` 1 swings
-  the delay 5 ms) at `rateHz`. ffmpeg's `chorus` filter is not used: it ignores its delay when the depth is not 0.
+  An impulse longer than 30 s is refused (`afir` does not accept it).
+- `chorus`: voice plus `wet` (default 0.5) times a copy delayed `delayMs` and modulated by `vibrato` at `rateHz`. The
+  5 ms that `vibrato` adds are trimmed off, so the delay is `delayMs` at `depth` 0 and swings down from it with depth
+  (5 ms at `depth` 1). ffmpeg's `chorus` filter is not used: with a depth other than 0 it ignores its delay (ffmpeg
+  n8.1.2, checked 2027-01-01: clicks through it with delays of 20 and 60 ms and a depth of 1 ms both echo at 0.6 ms).
 - `pitch`: ``asetrate`` + ``atempo`` (formants move too). The duration is kept; 0 semitones does nothing."""
 from __future__ import annotations
 
@@ -36,6 +39,7 @@ DEFAULT_REVERB_DRY = 1.0
 DEFAULT_CHORUS_WET = 0.5
 SATURATION_GAIN = 5.0  # k of tanh(k*x)/k at drive 1
 PITCH_PAD = 0.5  # s of silence before atempo, which drops up to ~70 ms of the end
+MAX_IMPULSE_S = 30  # `afir` fails beyond its default `maxir`
 
 
 def _n(value) -> str:
@@ -87,9 +91,11 @@ def _step(step: dict, measured: dict | None, rate: int | None, impulse: tuple | 
             i=i, n=reverb, rate=rate, pad=-(-frames * rate // ir_rate), gain=_n(ir_rate / rate),
             wet=_n(step.get("wet", DEFAULT_REVERB_WET)), dry=_n(step.get("dry", DEFAULT_REVERB_DRY)))
     if kind == "chorus":
-        return ("asplit[d{i}][w{i}];[w{i}]vibrato=f={speed}:d={depth},adelay=delays={delay}:all=1,volume={wet}[r{i}];"
+        # vibrato delays by 5 ms (rounded up to samples); the rate is pinned because loudnorm leaves 192 kHz
+        return ("aresample={rate},asplit[d{i}][w{i}];[w{i}]apad=pad_len={lag},vibrato=f={speed}:d={depth},"
+                "atrim=start_sample={lag},asetpts=PTS-STARTPTS,adelay=delays={delay}:all=1,volume={wet}[r{i}];"
                 "[d{i}][r{i}]amix=inputs=2:normalize=0").format(
-            i=i, speed=_n(step["rateHz"]), depth=_n(step["depth"]), delay=_n(step["delayMs"]),
+            i=i, rate=rate, lag=-(-(rate or 0) // 200), speed=_n(step["rateHz"]), depth=_n(step["depth"]), delay=_n(step["delayMs"]),
             wet=_n(step.get("wet", DEFAULT_CHORUS_WET)))
     if kind == "pitch":
         factor = 2 ** (step["semitones"] / 12)
@@ -134,7 +140,7 @@ def compile_chain(chain: dict, measured: dict | None = None, upto: int | None = 
                   impulses: tuple = (), suffix: str = "") -> str:
     """The filter string of a validated chain. `measured` are the loudnorm measures of the first pass; `upto`
     keeps only the first steps (used to measure what loudnorm will receive); `rate` is the sample rate of the input
-    (needed by pitch and reverb); `impulses` is ``(frames, rate)`` per reverb step; `suffix` goes after the last step.
+    (needed by chorus, pitch and reverb); `impulses` is ``(frames, rate)`` per reverb step; `suffix` goes after the last step.
     With a reverb the string is for `-filter_complex` (output ``[out]``), else for `-af`."""
     parts, reverbs = [], 0
     for i, step in enumerate(chain["steps"][:upto]):
@@ -246,23 +252,31 @@ def _rate(src: Path) -> int | None:
     return _wav_info(src)[0]
 
 
+def impulse(folder, name: str) -> tuple:
+    """``(path, (frames, rate))`` of impulse response `name` of the chain folder `folder`: the one check of `apply`
+    and of the voice pack (export and check)."""
+    path = paths.inside(folder, name)
+    if not path.is_file():
+        raise GvoiceError("effects.impulse_missing", path=str(path))
+    rate, frames = _wav_info(path)
+    if not rate or not frames:
+        raise GvoiceError("effects.impulse_unreadable", path=str(path))
+    if frames > MAX_IMPULSE_S * rate:
+        raise GvoiceError("effects.impulse_too_long", path=str(path))
+    return path, (frames, rate)
+
+
 def _impulses(chain: dict, folder) -> tuple:
     """Paths and ``(frames, rate)`` of the impulse responses of the reverb steps, relative to `folder` and inside it."""
     found, infos = [], []
     for step in chain["steps"]:
         if step["type"] != "reverb":
             continue
-        name = step["impulse"]
         if folder is None:
-            raise GvoiceError("effects.impulse_missing", path=name)
-        path = paths.inside(folder, name)
-        if not path.is_file():
-            raise GvoiceError("effects.impulse_missing", path=str(path))
-        rate, frames = _wav_info(path)
-        if not rate or not frames:
-            raise GvoiceError("effects.impulse_unreadable", path=str(path))
+            raise GvoiceError("effects.impulse_missing", path=step["impulse"])
+        path, info = impulse(folder, step["impulse"])
         found.append(path)
-        infos.append((frames, rate))
+        infos.append(info)
     return found, infos
 
 
@@ -288,7 +302,7 @@ def apply(chain: dict, src, dst, folder=None) -> str:
     if any(dst.exists() and os.path.samefile(path, dst) for path in impulses):
         raise GvoiceError("effects.same_file", path=str(dst))
     rate = _rate(src)
-    if not rate and ("pitch" in kinds or impulses):
+    if not rate and ("chorus" in kinds or "pitch" in kinds or impulses):
         raise GvoiceError("effects.unreadable", path=str(src), reason="not a WAV file")
     options = {"rate": rate, "impulses": infos}
     measured = None

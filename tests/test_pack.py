@@ -128,6 +128,17 @@ class ExportTests(PackBase):
             pack.export(self.p)
         self.assertIn("path", caught.exception.code)
 
+    def test_an_impulse_that_cannot_be_applied_is_not_exported(self):
+        self.chain("orc", [{"type": "reverb", "impulse": "cave.wav"}])
+        self.chosen_voice("orc")
+        path = self.root / "effects" / "cave.wav"
+        path.write_bytes(b"not a wav")
+        self.refused("effects.impulse_unreadable")
+        make_wav(path, ms=0)
+        self.refused("effects.impulse_unreadable")
+        make_wav(path, ms=31000, rate=8000)
+        self.refused("effects.impulse_too_long")
+
     def test_an_impulse_written_with_dots_or_double_slashes_can_be_exported_twice(self):
         self.chain("orc", [{"type": "reverb", "impulse": "./cave.wav"},
                            {"type": "reverb", "impulse": "impulses//hall.wav"}])
@@ -401,6 +412,22 @@ class CheckTests(PackBase):
     def test_a_broken_wav(self):
         (self.copy / "lines/orc/hello.wav").write_bytes(b"not a wav")
         self.assertEqual(self.problems(), [("pack.check_wav", "lines/orc/hello.wav")])
+
+    def test_an_impulse_that_cannot_be_applied_is_reported(self):
+        def steps(name):
+            return lambda d: d.update(steps=[{"type": "reverb", "impulse": name}])
+
+        folder = self.copy / "effects"
+        make_wav(folder / "empty.wav", ms=0)
+        make_wav(folder / "long.wav", ms=31000, rate=8000)
+        make_wav(self.copy / "loose.wav")  # inside the pack, outside effects/
+        (folder / "link.wav").symlink_to(Path("..") / "loose.wav")
+        for name, code in (("empty.wav", "pack.check_wav"), ("long.wav", "pack.check_impulse_long"),
+                           ("link.wav", "pack.check_impulse_outside")):
+            self.edit("effects/orc.json", steps(name))
+            self.assertEqual(self.problems(), [(code, "effects/" + name)])
+            for lang in ("es", "en"):
+                self.assertIn(name, pack.message(pack.check(self.copy)["problems"][0], lang))
 
     def test_a_voice_that_breaks_its_schema(self):
         self.edit("voices/orc/voice.json", lambda d: d.pop("reference"))

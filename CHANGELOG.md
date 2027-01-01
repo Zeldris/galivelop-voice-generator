@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Integration guide for the voice pack, in Spanish (`docs/guia-paquete.md`).
 - `gvoice pack export`: writes the voice pack of a project (voices, prints, effect chains and dry lines with a chosen take) to its delivery folder; `gvoice pack check` validates an exported pack on its own (`docs/api.md`).
 - `gvoice timings`: writes next to a finished audio when each word and sound of its text is said (es, en), in `<audio>.timings.json` (`take.wav.timings.json`); `gvoice.timings/1` (`docs/api.md`).
 - `gvoice status`: whether the interface runs (exit 0) or not (exit 1), with the worker, the job and the model in progress; `--json` gives `gvoice.status/1` (`docs/api.md`).

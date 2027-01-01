@@ -94,6 +94,8 @@ Schemas in `gvoice/schemas/`:
 | Shared definitions (`$ref`, one fact in one place) | `common.schema.json` |
 | Engine catalog (`gvoice/engines/<engine>.json`) | `engine-catalog.schema.json` |
 
+How a game or a web uses the voice pack (in Spanish): [`docs/guia-paquete.md`](docs/guia-paquete.md).
+
 Example project configuration: [`examples/galivelop-voices.json`](examples/galivelop-voices.json); the other examples are in [`examples/`](examples/).
 
 ## Development

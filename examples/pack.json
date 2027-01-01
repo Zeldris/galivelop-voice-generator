@@ -13,5 +13,24 @@
       "id": "1.7b-base",
       "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     }
+  ],
+  "voices": [
+    "narrator"
+  ],
+  "lines": {
+    "narrator/intro-01": {
+      "audio": "lines/narrator/intro-01.wav",
+      "voice": "narrator",
+      "text": "The law of the obelisks admits no exceptions.",
+      "locale": "en-US"
+    }
+  },
+  "files": [
+    "lines/narrator/intro-01.wav",
+    "voices/narrator/prints/0.6b-base.rvq",
+    "voices/narrator/prints/0.6b-base.spk",
+    "voices/narrator/reference.txt",
+    "voices/narrator/reference.wav",
+    "voices/narrator/voice.json"
   ]
 }

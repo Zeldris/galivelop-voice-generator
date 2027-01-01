@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Voice",
-  "description": "voice.json of one voice inside a voice pack. A voice made from a design sheet has designSheet and device; one made from a human sample has source and license instead (D13, 0.3.0).",
+  "description": "voice.json of one voice inside a voice pack. A voice made from a design sheet has device and designSheet (left out if the sheet of its reference is no longer known); one made from a human sample has source and license instead (D13, 0.3.0).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
     },
     "designSheet": {
       "$ref": "design-sheet.schema.json",
-      "description": "Design sheet the voice was made from (absent in a voice made from a sample)."
+      "description": "Design sheet the voice was made from (absent in a voice made from a sample, or if it changed after the reference was made)."
     },
     "locale": {
       "$ref": "common.schema.json#/$defs/locale",
@@ -101,26 +101,41 @@
     {
       "if": {
         "required": [
-          "designSheet"
+          "source"
         ]
       },
       "then": {
-        "required": [
-          "device"
-        ],
-        "properties": {
-          "source": false,
-          "license": false
-        }
-      },
-      "else": {
         "required": [
           "source",
           "license",
           "locale"
         ],
         "properties": {
+          "designSheet": false,
           "device": false
+        }
+      },
+      "else": {
+        "if": {
+          "required": [
+            "license"
+          ]
+        },
+        "then": {
+          "required": [
+            "source",
+            "license",
+            "locale"
+          ],
+          "properties": {
+            "designSheet": false,
+            "device": false
+          }
+        },
+        "else": {
+          "required": [
+            "device"
+          ]
         }
       }
     }

@@ -4,6 +4,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- **Escucha y decisión, comunes con la app de música (P-e2sdy4, 2027-01-01):** acordado en `docs/acuerdo-escucha-musica.md`;
+  falta programarlo: igualar el volumen en el A/B (bajando la más fuerte), guardar quién, por dónde y cuándo decide, las
+  salidas «Ninguna me vale» y «Quiero pedir un cambio» con el segundo, y un registro donde deshacer no borre.
 - **Monograma GV/VG (A-cdwcqw, 2026-12-29):** usarlo donde el repo muestra el suyo (`docs/brand/icono.svg`); está en `galivelop-video-generator`, rama `claude/0.2.0-esquemas`, `8531993`, `docs/research/monogramas/galivelop-voice-generator.svg`.
 - **Miniaturas del AppImage (A-en6jds, para 0.13.0):** el instalador escribe (y al desinstalar quita) las miniaturas freedesktop con el monograma; referencia `gvsm/installer.py` de `galivelop-social-manage`.
 - **Adelanto de Model Atlas** (de P-x32b7w, entregada 2026-12-30): grabar `cabecera` y `vistazo` en `escucha/adelanto/galivelop-models@<versión>/` cuando tenga próxima versión planificada; y en adelante, lo mismo antes de cada versión de cada producto.

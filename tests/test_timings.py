@@ -35,6 +35,7 @@ class Base(unittest.TestCase):
         self.dir = Path(tmp.name)
         env = mock.patch.dict(os.environ, {
             "GVOICE_DATA_HOME": str(self.dir / "data"), "GVOICE_CONFIG_HOME": str(self.dir / "config"),
+            "GALIVELOP_STATE_HOME": str(self.dir / "state"),  # its own lock: never wait for the real GPU turn
             timings.SCRIPT_ENV: FAKE, "GVOICE_ESPEAK_SCRIPT": FAKE_ESPEAK, "GRUN_MEMINFO": str(self.dir / "meminfo")})
         env.start()
         self.addCleanup(env.stop)
@@ -436,7 +437,13 @@ class RealAlignerTests(unittest.TestCase):
             self.skipTest(exc.message("en"))
 
     def test_a_real_run_gives_the_times_of_the_example(self):
-        document = timings.run(ROOT / "examples" / "timings-es.wav", "es", EXAMPLE_TEXT)
+        # The real machine turn on purpose (it loads a real model), but never queue for it: the turn can take hours.
+        waited = []
+        try:
+            document = timings.run(ROOT / "examples" / "timings-es.wav", "es", EXAMPLE_TEXT,
+                                   should_cancel=lambda: bool(waited), on_wait=lambda *_: waited.append(True))
+        except machine_lock.WaitCancelled:
+            self.skipTest("another program has the machine; run it again when it is free")
         kept = json.loads((ROOT / "examples" / "timings-es.json").read_text(encoding="utf-8"))
         self.assertEqual([w["text"] for w in document["words"]], [w["text"] for w in kept["words"]])
         for found, expected in zip(document["words"], kept["words"]):

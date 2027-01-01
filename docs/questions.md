@@ -723,3 +723,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: 2-enfado-1 es la más prometedora: muy distinta de la neutra y tan parecida a la lectora como la 2-miedo-2 que aprobaste. En tristeza, atender a si parece otra persona: la voz baja casi una octava
 - Answer: Ninguna sirve para juzgar: se oye una voz diferente. La emoción tiene que salir en la voz de la lectora de siempre (la mujer que se usa todo el rato); si funciona en ella, se llevará a las demás
 - Answered: 2027-01-01
+
+## Q-82
+- Refs: P-x4ncn6
+- Status: open
+- Asked: 2027-01-01
+- Question: gvoice (licencia MIT) va a llevar dentro una copia de la lista de modelos de galivelop-models, que declara sus datos CC BY-NC-SA 4.0 (sin uso comercial). ¿Qué hacemos? a) pedir a galivelop-models que publique esa copia exportada como MIT, b) dejarla como CC BY-NC-SA y decirlo en un THIRD-PARTY.md de gvoice
+- Recommendation: a. Es tuyo en los dos repos, así que puedes dar permiso; evita que el paquete MIT lleve dentro algo que prohíbe el uso comercial

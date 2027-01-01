@@ -1,0 +1,26 @@
+{
+  "catalogVersion": "0.7.2",
+  "digest": "sha256:d2dd5bb6925dd13e32d962c4ff3a5402298d3311064148ea29b1103e2cf7f435",
+  "files": {
+    "licenses.json": "sha256:a97c2b391743ccd5e7da3ddd33c91a4b15f10ccd68d5b9b8f01fd32855e9dea8",
+    "machines/gpu-12gb.json": "sha256:2b2ec157814e1c92eb216dd34bf58261f4f1c88b351020dc5125f6ec7abd0de9",
+    "machines/steam-deck.json": "sha256:c62ffde59e03ab892b3583b32923bb1b9e35a39b2e2f7e90e96ebf4b3467856c",
+    "memory-rules.json": "sha256:c3f631eb96852281ab48a4638c5dfae7e36f859f5ad1ffff56ae0498588edc38",
+    "models/flux2-klein-4b.json": "sha256:1c76b222b373b133720b2278909f12a1a0cc36e2f327105f456b5c1b4848a242",
+    "models/flux3-image-klein.json": "sha256:625d28c0c5c809f790e56117c905857d1199d6c073acba6a4f80ce4eec0d4767",
+    "models/llama3.1-8b-instruct.json": "sha256:0a4706bdce07cd5f333e5be3f25ae59da35788aaefa125364732c11682682a9f",
+    "models/nomic-embed-text-v1.5.json": "sha256:8415afd7ad7d30d283613c671b236a96a88067b7cdfda1b01e859bc9d739b9fd",
+    "models/qwen2.5-1.5b-instruct.json": "sha256:4bb7542ff55ea97648803e3895fec212243404db3bbbcbe699d0420fb0bb4e95",
+    "models/qwen3-tts-0.6b-base.json": "sha256:b70e15808d43d2f03e95ab3f93ec34e140a29187068a08eec424f58a757aa0d5",
+    "models/qwen3-tts-1.7b-base.json": "sha256:295b5377b5fce692d1d0cb12f55b855b6e78790116d962ba33572051e0cba900",
+    "models/qwen3-tts-1.7b-voicedesign.json": "sha256:00e53a7f400d308f6804e4bfb8b0805832b433329d7300c98fb86bb2de3800cb",
+    "models/qwen3.5-0.8b.json": "sha256:3a00c84bb5df3c4617449a3f6909b69c35855bfaf83a37af70d7370dbe310d61",
+    "models/qwen3.5-2b.json": "sha256:66bb2d3a82feeb08ba7954f5d11634e4ed7ea5027b8dc5b3fc399b2530349939",
+    "models/qwen3.5-4b.json": "sha256:03381bb3981939ca5d73a851420f4fa844ece782e92e797f4d5300e8c63c9e0f",
+    "models/qwen3.5-9b.json": "sha256:885f1bc337ef9579106524352f2adbf83b8cbbf13010df0ed478410ea32adda8",
+    "models/whisper-large-v3-turbo.json": "sha256:7f544509ec7cee93680a47a501e38f4cd16767ced9c2461fb2ca1348861792fc",
+    "models/whisper-small.json": "sha256:5dc371c77b73e808aa1ebc63df3e6fe085e8bbdf27edd6ea3303e3def73f8e57",
+    "models/z-image-turbo.json": "sha256:b3bb1b17437c8db88a5550c413d6302e65f9d4f804b673954786400f086df9e4"
+  },
+  "kind": "gmod.manifest/0"
+}

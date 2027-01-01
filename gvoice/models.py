@@ -1,6 +1,8 @@
 """Engine catalogs and model files: load a catalog, check what is installed, download what is missing (D18).
 
-A catalog is data (`gvoice/engines/<engine>.json`, schema `engine-catalog`). Files live in `paths.models_dir()`.
+A catalog is data (`gvoice/engines/<engine>.json`, schema `engine-catalog`). A model either names a file of the
+vendored `gmod` catalog (`variant` and `role`, resolved by `load` against `gvoice/vendor/gmod/`) or carries its
+`file`, `url`, `bytes` and `sha256` itself; `load` returns the second form. Files live in `paths.models_dir()`.
 Downloads go to ``<file>.part``, are checked (size, then SHA-256) and renamed atomically, so the final name never
 holds a partial or wrong file. Standard library only (D1)."""
 from __future__ import annotations
@@ -18,11 +20,40 @@ from . import paths, schema
 from .errors import GvoiceError
 
 _ENGINES = Path(__file__).resolve().parent / "engines"
+_GMOD = Path(__file__).resolve().parent / "vendor" / "gmod"  # written by scripts/revendor-gmod.sh, never by hand
 _NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 CHUNK = 1024 * 1024
 TIMEOUT_S = 30
 
 MISSING, BAD_SIZE, BAD_SHA256, OK, UNCHECKED = "missing", "bad_size", "bad_sha256", "ok", "unchecked"
+
+
+def _gmod_file(variant: str, role: str) -> dict:
+    """``file``, ``url``, ``bytes`` and ``sha256`` of the file with `role` of `variant` (``<model>:<quantized>``) in
+    the vendored copy of gmod."""
+    path = _GMOD / "catalog" / "models" / (variant.split(":")[0] + ".json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        found = [v for v in data["variants"] if v["id"] == variant]
+        files = [f for v in found[:1] for f in v["files"] if f["role"] == role]
+        entry = {"file": files[0]["name"], "url": files[0]["url"], "bytes": files[0]["bytes"],
+                 "sha256": files[0]["sha256"]} if files else None
+    except FileNotFoundError:
+        raise GvoiceError("models.gmod_missing", path=str(path), variant=variant)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise GvoiceError("models.gmod_unreadable", path=str(path), reason=repr(exc))
+    if not found:
+        raise GvoiceError("models.gmod_variant", variant=variant, path=str(path))
+    if entry is None:
+        raise GvoiceError("models.gmod_role", variant=variant, role=role)
+    return entry
+
+
+def _check(data: dict, shown: str) -> None:
+    errors = schema.validate(data, schema.load_schema("engine-catalog"))
+    if errors:
+        raise GvoiceError("models.catalog_invalid", errors=errors, engine=shown)
 
 
 def _load_file(path: Path, shown: str) -> dict:
@@ -33,9 +64,11 @@ def _load_file(path: Path, shown: str) -> dict:
         raise GvoiceError("models.catalog_missing", engine=shown)
     except (OSError, ValueError) as exc:
         raise GvoiceError("models.catalog_unreadable", engine=shown, reason=str(exc))
-    errors = schema.validate(data, schema.load_schema("engine-catalog"))
-    if errors:
-        raise GvoiceError("models.catalog_invalid", errors=errors, engine=shown)
+    _check(data, shown)
+    data["models"] = [
+        {"id": e["id"], **_gmod_file(e["variant"], e["role"]), "use": e["use"]} if "variant" in e else e
+        for e in data["models"]]
+    _check(data, shown)  # again: what came from gmod obeys the same rules (a plain file name, above all)
     ids = [m["id"] for m in data["models"]]
     if len(set(ids)) != len(ids):
         raise GvoiceError("models.catalog_duplicate", engine=shown)

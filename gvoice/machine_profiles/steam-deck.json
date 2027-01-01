@@ -1,6 +1,7 @@
 {
   "$schema": "../schemas/machine-profile.schema.json",
   "name": "steam-deck",
+  "machine": "steam-deck",
   "minFreeMemoryMb": 4096,
   "watchMemoryMb": 1536,
   "timeoutS": 900,

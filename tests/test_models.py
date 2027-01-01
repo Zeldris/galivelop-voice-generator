@@ -83,8 +83,35 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual([m["id"] for m in catalog["models"]],
                          ["0.6b-base", "1.7b-base", "1.7b-voicedesign", "tokenizer-12hz"])
         self.assertEqual([m["use"] for m in catalog["models"]], ["base", "base", "design", "codec"])
-        for m in catalog["models"]:
-            self.assertEqual(m["url"], "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/resolve/main/" + m["file"])
+        for m in catalog["models"]:  # pinned to a revision by gmod
+            self.assertEqual(m["url"], "https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/resolve/"
+                             "b7ee2e8c7459c3bea99da23e3d178125a7d1713c/" + m["file"])
+
+    def test_shipped_files_are_the_ones_before_gmod(self):
+        self.assertEqual([(m["id"], m["file"], m["bytes"], m["sha256"]) for m in models.load("qwentts")["models"]], [
+            ("0.6b-base", "qwen-talker-0.6b-base-Q8_0.gguf", 992615488,
+             "d54dbaf10591421fa764ed630d764efa717ae40cd959bd48c66d4eb1af226426"),
+            ("1.7b-base", "qwen-talker-1.7b-base-Q8_0.gguf", 2079448256,
+             "4b9a33a236908dd9435a42f7a396e38038329d053b704342a6413c08544c4fda"),
+            ("1.7b-voicedesign", "qwen-talker-1.7b-voicedesign-Q8_0.gguf", 2042833824,
+             "575610ab1ddcca4dca6bd9a64bcd859d93bbad8764f9cab24e1dbc0c51f62276"),
+            ("tokenizer-12hz", "qwen-tokenizer-12hz-Q8_0.gguf", 291150624,
+             "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94")])
+
+    def test_engine_commit_meets_the_minimum_of_every_variant(self):
+        raw = json.loads((ROOT / "gvoice" / "engines" / "qwentts.json").read_text())
+        self.assertTrue(all("variant" in m for m in raw["models"]))
+        for entry in raw["models"]:
+            name = entry["variant"].split(":")[0] + ".json"
+            data = json.loads((models._GMOD / "catalog" / "models" / name).read_text(encoding="utf-8"))
+            variant = next(v for v in data["variants"] if v["id"] == entry["variant"])
+            # commits have no order: today the catalog is measured on the very minimum
+            self.assertEqual([r["minVersion"] for r in variant["runtimes"] if r["id"] == "qwentts.cpp"], [raw["commit"]])
+
+    def test_the_machine_of_the_profile_is_in_the_gmod_copy(self):
+        profile = json.loads((ROOT / "gvoice" / "machine_profiles" / "steam-deck.json").read_text())
+        machine = models._GMOD / "catalog" / "machines" / (profile["machine"] + ".json")
+        self.assertEqual(json.loads(machine.read_text(encoding="utf-8"))["id"], profile["machine"])
 
     def test_model_ids_are_the_ones_of_the_machine_profile(self):
         profile = json.loads((ROOT / "gvoice" / "machine_profiles" / "steam-deck.json").read_text())
@@ -122,6 +149,67 @@ class CatalogTests(unittest.TestCase):
         catalog["models"][1]["sha256"] = "ABC"
         paths_ = sorted(e.path for e in schema.validate(catalog, schema.load_schema("engine-catalog")))
         self.assertEqual(paths_, ["/models/0/file", "/models/1/sha256"])
+
+
+class GmodReferenceTests(unittest.TestCase):
+    """A catalog entry that names a variant and a role of the gmod copy."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        (self.tmp / "catalog" / "models").mkdir(parents=True)
+        copy = mock.patch.object(models, "_GMOD", self.tmp)
+        copy.start()
+        self.addCleanup(copy.stop)
+        self.entry = {"role": "weights", "name": "m.gguf", "url": "https://example.com/m.gguf", "bytes": 1,
+                      "sha256": "0" * 64}
+
+    def copy(self, text=None):
+        data = {"variants": [{"id": "m:q8", "files": [self.entry]}]}
+        (self.tmp / "catalog" / "models" / "m.json").write_text(json.dumps(data) if text is None else text)
+
+    def load(self, variant="m:q8", role="weights", **extra):
+        model = dict({"id": "m", "variant": variant, "role": role, "use": "base"}, **extra)
+        catalog = {"engine": "e", "repo": "https://example.com/e", "commit": "0" * 40, "models": [model],
+                   "sampling": json.loads((ROOT / "gvoice" / "engines" / "qwentts.json").read_text())["sampling"]}
+        (self.tmp / "e.json").write_text(json.dumps(catalog))
+        return models.load("e", self.tmp)
+
+    def fails(self, code, **kw):
+        with self.assertRaises(GvoiceError) as ctx:
+            self.load(**kw)
+        self.assertEqual(ctx.exception.code, code)
+        for lang in ("es", "en"):
+            text = ctx.exception.message(lang)
+            self.assertNotIn("error.", text)
+        return ctx.exception
+
+    def test_resolves_to_the_same_dictionary_as_a_direct_entry(self):
+        self.copy()
+        self.assertEqual(self.load()["models"], [{"id": "m", "file": "m.gguf", "url": "https://example.com/m.gguf",
+                                                  "bytes": 1, "sha256": "0" * 64, "use": "base"}])
+
+    def test_missing_variant_role_or_file(self):
+        self.fails("models.gmod_missing")
+        self.copy()
+        self.assertEqual(self.fails("models.gmod_variant", variant="m:q4").params["variant"], "m:q4")
+        self.assertEqual(self.fails("models.gmod_role", role="tokenizer").params["role"], "tokenizer")
+
+    def test_unreadable_copy(self):
+        for text in ("{", "[]", "{}", '{"variants": [{"id": "m:q8"}]}'):
+            self.copy(text)
+            self.fails("models.gmod_unreadable")
+
+    def test_what_comes_from_the_copy_is_validated(self):
+        self.entry["name"] = "../m.gguf"
+        self.copy()
+        self.fails("models.catalog_invalid")
+
+    def test_a_reference_cannot_also_carry_a_hash(self):
+        self.copy()
+        err = self.fails("models.catalog_invalid", sha256="0" * 64)
+        self.assertEqual([(e.path, e.code) for e in err.errors], [("/models/0/sha256", "false")])
 
 
 class StatusTests(ModelsBase):

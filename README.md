@@ -75,7 +75,8 @@ gvoice/                 paquete Python (solo stdlib; código y contrato en ingl�
   i18n.py, locales/     textos es/en
   schemas/              un esquema por documento
   machine_profiles/     perfiles de máquina (steam-deck, D15)
-  engines/              catálogos de motor (qwentts: modelos, URL, tamaño y sha256, D18)
+  engines/              catálogos de motor (qwentts: qué variante y papel de gmod usa cada modelo, D18)
+  vendor/gmod/          datos del catálogo gmod (URL, tamaño y sha256), escritos por scripts/revendor-gmod.sh <ref>
 examples/               un ejemplo válido por esquema (el pedido, uno voice y uno line)
 tests/                  unittest
 ```

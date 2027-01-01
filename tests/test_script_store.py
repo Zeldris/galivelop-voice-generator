@@ -177,6 +177,8 @@ class Store(unittest.TestCase):
                 with self.assertRaises(GvoiceError) as ctx:
                     S.update(project, {chunk: "uno"})
                 self.assertEqual(ctx.exception.code, code)
+                for lang in ("es", "en"):  # a param named like one of i18n.t's would break the text, not the raise
+                    self.assertIn(project if code == "project.bad_name" else chunk[1], ctx.exception.message(lang))
                 self.assertFalse((self.tmp / "data" / "projects" / "p" / "scripts.json").exists())
 
     def test_removed_words_are_named(self):

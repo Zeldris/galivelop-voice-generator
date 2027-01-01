@@ -66,7 +66,7 @@ def load(project: str) -> dict:
 def _valid_key(lang, key) -> bool:
     """False for a key the store cannot hold; an unknown language is a mistake of the caller and raises."""
     if lang not in LANGUAGES:
-        raise GvoiceError("script_store.bad_chunk", language=str(lang), key=str(key))
+        raise GvoiceError("script_store.bad_chunk", language=str(lang), chunk=str(key))
     pattern = schema.load_schema("common")["$defs"]["key"]["pattern"]
     return len(key) <= paths.max_key() and re.fullmatch(pattern, key) is not None
 

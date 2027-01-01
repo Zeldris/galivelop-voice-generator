@@ -707,3 +707,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: Las cuatro voces de Tarkor están guardadas como huella suelta, sin audio de referencia, y el paquete de voces para WMF hoy las deja fuera con un aviso. ¿Cómo entran? (a) el formato admite voces de solo huella, con su procedencia escrita; (b) se registran otra vez con su audio y su texto como referencia; (c) se quedan fuera
 - Recommendation: a: se diseñaron por descripción, sin persona real detrás; sin esto el paquete sale vacío para WMF
+
+## Q-80
+- Refs: P-y9gw47
+- Status: open
+- Asked: 2027-01-01
+- Question: Inglés de «Grito mi nombre»: ¿qué lectura de cada escena, a o b? Se oye con Audacious: <datos>/proyectos/portal/escucha/para-escuchar-video-en-2027-01-01.m3u (22 pistas, a y b seguidas en cada escena, al mismo volumen). Narrador (1, 2 y 5 a 11): a = receta de GVTerm, b = voz del canal. Gorhorn (3 y 4): a = nombres como se escriben, b = escritos como suenan. Ojo: en la 3, «Serhu» suena igual que «sir who» en las dos; ¿vale así o pido a Social otra pronunciación?
+- Recommendation: b en el narrador (es la voz del canal y la pareja de la española que elegiste) y a en Gorhorn (escrito así, «Goirntes» suena como una sola palabra)

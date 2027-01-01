@@ -739,3 +739,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: contestar por toma: es ella sí/no, tiene la emoción sí/no, suena de España sí/no
 - Answer: solo vale 3-enfado-1 (enfado-S-s2): perfecta en voz y en tono de enfado; en el resto la voz cambia tanto que no suena a la misma y además no representa el sentimiento
 - Answered: 2027-01-01
+
+## Q-84
+- Refs: P-38bywh
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Acepto grabar otra vez las 9 frases del narrador de «Grito mi nombre» a 48 kHz? Lo pide el repo de vídeo: mismo texto y mismo personaje, y antes de las otras ocho oyes una muestra (la escena 9, 17 s). Gorhorn no se toca
+- Recommendation: Sí, y pasa por delante de las emociones: la muestra la quieren el 4 de enero y el resto el 8. Se prueba con VoxCPM2, que ya está instalado y saca 48 kHz, usando como muestra la voz del narrador de ahora
+
+## Q-85
+- Refs: P-e4b617
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Acepto pasar la app de voces a una ventana propia hecha con Freya y dejar su AppImage y el del instalador en galivelop-apps? Lo manda el repo de música, diciendo que lo pediste tú
+- Recommendation: Sí, sin fecha: en el plan va junto al instalador (0.13.0), que ya iba con Freya. Hay que cambiar D1, que dice que la interfaz vive en el navegador
+
+## Q-86
+- Refs: P-e2sdy4
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Acepto acordar con la app de música las mismas teclas, botones y formato de decisión? Cambia una cosa que ya usas: las flechas pasarían a saltar 5 segundos y cambiar de toma iría en otra tecla
+- Recommendation: Sí, solo el documento por ahora: la tabla común de teclas, botones y campos. Programarlo, en una tarea aparte

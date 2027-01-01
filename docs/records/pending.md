@@ -23,7 +23,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   **Oído de la persona (2027-01-01, Q-52):** solo vale `miedo-2` (`sel2/miedo-d101-s7`, «súper logrado»). Ocho de las nueve
   restantes le suenan latinas y `broma-2` no tiene tono de broma; las de hoy, todas neutras. El filtro las aprobó; ya no: cuenta
   las zetas (`zetas.py`, sección 2027-01-01 de `<datos>/engine/verif/LEEME.md`), caza 7 de las 8 y no suspende ninguna de las otras
-  ocho. Falta otra ronda de emociones con clips que tengan zetas claras; la actuación de `miedo-2` es la que sirve de ejemplo.
+  ocho. La actuación de `miedo-2` es la que sirve de ejemplo. **Ensayo del 2027-01-01** (`<datos>/proyectos/portal/voz/emociones-2026-12-25/r3/`,
+  30 tomas): la mayoría de las que dicen bien las zetas vuelven a la voz neutra (173-190 Hz, como la lectura de hoy), así que pasar el
+  filtro no basta: se mide también cuánto se apartan de la neutra (`criba5.py`). Conserva las dos cosas la variante B (lectora castellana +
+  clip actuado sin zetas) en tristeza, clip 302: 5 de 5 zetas en las dos tomas, pero NISQA 4,18 y 4,32 (suelo 4,35). En marcha, más
+  clips y semillas solo con B (`ensayo5.sh`, `filtra5.sh`).
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de

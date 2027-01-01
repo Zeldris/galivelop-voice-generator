@@ -26,8 +26,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   ocho. La actuación de `miedo-2` es la que sirve de ejemplo. **Ensayo del 2027-01-01** (`<datos>/proyectos/portal/voz/emociones-2026-12-25/r3/`,
   30 tomas): la mayoría de las que dicen bien las zetas vuelven a la voz neutra (173-190 Hz, como la lectura de hoy), así que pasar el
   filtro no basta: se mide también cuánto se apartan de la neutra (`criba5.py`). Conserva las dos cosas la variante B (lectora castellana +
-  clip actuado sin zetas) en tristeza, clip 302: 5 de 5 zetas en las dos tomas, pero NISQA 4,18 y 4,32 (suelo 4,35). En marcha, más
-  clips y semillas solo con B (`ensayo5.sh`, `filtra5.sh`).
+  clip actuado sin zetas) en tristeza, clip 302: 5 de 5 zetas en las dos tomas, pero NISQA 4,18 y 4,32 (suelo 4,35). **Ronda ampliada
+  (`ensayo5.sh`, 54 tomas solo con B):** 42 se apartan de lo neutro y 7 pasan el filtro: tristeza 4 (todas del clip 302), enfado 2 y
+  sorpresa 1; broma y rotunda ninguna, porque las que se apartan sesean. Parecido con la lectora: tristeza 0,95 (unos 96 Hz frente a 180:
+  puede sonar a otra persona), enfado `B303-s9` 0,972 (como `miedo-2`, 0,973), las otras dos 0,99. En `escucha-3/` (`escucha3.py`),
+  con la lectura de hoy de la misma frase; espera Q-81. Para broma y rotunda no repetir más semillas: buscar otro método.
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de

@@ -714,3 +714,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-01
 - Question: Inglés de «Grito mi nombre»: ¿qué lectura de cada escena, a o b? Se oye con Audacious: <datos>/proyectos/portal/escucha/para-escuchar-video-en-2027-01-01.m3u (22 pistas, a y b seguidas en cada escena, al mismo volumen). Narrador (1, 2 y 5 a 11): a = receta de GVTerm, b = voz del canal. Gorhorn (3 y 4): a = nombres como se escriben, b = escritos como suenan. Ojo: en la 3, «Serhu» suena igual que «sir who» en las dos; ¿vale así o pido a Social otra pronunciación?
 - Recommendation: b en el narrador (es la voz del canal y la pareja de la española que elegiste) y a en Gorhorn (escrito así, «Goirntes» suena como una sola palabra)
+
+## Q-81
+- Refs:
+- Status: open
+- Asked: 2027-01-01
+- Question: Emociones, ronda 3: ¿cuáles valen? Se oye con Audacious: <datos>/proyectos/portal/voz/emociones-2026-12-25/escucha-3/escucha-3.m3u (10 pistas, menos de 2 minutos; las que acaban en 0-hoy son la lectura actual de la misma frase). Por cada una: ¿se nota la emoción, suena castellana y sigue siendo la lectora?
+- Recommendation: 2-enfado-1 es la más prometedora: muy distinta de la neutra y tan parecida a la lectora como la 2-miedo-2 que aprobaste. En tristeza, atender a si parece otra persona: la voz baja casi una octava

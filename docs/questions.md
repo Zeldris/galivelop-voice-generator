@@ -687,3 +687,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, detrás del grito del orco: es para el 12 de enero; se busca un fallo real del generador de antes del arreglo y, si ninguno se corta tan pronto, se les dice y cambian el guion
 - Answer: sí
 - Answered: 2026-12-31
+
+## Q-78
+- Refs: A-be2t28
+- Status: open
+- Asked: 2027-01-01
+- Question: ¿Paso a un documento del repo las reglas de generación que solo están en la memoria de Claude (filtro antes de escuchar, tono del orco, sonidos sin palabras…), y al cerrar cada pieza te enseño la lista de lo que comentaste para que digas qué queda como regla?
+- Recommendation: Sí a las dos: hoy esas reglas solo están en la memoria de este equipo y una sesión en otro sitio no las vería

@@ -33,6 +33,24 @@
         }
       }
     },
+    "codec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "description": "Codec of the engine catalog, needed to generate with the pack. Older packs do not carry it.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Codec identifier, for example tokenizer-12hz."
+        },
+        "sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        }
+      }
+    },
     "models": {
       "type": "array",
       "minItems": 1,

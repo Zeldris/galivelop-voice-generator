@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gvoice import cli, orders, pack, schema
+from gvoice import cli, models, orders, pack, schema
 from gvoice.errors import GvoiceError
 from tests.test_orders import Base, make_wav
 
@@ -111,6 +111,12 @@ class ExportTests(PackBase):
         self.assertEqual((doc["source"], doc["license"]), ("own recording", "CC0-1.0"))
         self.assertNotIn("device", doc)
 
+    def test_the_manifest_carries_the_sum_of_the_codec_of_the_catalog(self):
+        self.chosen_voice()
+        pack.export(self.p)
+        codec = next(m for m in models.load(pack.ENGINE)["models"] if m["use"] == "codec")
+        self.assertEqual(self.read("pack.json").get("codec"), {"id": codec["id"], "sha256": codec["sha256"]})
+
     def test_a_preset_chain_is_used_when_the_project_has_none(self):
         config = self.root / "galivelop-voices.json"
         data = json.loads(config.read_text())
@@ -118,6 +124,26 @@ class ExportTests(PackBase):
         config.write_text(json.dumps(data))
         self.chosen_voice("orc")
         self.assertEqual(pack.export(self.p)["effects"], ["lectura"])
+
+    def test_an_impulse_linked_out_of_the_chain_folder_is_refused_like_fx_does(self):
+        self.chain("orc", [{"type": "reverb", "impulse": "cave.wav"}])
+        make_wav(self.root / "outside.wav")  # inside the project, outside effects/
+        (self.root / "effects" / "cave.wav").symlink_to(self.root / "outside.wav")
+        self.chosen_voice("orc")
+        with self.assertRaises(GvoiceError) as caught:
+            pack.export(self.p)
+        self.assertIn("path", caught.exception.code)
+
+    def test_an_impulse_that_cannot_be_applied_is_not_exported(self):
+        self.chain("orc", [{"type": "reverb", "impulse": "cave.wav"}])
+        self.chosen_voice("orc")
+        path = self.root / "effects" / "cave.wav"
+        path.write_bytes(b"not a wav")
+        self.refused("effects.impulse_unreadable")
+        make_wav(path, ms=0)
+        self.refused("effects.impulse_unreadable")
+        make_wav(path, ms=31000, rate=8000)
+        self.refused("effects.impulse_too_long")
 
     def test_an_impulse_written_with_dots_or_double_slashes_can_be_exported_twice(self):
         self.chain("orc", [{"type": "reverb", "impulse": "./cave.wav"},
@@ -382,6 +408,10 @@ class CheckTests(PackBase):
     def test_an_exported_pack_is_valid_anywhere(self):
         self.assertEqual(self.problems(), [])
 
+    def test_a_pack_without_the_codec_sum_is_still_valid(self):
+        self.edit("pack.json", lambda d: d.pop("codec", None))
+        self.assertEqual(self.problems(), [])
+
     def test_missing_files_are_named(self):
         for rel in ("voices/orc/prints/0.6b-base.spk", "effects/orc.json", "lines/orc/hello.wav"):
             (self.copy / rel).unlink()
@@ -392,6 +422,22 @@ class CheckTests(PackBase):
     def test_a_broken_wav(self):
         (self.copy / "lines/orc/hello.wav").write_bytes(b"not a wav")
         self.assertEqual(self.problems(), [("pack.check_wav", "lines/orc/hello.wav")])
+
+    def test_an_impulse_that_cannot_be_applied_is_reported(self):
+        def steps(name):
+            return lambda d: d.update(steps=[{"type": "reverb", "impulse": name}])
+
+        folder = self.copy / "effects"
+        make_wav(folder / "empty.wav", ms=0)
+        make_wav(folder / "long.wav", ms=31000, rate=8000)
+        make_wav(self.copy / "loose.wav")  # inside the pack, outside effects/
+        (folder / "link.wav").symlink_to(Path("..") / "loose.wav")
+        for name, code in (("empty.wav", "pack.check_wav"), ("long.wav", "pack.check_impulse_long"),
+                           ("link.wav", "pack.check_impulse_outside")):
+            self.edit("effects/orc.json", steps(name))
+            self.assertEqual(self.problems(), [(code, "effects/" + name)])
+            for lang in ("es", "en"):
+                self.assertIn(name, pack.message(pack.check(self.copy)["problems"][0], lang))
 
     def test_a_voice_that_breaks_its_schema(self):
         self.edit("voices/orc/voice.json", lambda d: d.pop("reference"))

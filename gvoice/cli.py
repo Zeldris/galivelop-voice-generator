@@ -686,7 +686,7 @@ def _run(args, out: _Out) -> int:
         return _bench(args, out)
     elif cmd == "fx":
         chain = effects.load_chain(args.chain)
-        filters = effects.apply(chain, args.src, args.dst)
+        filters = effects.apply(chain, args.src, args.dst, folder=effects.chain_path(args.chain).parent)
         if out.as_json:
             out.data({"chain": chain["name"], "filter": filters, "output": args.dst})
         else:

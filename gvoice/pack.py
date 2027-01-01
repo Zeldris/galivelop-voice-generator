@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from grun import fsutil
 
 from . import effects, fsutil as gvoice_fsutil, i18n, models, orders, paths, projects, schema, sheet
-from .errors import GvoiceError
+from .errors import GvoiceError, PathError
 
 FORMAT_VERSION = 1
 ENGINE = "qwentts"
@@ -120,9 +120,9 @@ def _chain_files(root: Path, name: str) -> dict:
     own = paths.inside(root, rel)
     preset = effects.PRESETS / (name + ".json")
     if own.is_file():
-        source, base, inside_of = own, CHAIN_DIR + "/", root
+        source, folder = own, paths.inside(root, CHAIN_DIR)
     elif preset.is_file():
-        source, base, inside_of = preset, "", effects.PRESETS
+        source, folder = preset, effects.PRESETS
     else:
         raise GvoiceError("pack.effects_missing", name=name, path=rel)
     chain = effects.load_chain(str(source))
@@ -135,7 +135,7 @@ def _chain_files(root: Path, name: str) -> dict:
                 raise GvoiceError("pack.impulse_conflict", path=impulse)
             # "./a.wav" is the file "a.wav": the manifest has to name it as the folder does
             packed = PurePosixPath(CHAIN_DIR, impulse).as_posix()
-            found[packed] = _source(paths.inside(inside_of, base + impulse))
+            found[packed] = _source(effects.impulse(folder, impulse)[0])
     return found
 
 
@@ -188,7 +188,9 @@ def _collect(project: str) -> tuple:
                           warnings="".join("\n" + message(w) for w in warnings))
     catalog = models.load(ENGINE)
     hashes = {m["id"]: m["sha256"] for m in catalog["models"]}
+    codec = next(m for m in catalog["models"] if m["use"] == "codec")
     manifest = {"formatVersion": FORMAT_VERSION, "engine": {"commit": catalog["commit"]},
+                "codec": {"id": codec["id"], "sha256": codec["sha256"]},
                 "models": [{"id": m, "sha256": hashes[m]} for m in sorted(set(config["printModels"]))],
                 "voices": sorted(voices), "lines": lines, "files": sorted(files)}
     if len(devices) == 1:
@@ -370,9 +372,17 @@ class _Checker:
         for step in (chain or {}).get("steps", ()):
             if step.get("impulse"):
                 impulse = "%s/%s" % (CHAIN_DIR, step["impulse"])
-                path = self.file(impulse)
-                if path is not None and effects._rate(path) is None:  # ffmpeg also reads float WAV, `wave` does not
-                    self.add("check_wav", path=impulse)
+                if self.file(impulse) is not None:
+                    self.impulse(impulse, step["impulse"])
+
+    def impulse(self, rel: str, name: str) -> None:
+        """What `fx apply` would refuse of impulse `name` (ffmpeg also reads float WAV, `wave` does not)."""
+        try:
+            effects.impulse(paths.inside(self.folder, CHAIN_DIR), name)
+        except PathError:
+            self.add("check_impulse_outside", path=rel)
+        except GvoiceError as exc:
+            self.add("check_impulse_long" if exc.code == "effects.impulse_too_long" else "check_wav", path=rel)
 
     def voice(self, key: str) -> None:
         folder = "voices/%s/" % key

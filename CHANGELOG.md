@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Effect chains: `saturation`, `reverb` (impulse response of the chain's folder), `chorus` and `pitch` are now applied by `gvoice fx apply`; the pack guide gives their ffmpeg filters. `gvoice pack export` and `pack check` refuse the impulse responses that `fx apply` would: linked out of the chain's folder, not a WAV with audio, or longer than 30 s.
+- `pack.json` of a voice pack carries the SHA-256 of the codec (`codec`, optional).
 - Integration guide for the voice pack, in Spanish (`docs/guia-paquete.md`).
 - `gvoice pack export`: writes the voice pack of a project (voices, prints, effect chains and dry lines with a chosen take) to its delivery folder; `gvoice pack check` validates an exported pack on its own (`docs/api.md`).
 - `gvoice timings`: writes next to a finished audio when each word and sound of its text is said (es, en), in `<audio>.timings.json` (`take.wav.timings.json`); `gvoice.timings/1` (`docs/api.md`).

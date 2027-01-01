@@ -128,14 +128,15 @@ class Compile(unittest.TestCase):
         text = effects.compile_chain(chain({"type": "highpass", "freqHz": 80}, {"type": "gain", "gainDb": 1}))
         self.assertEqual(text, "highpass=f=80,volume=1dB")
 
-    def test_unsupported_types_say_why_in_both_languages(self):
-        for step in ({"type": "pitch", "semitones": 2}, {"type": "saturation", "drive": 0.3}):
-            with self.assertRaises(GvoiceError) as caught:
-                effects.compile_chain(chain(step))
-            self.assertEqual(caught.exception.code, "effects.unsupported")
-            self.assertIn("F3", caught.exception.message("es"))
-            self.assertIn(step["type"], caught.exception.message("en"))
-            self.assertIn("arrives in F3", caught.exception.message("en"))
+    def test_new_steps(self):
+        self.assertEqual(effects.compile_chain(chain({"type": "pitch", "semitones": 0}), rate=RATE), "anull")
+        self.assertEqual(effects.compile_chain(chain({"type": "saturation", "drive": 0})), "anull")
+        self.assertIn("asetrate=96000,atempo=0.5,atempo=0.5,",
+                      effects.compile_chain(chain({"type": "pitch", "semitones": 24}), rate=RATE))
+        self.assertIn("asetrate=12000,atempo=2,aresample=48000",
+                      effects.compile_chain(chain({"type": "pitch", "semitones": -24}), rate=48000).replace(
+                          "atempo=2,atempo=2", "atempo=2"))
+        self.assertNotIn("[out]", effects.compile_chain(chain({"type": "gain", "gainDb": 1})))
 
     def test_apply_rejects_an_invalid_chain_before_running_ffmpeg(self):
         with self.assertRaises(GvoiceError) as caught:
@@ -241,18 +242,6 @@ class Compile(unittest.TestCase):
             self.assertEqual(caught.exception.code, "effects.failed")
             self.assertEqual(dst.read_bytes(), b"old")
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["a.wav", "b.wav"])
-
-    def test_apply_checks_the_supported_types_once_before_running_ffmpeg(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            src = Path(tmp) / "a.wav"
-            write_wav_header(src, rate=RATE, fmt=1, bits=16)
-            with mock.patch.object(effects, "_run") as run, mock.patch.object(effects, "_measure") as measure, \
-                    self.assertRaises(GvoiceError) as caught:
-                effects.apply(chain({"type": "loudnorm", "targetLufs": -16}, {"type": "pitch", "semitones": 2}),
-                              src, Path(tmp) / "b.wav")
-            self.assertEqual(caught.exception.code, "effects.unsupported")
-            run.assert_not_called()
-            measure.assert_not_called()
 
     def test_n_has_no_trailing_zeros(self):
         self.assertEqual([effects._n(v) for v in (0, 0.00001, 10, 1.5, -2.25)], ["0", "0", "10", "1.5", "-2.25"])
@@ -387,7 +376,7 @@ class Preset(unittest.TestCase):
             self.assertEqual(Path(args[-1]).parent, dst.parent)
 
     def test_effect_texts_exist_in_both_languages(self):
-        for code in ("unsupported", "invalid", "unreadable", "no_ffmpeg", "failed", "many_loudnorm", "same_file",
+        for code in ("impulse_missing", "impulse_unreadable", "invalid", "unreadable", "no_ffmpeg", "failed", "many_loudnorm", "same_file",
                      "bad_output", "bad_extension"):
             for lang in ("es", "en"):
                 self.assertNotEqual(i18n.t("error.effects." + code, lang, type="x", path="x", reason="x"),
@@ -472,16 +461,150 @@ class WithFfmpeg(unittest.TestCase):
         self.assertEqual(cm.exception.message("en"), "ffmpeg failed: disk full")
         self.assertFalse(list(self.dir.glob(".*.tmp")))
 
-    def test_cli_unsupported_step_exits_1_with_the_reason(self):
+
+def tone(path, freq, seconds=1.0, level=0.3, rate=RATE, channels=1):
+    samples = array.array("h", (int(level * 32767 * math.sin(2 * math.pi * freq * (i // channels) / rate))
+                                for i in range(int(rate * seconds) * channels)))
+    write_wav(path, samples, rate, channels)
+
+
+def write_wav(path, samples, rate=RATE, channels=1):
+    with wave.open(str(path), "wb") as fh:
+        fh.setnchannels(channels)
+        fh.setsampwidth(2)
+        fh.setframerate(rate)
+        fh.writeframes(array.array("h", samples).tobytes())
+
+
+def power(values, freq, rate=RATE):
+    """Amplitude (full scale = 1) of the component of `values` at `freq`."""
+    re_ = sum(v * math.cos(2 * math.pi * freq * i / rate) for i, v in enumerate(values))
+    im = sum(v * math.sin(2 * math.pi * freq * i / rate) for i, v in enumerate(values))
+    return 2 * math.hypot(re_, im) / len(values) / 32768
+
+
+def frequency(values, rate):
+    """Mean frequency from the rising zero crossings (linear interpolation)."""
+    ups = [i - values[i] / (values[i] - values[i - 1]) for i in range(1, len(values)) if values[i - 1] < 0 <= values[i]]
+    return (len(ups) - 1) * rate / (ups[-1] - ups[0])
+
+
+@unittest.skipUnless(HAVE_FFMPEG, "ffmpeg is not installed")
+class Sound(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.src, self.dst = self.dir / "in.wav", self.dir / "out.wav"
+
+    def run_chain(self, *steps):
+        effects.apply(chain(*steps), self.src, self.dst, folder=self.dir)
+        return read(self.dst)[0]
+
+    def impulse(self, name, taps, rate=RATE, channels=1, tail=0):
+        samples = [0] * (max(taps) + 1 + tail) * channels
+        for at, value in taps.items():
+            samples[at * channels:(at + 1) * channels] = [int(value * 32767)] * channels
+        write_wav(self.dir / name, samples, rate, channels)
+
+    def test_pitch_moves_the_frequency_and_keeps_the_duration(self):
+        for rate, semitones in ((RATE, 12), (RATE, -12), (48000, 3), (22050, -5), (RATE, 24), (RATE, -24)):
+            tone(self.src, 440, rate=rate)
+            values = self.run_chain({"type": "pitch", "semitones": semitones})
+            self.assertEqual(len(values), rate, semitones)
+            middle = values[rate // 5: rate * 4 // 5]
+            self.assertAlmostEqual(frequency(middle, rate) / (440 * 2 ** (semitones / 12)), 1, delta=0.01)
+            self.assertGreater(rms(values[-rate // 10:]), 0.1, semitones)  # the end is not lost
+
+    def test_pitch_of_zero_semitones_changes_nothing(self):
+        tone(self.src, 440)
+        self.assertEqual(self.run_chain({"type": "pitch", "semitones": 0}), read(self.src)[0])
+
+    def test_saturation_adds_harmonics_and_keeps_quiet_audio(self):
+        tone(self.src, 300, level=0.8)
+        values = self.run_chain({"type": "saturation", "drive": 0.8})
+        self.assertLess(power(read(self.src)[0], 900), 0.001)
+        self.assertGreater(power(values, 900), 0.02)
+        tone(self.src, 300, level=0.01)
+        self.assertAlmostEqual(power(self.run_chain({"type": "saturation", "drive": 0.8}), 300), 0.01, delta=0.001)
+
+    def test_reverb_keeps_the_tail_with_the_levels_of_the_chain(self):
+        tone(self.src, 500, seconds=0.5, level=0.4)
+        self.impulse("ir.wav", {2400: 0.5})  # a single echo 0.1 s later, at half level
+        values = self.run_chain({"type": "reverb", "impulse": "./ir.wav", "wet": 0.5, "dry": 0.8})
+        self.assertEqual(len(values), 12000 + 2401)
+        self.assertAlmostEqual(power(values[:2400], 500), 0.4 * 0.8, delta=0.01)
+        self.assertAlmostEqual(power(values[12000:14400], 500), 0.4 * 0.5 * 0.5, delta=0.01)
+
+    def test_reverb_level_does_not_depend_on_the_rate_or_channels_of_the_impulse(self):
+        tone(self.src, 500, seconds=0.5, level=0.4)
+        for rate, channels in ((48000, 1), (12000, 2)):
+            self.impulse("ir.wav", {rate // 10: 0.5}, rate, channels, tail=rate // 10)
+            values = self.run_chain({"type": "reverb", "impulse": "ir.wav", "wet": 1, "dry": 0})
+            self.assertAlmostEqual(power(values[4800:9600], 500), 0.2, delta=0.02, msg=(rate, channels))
+            self.assertEqual(read(self.dst)[1], RATE)
+
+    def test_two_reverbs_in_any_position_with_loudnorm_and_trim(self):
+        make_voice(self.src)
+        self.impulse("a.wav", {0: 0.5, 4800: 0.3})
+        self.impulse("b.wav", {9600: 0.5})
+        filters = effects.apply(chain({"type": "highpass", "freqHz": 80},
+                                      {"type": "reverb", "impulse": "a.wav", "wet": 1, "dry": 0},
+                                      {"type": "pitch", "semitones": -2},
+                                      {"type": "reverb", "impulse": "b.wav", "wet": 1},
+                                      {"type": "trimSilence", "thresholdDb": -45, "marginMs": 0},
+                                      {"type": "loudnorm", "targetLufs": -16}),
+                                self.src, self.dst, folder=self.dir)
+        self.assertIn("measured_I=", filters)
+        self.assertAlmostEqual(lufs(self.dst), -16, delta=1)
+        # 3 s of voice, plus the echoes of 0.2 s and 0.4 s: the tail survives the trim, the silence does not
+        self.assertAlmostEqual(len(read(self.dst)[0]) / RATE, 3.6, delta=0.15)
+
+    def test_chorus_modulates_a_delayed_copy(self):
+        tone(self.src, 1000, level=0.3)
+        step = {"type": "chorus", "delayMs": 30, "depth": 1, "rateHz": 2, "wet": 1}
+        values = self.run_chain(step)
+        dry = read(self.src)[0]
+        copy = [v - d for v, d in zip(values, dry)]
+        self.assertLess(rms(copy[:int(0.029 * RATE)]), 0.001)  # nothing before the delay
+        middle = copy[4800:19200]
+        self.assertGreater(rms(middle), 0.15)
+        self.assertLess(power(middle, 1000), 0.2)  # the modulation spreads it away from the tone
+        values = self.run_chain(dict(step, depth=0))
+        still = [v - d for v, d in zip(values, dry)][4800:19200]
+        self.assertAlmostEqual(power(still, 1000), 0.3, delta=0.01)
+
+    def test_impulse_problems_are_named(self):
+        tone(self.src, 500)
+        (self.dir / "bad.wav").write_bytes(b"not a wav")
+        (self.dir / "sub").mkdir()
+        self.impulse("ir.wav", {0: 0.5})
+        (self.dir / "sub" / "out.wav").symlink_to(self.dir / "ir.wav")
+        for folder, name, code in ((self.dir, "no.wav", "effects.impulse_missing"),
+                                   (self.dir, "bad.wav", "effects.impulse_unreadable"),
+                                   (self.dir / "sub", "out.wav", "path.escapes"),
+                                   (None, "ir.wav", "effects.impulse_missing")):
+            with self.assertRaises(GvoiceError) as caught:
+                effects.apply(chain({"type": "reverb", "impulse": name}), self.src, self.dst, folder=folder)
+            if code != "path.escapes":
+                self.assertEqual(caught.exception.code, code)
+            else:
+                self.assertIn("path", caught.exception.code)
+            self.assertFalse(self.dst.exists())
+
+    def test_cli_takes_the_impulse_from_the_folder_of_the_chain(self):
         import contextlib
         import io
-        path = self.dir / "c.json"
-        path.write_text(json.dumps(chain({"type": "pitch", "semitones": 2})), encoding="utf-8")
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            code = cli.main(["fx", "apply", str(path), "a.wav", "b.wav", "--lang", "es"])
-        self.assertEqual(code, 1)
-        self.assertIn("F3", err.getvalue())
+        tone(self.src, 500, seconds=0.2)
+        (self.dir / "fx").mkdir()
+        self.impulse("fx/ir.wav", {2400: 0.5})
+        path = self.dir / "fx" / "c.json"
+        path.write_text(json.dumps(chain({"type": "reverb", "impulse": "ir.wav"})), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["fx", "apply", str(path), str(self.src), str(self.dst), "--lang", "es"])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertEqual(len(read(self.dst)[0]), 4800 + 2401)
 
 
 if __name__ == "__main__":

@@ -120,9 +120,9 @@ def _chain_files(root: Path, name: str) -> dict:
     own = paths.inside(root, rel)
     preset = effects.PRESETS / (name + ".json")
     if own.is_file():
-        source, base, inside_of = own, CHAIN_DIR + "/", root
+        source, folder = own, paths.inside(root, CHAIN_DIR)
     elif preset.is_file():
-        source, base, inside_of = preset, "", effects.PRESETS
+        source, folder = preset, effects.PRESETS
     else:
         raise GvoiceError("pack.effects_missing", name=name, path=rel)
     chain = effects.load_chain(str(source))
@@ -135,7 +135,7 @@ def _chain_files(root: Path, name: str) -> dict:
                 raise GvoiceError("pack.impulse_conflict", path=impulse)
             # "./a.wav" is the file "a.wav": the manifest has to name it as the folder does
             packed = PurePosixPath(CHAIN_DIR, impulse).as_posix()
-            found[packed] = _source(paths.inside(inside_of, base + impulse))
+            found[packed] = _source(paths.inside(folder, impulse))
     return found
 
 

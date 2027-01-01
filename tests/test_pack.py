@@ -119,6 +119,15 @@ class ExportTests(PackBase):
         self.chosen_voice("orc")
         self.assertEqual(pack.export(self.p)["effects"], ["lectura"])
 
+    def test_an_impulse_linked_out_of_the_chain_folder_is_refused_like_fx_does(self):
+        self.chain("orc", [{"type": "reverb", "impulse": "cave.wav"}])
+        make_wav(self.root / "outside.wav")  # inside the project, outside effects/
+        (self.root / "effects" / "cave.wav").symlink_to(self.root / "outside.wav")
+        self.chosen_voice("orc")
+        with self.assertRaises(GvoiceError) as caught:
+            pack.export(self.p)
+        self.assertIn("path", caught.exception.code)
+
     def test_an_impulse_written_with_dots_or_double_slashes_can_be_exported_twice(self):
         self.chain("orc", [{"type": "reverb", "impulse": "./cave.wav"},
                            {"type": "reverb", "impulse": "impulses//hall.wav"}])

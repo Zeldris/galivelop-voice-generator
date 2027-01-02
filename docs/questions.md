@@ -784,3 +784,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: con tu oído sé si el mínimo está mal puesto o si hay que cambiar de método; no cuentan como aprobadas
 - Answer: si
 - Answered: 2027-01-01
+
+## Q-89
+- Refs: P-38bywh
+- Status: open
+- Asked: 2027-01-02
+- Question: ¿Te valen las siete escenas nuevas del narrador (1, 5, 6, 7, 8, 10 y 11)? Cada una está junto a la actual en entrega-2027-01-02-narrador-escenas/para-oir/
+- Recommendation: Sí a las siete, si suenan a la misma voz y nada te chirría; la 10 dura 1,4 s más que la actual y vídeo lo acepta
+
+## Q-90
+- Refs:
+- Status: open
+- Asked: 2027-01-02
+- Question: ¿Cómo suenan las dos tomas de enfado de escucha-5-ajustar-filtro/? No pasan el filtro y son solo para ajustarlo
+- Recommendation: Di de cada una si suena limpia y si te crees el enfado; con eso ajusto el mínimo o cambio de método

@@ -42,3 +42,6 @@ Investigación: `docs/investigacion/2026-12-30-sonidos-sin-palabras.md`.
 - 2026-12-25: el gallego es solo para las webs; lo demás va en castellano e inglés.
 - 2027-01-01, narrador de Tarkor a 48 kHz (`escucha/entrega-2027-01-01-narrador-48k/`, Q-87): le gusta `2-otra-lectura`, copiada de la
   grabación de ahora y sin instrucción. Whisper oía «Gorjón» en ella y a la persona no le ha molestado.
+- 2027-01-02, las otras ocho escenas del narrador (`escucha/entrega-2027-01-02-narrador-escenas/`, Q-89, Q-91): le valen todas; en la 2
+  elige la que cuenta «Una vez, dos, tres» seguido, no la de pausas de casi un segundo.
+- 2027-01-02, enfado de la lectora (`escucha-5-ajustar-filtro/`, Q-90): ve bien las dos tomas fuertes, que el filtro rechazaba por NISQA.

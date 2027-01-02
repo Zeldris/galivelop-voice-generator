@@ -70,10 +70,14 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   alegría 0,93/0,02. En la lectora da enfado a la aprobada y a 9 de las 12 de `r7/`, y **neutra a 10 de las 11 tomas de tristeza medidas** (la otra,
   enfado): con VoxCPM2 no ha salido tristeza. Se satura en 0/1: dice si la hay, no cuánta. Sin contrastar con una tristeza aprobada de oído.
   **Suelo de NISQA con enfado fuerte** (`humano.sh`, tabla en `calibra-ravdess/nisqa/`): frente a su neutra, mediana −0,13 en intensidad normal
-  y −0,99 en fuerte (8 actrices, de −0,02 a −1,42). El suelo `--emocion` (4,05) sale solo de la normal; con la fuerte sería 3,36. Sin
-  cambiar hasta el oído de la persona (Q-88): `f3-S-s3` y `f1-S-s3` solo fallan por ese suelo.
+  y −0,99 en fuerte (8 actrices, de −0,02 a −1,42). El suelo `--emocion` (4,05) sale solo de la normal; con la fuerte sería 3,36.
+  **Resuelto con el oído de la persona (Q-90, 2027-01-02):** `f3-S-s3` y `f1-S-s3`, buenas. `filtro.py --enfado`: mos ≥ 3,50 y enfado reconocido
+  (≥ 0,9). Aprueba las tres que ella aprueba y rechaza `enfado-S-s4`, que `--emocion` dejaba pasar. Son pocas tomas: se revisa si discrepa.
   Los commits de emociones del 2027-01-01 llevan `P-x4ncn6` por error: esa petición es la copia de gmod.
-  Si no vale: IndexTTS 2.5 (emoción de otro clip, timbre aparte, español; mirar licencia Bilibili).
+  **IndexTTS 2.5, mirado sin instalar (2027-01-02):** español y emoción de otro clip con el timbre aparte; 5,5 GB. Licencia propia de bilibili (la
+  misma en GitHub y en Hugging Face): uso gratis por debajo de 100 M de usuarios al mes o 1000 M de yuanes, pero cuenta como obra derivada lo
+  hecho con sus audios (1.5), obliga a pasar las condiciones a quien los reciba (3.4 a) y a poner un aviso al distribuirlos (4.1 a), y su README
+  pide escribirles para uso comercial. No conviene para voces que se publican: buscar antes otro método con licencia libre.
 - **Paquete de voces, leves de la revisión (2027-01-01, `gvoice/pack.py`, no vuelven a revisarse en este PR):** tras un SIGTERM queda
   `.voices.<hex>.tmp` y el siguiente export no lo quita;
   `check` da por válido un `pack.json` sin `voices`, `lines` ni `files`; un `pack.json` muy anidado da `RecursionError` en vez de

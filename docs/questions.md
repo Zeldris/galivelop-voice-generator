@@ -787,21 +787,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-89
 - Refs: P-38bywh
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: ¿Te valen las siete escenas nuevas del narrador (1, 5, 6, 7, 8, 10 y 11)? Cada una está junto a la actual en entrega-2027-01-02-narrador-escenas/para-oir/
 - Recommendation: Sí a las siete, si suenan a la misma voz y nada te chirría; la 10 dura 1,4 s más que la actual y vídeo lo acepta
+- Answer: si
+- Answered: 2027-01-02
 
 ## Q-90
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: ¿Cómo suenan las dos tomas de enfado de escucha-5-ajustar-filtro/? No pasan el filtro y son solo para ajustarlo
 - Recommendation: Di de cada una si suena limpia y si te crees el enfado; con eso ajusto el mínimo o cambio de método
+- Answer: los veo bien
+- Answered: 2027-01-02
 
 ## Q-91
 - Refs: P-38bywh
-- Status: open
+- Status: answered
 - Asked: 2027-01-02
 - Question: Escena 2 del narrador, en entrega-2027-01-02-narrador-escenas/para-oir/: ¿02-b-nueva o 02-c-mas-pausada?
 - Recommendation: La b: dura casi lo mismo que la actual y la voz cae en las cuatro partes
+- Answer: bien, la b
+- Answered: 2027-01-02

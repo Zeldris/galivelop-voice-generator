@@ -798,3 +798,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2027-01-02
 - Question: ¿Cómo suenan las dos tomas de enfado de escucha-5-ajustar-filtro/? No pasan el filtro y son solo para ajustarlo
 - Recommendation: Di de cada una si suena limpia y si te crees el enfado; con eso ajusto el mínimo o cambio de método
+
+## Q-91
+- Refs: P-38bywh
+- Status: open
+- Asked: 2027-01-02
+- Question: Escena 2 del narrador, en entrega-2027-01-02-narrador-escenas/para-oir/: ¿02-b-nueva o 02-c-mas-pausada?
+- Recommendation: La b: dura casi lo mismo que la actual y la voz cae en las cuatro partes
